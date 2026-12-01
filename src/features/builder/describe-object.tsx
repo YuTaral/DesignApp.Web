@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { LoaderCircleIcon, PlusIcon, SparklesIcon } from "lucide-react"
+import { PlusIcon, SparklesIcon } from "lucide-react"
 import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
@@ -9,6 +9,7 @@ import { errorMessage } from "@/lib/api"
 import { AI_MODE, BUILDER, MESSAGES } from "@/lib/constants"
 import { describeObject, type Plan } from "./api"
 import { useBuilderStore } from "./builder-store"
+import { SwatchFan } from "@/components/swatch-fan"
 
 /**
  * "Describe an object": the user's words go to the AI, which answers with an object (its name, shape, size and color)
@@ -54,7 +55,7 @@ export function DescribeObject({ plan, disabled, onAdded }: { plan: Plan; disabl
         onChange={(event) => setText(event.target.value)}
       />
       <Button variant="outline" className="w-full" once disabled={busy || disabled || text.trim().length === 0} onClick={() => void describe()}>
-        {busy ? <LoaderCircleIcon data-icon="inline-start" className="animate-spin motion-reduce:animate-none" /> : <SparklesIcon data-icon="inline-start" />}
+        {busy ? <SwatchFan icon="inline-start" /> : <SparklesIcon data-icon="inline-start" />}
         Add it
       </Button>
       <p className="text-xs text-muted-foreground">

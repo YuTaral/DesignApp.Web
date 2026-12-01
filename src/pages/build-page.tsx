@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { Link, useNavigate, useSearch } from "@tanstack/react-router"
-import { ArrowLeftIcon, ArrowRightIcon, BoxIcon, ImageIcon, LoaderCircleIcon } from "lucide-react"
+import { ArrowLeftIcon, ArrowRightIcon, BoxIcon, ImageIcon } from "lucide-react"
 import { toast } from "sonner"
 import { cn } from "cn"
 
@@ -22,6 +22,7 @@ import { useAiAvailability } from "@/features/rooms/api"
 import { useAiChoice } from "@/features/upload/use-ai-choice"
 import { errorMessage } from "@/lib/api"
 import { BUILD_STEP, BUILDER, FLOOR_TYPE_NAMES, MESSAGES, ROOM_TYPE, ROOM_TYPE_NAMES, ROUTES, type BuildStep, type FloorType, type RoomType } from "@/lib/constants"
+import { SwatchFan } from "@/components/swatch-fan"
 
 /** The steps before the floor plan: how to start, then the walls and the floor, or the photo. */
 type Step = "start" | BuildStep
@@ -290,7 +291,7 @@ export function BuildPage() {
             <div className="flex flex-wrap gap-2">
               {back(BUILD_STEP.Walls)}
               <Button type="submit" size="lg" once disabled={busy}>
-                {busy ? <LoaderCircleIcon data-icon="inline-start" className="animate-spin motion-reduce:animate-none" /> : null}
+                {busy ? <SwatchFan icon="inline-start" /> : null}
                 Next: place the furniture
                 <ArrowRightIcon data-icon="inline-end" />
               </Button>

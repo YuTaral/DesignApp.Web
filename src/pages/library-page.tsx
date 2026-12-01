@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { Link, useSearch } from "@tanstack/react-router"
-import { ArrowLeftIcon, ArrowRightIcon, HouseIcon, LoaderCircleIcon } from "lucide-react"
+import { ArrowLeftIcon, ArrowRightIcon, HouseIcon } from "lucide-react"
 import { toast } from "sonner"
 
 import { Badge } from "@/components/ui/badge"
@@ -16,6 +16,7 @@ import { useAiChoice } from "@/features/upload/use-ai-choice"
 import { apiUrl, errorMessage } from "@/lib/api"
 import { MESSAGES, ROUTES } from "@/lib/constants"
 import { isRepeatClick } from "@/lib/utils"
+import { RoomLoader } from "@/components/room-loader"
 
 /** A room whose layouts are being chosen from. */
 type Choosing = { house: LibraryDesign; room: LibraryRoom }
@@ -77,7 +78,7 @@ export function LibraryPage() {
       {target && <TargetBanner design={target} what="room" className="mt-6 max-w-2xl" />}
       {pendingLayout && (
         <p className="mt-6 flex max-w-2xl items-center gap-2 text-sm text-muted-foreground" role="status" data-reading-photo>
-          <LoaderCircleIcon className="size-4 animate-spin motion-reduce:animate-none" aria-hidden />
+          <RoomLoader label="Reading the room" className="size-10 shrink-0 text-foreground" />
           Reading the room: the AI is measuring it and placing what it sees on a plan…
         </p>
       )}
@@ -223,7 +224,7 @@ function HouseSection({
                 />
                 {pendingRoom === room.id && (
                   <div className="absolute inset-0 flex items-center justify-center bg-background/50">
-                    <LoaderCircleIcon className="size-6 animate-spin motion-reduce:animate-none" aria-hidden />
+                    <RoomLoader label="Reading the room" className="size-20 rounded-2xl bg-card/85 p-2 text-foreground shadow-soft" />
                   </div>
                 )}
               </div>
@@ -284,7 +285,7 @@ function LayoutDialog({
                       <img src={apiUrl(layout.thumbnailUrl)} alt="" className="size-full object-cover" />
                       {pendingLayout === layout.id && (
                         <div className="absolute inset-0 flex items-center justify-center bg-background/50">
-                          <LoaderCircleIcon className="size-6 animate-spin motion-reduce:animate-none" aria-hidden />
+                          <RoomLoader label="Reading the room" className="size-16 rounded-xl bg-card/85 p-1.5 text-foreground shadow-soft" />
                         </div>
                       )}
                     </div>

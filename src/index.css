@@ -154,3 +154,123 @@
     }
   }
 }
+/*
+ * Loading indicators: the room sketch (a room drawing itself, then painted with a roller in one designer color after
+ * another) for the AI's longer waits, and the swatch fan (three paint swatches fanning open and shut) for buttons.
+ * Without animation (reduced motion) both rest fully drawn.
+ */
+:root {
+    --loader-sage: #8fa98b;
+    --loader-terracotta: #c4704f;
+    --loader-ochre: #d6a640;
+    --loader-slate: #5f7a94;
+}
+
+.room-loader-line {
+    stroke-dasharray: 1;
+    animation: room-loader-draw 3s ease-in-out infinite;
+}
+
+.room-loader-line:nth-of-type(2) { animation-delay: 0.08s; }
+.room-loader-line:nth-of-type(3) { animation-delay: 0.16s; }
+.room-loader-line:nth-of-type(4) { animation-delay: 0.24s; }
+
+.room-loader-detail {
+    stroke-dasharray: 1;
+    animation: room-loader-detail 3s ease-in-out infinite;
+}
+
+.room-loader-wall {
+    fill: var(--loader-sage);
+    transform-box: fill-box;
+    transform-origin: bottom;
+    animation: room-loader-roll 12s ease-in-out infinite;
+}
+
+.room-loader-floor {
+    fill: var(--loader-sage);
+    opacity: 0.35;
+    animation: room-loader-floor 12s ease-in-out infinite;
+}
+
+.room-loader-roller {
+    animation: room-loader-roller 3s ease-in-out infinite;
+}
+
+@keyframes room-loader-draw {
+    0% { stroke-dashoffset: 1; opacity: 1; }
+    30%, 85% { stroke-dashoffset: 0; opacity: 1; }
+    100% { stroke-dashoffset: 0; opacity: 0; }
+}
+
+@keyframes room-loader-detail {
+    0%, 20% { stroke-dashoffset: 1; opacity: 1; }
+    45%, 85% { stroke-dashoffset: 0; opacity: 1; }
+    100% { stroke-dashoffset: 0; opacity: 0; }
+}
+
+/* Four rounds of 3 s, one color each: the paint rolls up the back wall, holds, and fades with the lines. */
+@keyframes room-loader-roll {
+    0%, 8% { transform: scaleY(0); fill: var(--loader-sage); opacity: 1; }
+    17%, 21% { transform: scaleY(1); fill: var(--loader-sage); opacity: 1; }
+    25% { transform: scaleY(1); fill: var(--loader-sage); opacity: 0; }
+    25.01%, 33% { transform: scaleY(0); fill: var(--loader-terracotta); opacity: 1; }
+    42%, 46% { transform: scaleY(1); fill: var(--loader-terracotta); opacity: 1; }
+    50% { transform: scaleY(1); fill: var(--loader-terracotta); opacity: 0; }
+    50.01%, 58% { transform: scaleY(0); fill: var(--loader-ochre); opacity: 1; }
+    67%, 71% { transform: scaleY(1); fill: var(--loader-ochre); opacity: 1; }
+    75% { transform: scaleY(1); fill: var(--loader-ochre); opacity: 0; }
+    75.01%, 83% { transform: scaleY(0); fill: var(--loader-slate); opacity: 1; }
+    92%, 96% { transform: scaleY(1); fill: var(--loader-slate); opacity: 1; }
+    100% { transform: scaleY(1); fill: var(--loader-slate); opacity: 0; }
+}
+
+@keyframes room-loader-floor {
+    0%, 12% { opacity: 0; fill: var(--loader-sage); }
+    18%, 22% { opacity: 0.35; fill: var(--loader-sage); }
+    25% { opacity: 0; fill: var(--loader-sage); }
+    25.01%, 37% { opacity: 0; fill: var(--loader-terracotta); }
+    43%, 47% { opacity: 0.35; fill: var(--loader-terracotta); }
+    50% { opacity: 0; fill: var(--loader-terracotta); }
+    50.01%, 62% { opacity: 0; fill: var(--loader-ochre); }
+    68%, 72% { opacity: 0.35; fill: var(--loader-ochre); }
+    75% { opacity: 0; fill: var(--loader-ochre); }
+    75.01%, 87% { opacity: 0; fill: var(--loader-slate); }
+    93%, 97% { opacity: 0.35; fill: var(--loader-slate); }
+    100% { opacity: 0; fill: var(--loader-slate); }
+}
+
+/* The roller travels up the wall as the paint does, then leaves. */
+@keyframes room-loader-roller {
+    0%, 32% { transform: translateY(0); opacity: 0; }
+    36% { transform: translateY(0); opacity: 1; }
+    68% { transform: translateY(-34px); opacity: 1; }
+    74%, 100% { transform: translateY(-34px); opacity: 0; }
+}
+
+.swatch-fan-card {
+    transform-box: view-box;
+    transform-origin: 6px 18px;
+}
+
+.swatch-fan-card:nth-of-type(2) { animation: swatch-fan-2 1.6s ease-in-out infinite alternate; }
+.swatch-fan-card:nth-of-type(3) { animation: swatch-fan-3 1.6s ease-in-out infinite alternate; }
+
+@keyframes swatch-fan-2 {
+    0%, 10% { transform: rotate(0deg); }
+    90%, 100% { transform: rotate(32deg); }
+}
+
+@keyframes swatch-fan-3 {
+    0%, 10% { transform: rotate(0deg); }
+    90%, 100% { transform: rotate(64deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .room-loader-line, .room-loader-detail, .room-loader-wall, .room-loader-floor, .room-loader-roller, .swatch-fan-card {
+        animation: none !important;
+    }
+    .swatch-fan-card:nth-of-type(2) { transform: rotate(32deg); }
+    .swatch-fan-card:nth-of-type(3) { transform: rotate(64deg); }
+    .room-loader-roller { opacity: 0; }
+}

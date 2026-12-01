@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type WheelEvent } from "react"
 import * as THREE from "three"
-import { CameraIcon, LoaderCircleIcon, LocateFixedIcon } from "lucide-react"
+import { CameraIcon, LocateFixedIcon } from "lucide-react"
 import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
@@ -9,6 +9,7 @@ import type { RoomPanorama } from "@/features/rooms/types"
 import { apiUrl, errorMessage } from "@/lib/api"
 import { MESSAGES, PANORAMA } from "@/lib/constants"
 import { maxTilt, yawLimit } from "./panorama-limits"
+import { SwatchFan } from "@/components/swatch-fan"
 
 /** Which way the viewer looks: its turn and tilt, and its lens across its height, in degrees. */
 type Look = { yaw: number; pitch: number; fov: number }
@@ -197,7 +198,7 @@ export function PanoramaViewer({ roomId, panorama }: { roomId: string; panorama:
           Face the room
         </Button>
         <Button size="sm" disabled={state !== "ready" || save.isPending} onClick={saveView} data-panorama-save>
-          {save.isPending ? <LoaderCircleIcon data-icon="inline-start" className="animate-spin motion-reduce:animate-none" /> : <CameraIcon data-icon="inline-start" />}
+          {save.isPending ? <SwatchFan icon="inline-start" /> : <CameraIcon data-icon="inline-start" />}
           Save this view
         </Button>
       </figcaption>

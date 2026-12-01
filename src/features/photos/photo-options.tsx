@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react"
-import { CheckIcon, ImageIcon, LoaderCircleIcon, WandSparklesIcon, type LucideIcon } from "lucide-react"
+import { CheckIcon, ImageIcon, Trash2Icon, WandSparklesIcon, type LucideIcon } from "lucide-react"
 import { toast } from "sonner"
 import { cn } from "cn"
 
@@ -11,6 +11,7 @@ import type { PhotoTake, Room } from "@/features/rooms/types"
 import { errorMessage } from "@/lib/api"
 import { AI_MODE, BUILDER, MESSAGES } from "@/lib/constants"
 import { isRepeatClick } from "@/lib/utils"
+import { SwatchFan } from "@/components/swatch-fan"
 
 /**
  * One of the photo page's options: a large button with an icon, a title and a short description, and what it opens
@@ -24,6 +25,7 @@ import { isRepeatClick } from "@/lib/utils"
  * @param props.onClick - Runs it, or opens it.
  * @param props.children - What it opens, if anything.
  * @param props.name - Its name, for tests.
+ * @param props.tone - "danger" for a destructive action: its icon and title in the destructive color.
  */
 function OptionButton({
   icon: Icon,
@@ -35,6 +37,7 @@ function OptionButton({
   onClick,
   children,
   name,
+  tone,
 }: {
   icon: LucideIcon
   title: string
@@ -45,6 +48,7 @@ function OptionButton({
   onClick: () => void
   children?: ReactNode
   name: string
+  tone?: "danger"
 }) {
   return (
     <section className={cn("rounded-2xl border bg-card shadow-soft", open && "border-primary")} data-photo-option={name}>
@@ -56,11 +60,11 @@ function OptionButton({
         onClick={(event) => !isRepeatClick(event) && onClick()}
         className="flex w-full items-start gap-3 rounded-2xl p-4 text-left outline-none transition-colors hover:bg-muted/60 focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-60"
       >
-        <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-accent text-accent-foreground">
-          {busy ? <LoaderCircleIcon className="size-4 animate-spin motion-reduce:animate-none" aria-hidden /> : <Icon className="size-4" aria-hidden />}
+        <span className={cn("grid size-9 shrink-0 place-items-center rounded-xl", tone === "danger" ? "bg-destructive/10 text-destructive" : "bg-accent text-accent-foreground")}>
+          {busy ? <SwatchFan className="size-5" /> : <Icon className="size-4" aria-hidden />}
         </span>
         <span className="min-w-0">
-          <span className="block font-medium">{title}</span>
+          <span className={cn("block font-medium", tone === "danger" && "text-destructive")}>{title}</span>
           <span className="mt-0.5 block text-sm text-muted-foreground">{text}</span>
         </span>
       </button>
@@ -123,7 +127,7 @@ export function ChangeOption({ room, take, onChanged }: { room: Room; take: Phot
           : "Uses the fake AI: the new version looks the same as this one."}
       </p>
       <Button className="w-full" once disabled={words.trim().length === 0 || change.isPending} onClick={submit} data-make-change>
-        {change.isPending && <LoaderCircleIcon data-icon="inline-start" className="animate-spin motion-reduce:animate-none" />}
+        {change.isPending && <SwatchFan icon="inline-start" />}
         {change.isPending ? "Making the change…" : "Make the change"}
       </Button>
     </OptionButton>
@@ -150,6 +154,28 @@ export function ChooseOption({ room, take, busy, onChoose }: { room: Room; take:
       disabled={chosen}
       onClick={onChoose}
       name="choose"
+    />
+  )
+}
+
+/**
+ * "Delete this photo": asks first (the page shows the question), then deletes the photo shown. A room's only photo
+ * can't be deleted.
+ * @param props.only - Whether it is the room's only photo.
+ * @param props.busy - Whether it is being deleted.
+ * @param props.onDelete - Asks whether to delete it.
+ */
+export function DeleteOption({ only, busy, onDelete }: { only: boolean; busy: boolean; onDelete: () => void }) {
+  return (
+    <OptionButton
+      icon={Trash2Icon}
+      title="Delete this photo"
+      text={only ? "The room's only photo stays. Remove the room from its design instead." : "Remove it from the room's photos."}
+      busy={busy}
+      disabled={only}
+      onClick={onDelete}
+      name="delete"
+      tone="danger"
     />
   )
 }

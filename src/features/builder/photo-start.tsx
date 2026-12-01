@@ -1,6 +1,5 @@
 import { useRef, useState } from "react"
 import { useMutation } from "@tanstack/react-query"
-import { LoaderCircleIcon } from "lucide-react"
 import { toast } from "sonner"
 
 import { uploadRoom } from "@/features/rooms/api"
@@ -9,6 +8,7 @@ import { errorMessage } from "@/lib/api"
 import { AI_MODE, type AiMode } from "@/lib/constants"
 import { buildPlanFromRoom, type DesignChoice } from "./api"
 import { useOpenPhotoPlan } from "./use-open-photo-plan"
+import { RoomLoader } from "@/components/room-loader"
 
 /**
  * Building a room from a photo (the reverse of building one and photographing it): the photo is uploaded, the AI reads
@@ -49,7 +49,7 @@ export function PhotoStart({ ai, choice }: { ai?: AiMode; choice: DesignChoice }
   if (reading) {
     return (
       <div className="flex min-h-48 flex-col items-center justify-center gap-3 rounded-2xl border border-dashed p-8 text-center" role="status" data-reading-photo>
-        <LoaderCircleIcon className="size-6 animate-spin text-muted-foreground motion-reduce:animate-none" aria-hidden />
+        <RoomLoader label="Reading the room" className="size-28 text-muted-foreground" />
         <p className="font-medium">Reading the room…</p>
         <p className="text-sm text-muted-foreground">The AI is measuring the room and placing what it sees on a plan.</p>
       </div>

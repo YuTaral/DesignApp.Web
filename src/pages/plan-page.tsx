@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react"
 import { Link, useNavigate, useParams, useSearch } from "@tanstack/react-router"
 import { useQueryClient } from "@tanstack/react-query"
-import { AlertTriangleIcon, ArrowLeftIcon, BoxIcon, CheckIcon, ImageIcon, LampCeilingIcon, LoaderCircleIcon, MapIcon, PanelTopIcon, RulerIcon } from "lucide-react"
+import { AlertTriangleIcon, ArrowLeftIcon, BoxIcon, CheckIcon, ImageIcon, LampCeilingIcon, MapIcon, PanelTopIcon, RulerIcon } from "lucide-react"
 import { toast } from "sonner"
 import { cn } from "cn"
 
@@ -24,6 +24,8 @@ import { WallView } from "@/features/builder/wall-view"
 import { useRoom } from "@/features/rooms/api"
 import { errorMessage, isMissing } from "@/lib/api"
 import { AI_MODE, BUILDER, MESSAGES, QUERY_KEYS, ROOM_TYPE_NAMES, ROUTES, type PhotoStyle } from "@/lib/constants"
+import { RoomLoader } from "@/components/room-loader"
+import { SwatchFan } from "@/components/swatch-fan"
 
 /** The middle of the builder: the floor plan, one wall seen straight on, or the 3D view. */
 type View = "plan" | "wall" | "ceiling" | "3d"
@@ -53,7 +55,7 @@ export function PlanPage() {
   if (!plan || plan.id !== planId) {
     return (
       <div className="grid flex-1 place-items-center">
-        <LoaderCircleIcon className="size-6 animate-spin text-muted-foreground motion-reduce:animate-none" aria-label="Opening the room" />
+        <RoomLoader label="Opening the room" className="size-28 text-muted-foreground" />
       </div>
     )
   }
@@ -153,7 +155,7 @@ function Builder({ plan }: { plan: Plan }) {
             {failed || gone ? (
               <AlertTriangleIcon className="size-3" aria-hidden />
             ) : saving ? (
-              <LoaderCircleIcon className="size-3 animate-spin motion-reduce:animate-none" aria-hidden />
+              <SwatchFan className="size-3.5" />
             ) : (
               <CheckIcon className="size-3" aria-hidden />
             )}

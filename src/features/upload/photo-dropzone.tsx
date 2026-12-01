@@ -1,11 +1,12 @@
 import { useRef, useState } from "react"
-import { CameraIcon, ImageUpIcon, LoaderCircleIcon } from "lucide-react"
+import { CameraIcon, ImageUpIcon } from "lucide-react"
 import { cn } from "cn"
 import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
 import { Progress } from "@/components/ui/progress"
 import { LIMITS, MESSAGES, MIME } from "@/lib/constants"
+import { SwatchFan } from "@/components/swatch-fan"
 
 /**
  * Checks a file before uploading.
@@ -147,7 +148,7 @@ function UploadStatus({ progress, onCancel }: { progress: number; onCancel?: () 
   return (
     <>
       <div className="flex size-14 items-center justify-center rounded-2xl bg-accent text-accent-foreground">
-        <LoaderCircleIcon className="size-6 animate-spin motion-reduce:animate-none" />
+        <SwatchFan className="size-7" />
       </div>
       <div className="w-full max-w-xs space-y-3" role="status">
         <p className="text-base font-medium">{sent ? "Preparing your photo…" : "Uploading your photo…"}</p>

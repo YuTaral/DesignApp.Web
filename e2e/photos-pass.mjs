@@ -100,6 +100,21 @@ try {
   step('Use as the room\'s photo makes the shown photo the room\'s, and says so',
     offered.includes("Use as the room's photo") && chosen.chosenTakeId === takes[1].id && marked.includes("Room's photo") && !('status' in chosen), marked)
 
+  // 5. Delete this photo, with the changed one shown: it asks, the photo goes, the room keeps its own photo.
+  await page.click('[data-photo-strip] li:nth-child(3) [data-photo-thumb]')
+  await sleep(200)
+  await page.click('[data-photo-option=delete] button')
+  await page.waitForSelector('[role=dialog]')
+  const asked = await page.$eval('[role=dialog]', (d) => d.textContent)
+
+  await page.evaluate(() => [...document.querySelectorAll('[role=dialog] button')].find((b) => b.textContent.trim() === 'Delete photo').click())
+  await until(page, () => !document.querySelector('[role=dialog]') && document.querySelectorAll('[data-photo-thumb]').length === 2, { label: 'photo deleted' })
+  const left = await page.evaluate(async (id) => (await fetch(`/api/rooms/${id}/takes`)).json(), roomId)
+  const keeps = await roomOf(roomId)
+
+  step('Delete this photo asks, deletes the photo shown, and the room keeps its own photo',
+    asked.includes('Delete this photo?') && left.length === 2 && !left.some((t) => t.id === takes[2].id) && keeps.chosenTakeId === takes[1].id, `${left.length} photos left`)
+
   // 6. Signing up saves the room into the plan's own design, named after the plan.
   await signUp(page, email, password)
   await page.waitForSelector('[data-photos-design]', { timeout: 15000 })
@@ -162,8 +177,8 @@ try {
   await page.click('[data-room-photos-page]')
   await until(page, () => location.pathname.endsWith('/photos'), { label: 'photo page from the design' })
   step('The design’s page shows all the room’s photos, switched by the arrows and the arrow keys',
-    onDesign.thumbs === 3 && onDesign.caption.startsWith('2 of 3') && onDesign.caption.includes("Room's photo") && designNext.startsWith('3 of 3')
-      && designKey.startsWith('1 of 3'), `${onDesign.thumbs} photos | ${onDesign.caption} | ${designNext} | ${designKey}`)
+    onDesign.thumbs === 2 && onDesign.caption.startsWith('2 of 2') && onDesign.caption.includes("Room's photo") && designNext.startsWith('1 of 2')
+      && designKey.startsWith('2 of 2'), `${onDesign.thumbs} photos | ${onDesign.caption} | ${designNext} | ${designKey}`)
 
   // 8. A room with only its own photo (an upload) has nothing to choose from: the page offers Build in 3D.
   const upload = await page.evaluate(async () => {

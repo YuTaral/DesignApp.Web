@@ -33,6 +33,7 @@ function around(index: number, count: number) {
  * has several viewers, only while the focus or the pointer is on this one.
  * @param props.imageClassName - Extra classes for the big photo (its height limit).
  * @param props.children - More about the shown photo, after its note (badges).
+ * @param props.overlay - Shown over the big photo (a loader while it is being changed), if anything.
  */
 export function PhotoViewer({
   takes,
@@ -41,6 +42,7 @@ export function PhotoViewer({
   keys = "page",
   imageClassName,
   children,
+  overlay,
 }: {
   takes: PhotoTake[]
   shown: number
@@ -48,6 +50,7 @@ export function PhotoViewer({
   keys?: "page" | "focus"
   imageClassName?: string
   children?: ReactNode
+  overlay?: ReactNode
 }) {
   const rootRef = useRef<HTMLElement>(null)
 
@@ -95,6 +98,7 @@ export function PhotoViewer({
           style={{ aspectRatio: `${take.width} / ${take.height}` }}
           data-photo-shown={take.id}
         />
+        {overlay}
         {several && (
           <>
             <Button variant="outline" size="icon" className={cn(arrowClass, "left-3")} aria-label="Previous photo" onClick={() => onShow(around(shown - 1, takes.length))} data-previous-photo>

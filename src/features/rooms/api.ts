@@ -111,11 +111,30 @@ export function useChangeTake(roomId: string) {
   const queryClient = useQueryClient()
 
   return useMutation({
+    mutationKey: QUERY_KEYS.roomTakeChange(roomId),
     mutationFn: ({ takeId, instructions }: { takeId: string; instructions: string }) => {
       return sendJson<PhotoTake>("POST", API.roomTakeChange(roomId, takeId), { instructions })
     },
     onSuccess: (take) => {
       queryClient.setQueryData<PhotoTake[]>(QUERY_KEYS.roomTakes(roomId), (takes) => [...(takes ?? []), take])
+    },
+  })
+}
+
+/**
+ * Deletes one of a room's photos; when it was the room's photo, the next one becomes it. Keeps the room, its photos and
+ * the designs (whose cover may change) up to date.
+ * @param roomId - The room.
+ */
+export function useDeleteTake(roomId: string) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (takeId: string) => sendJson<Room>("DELETE", API.roomTake(roomId, takeId)),
+    onSuccess: (room, takeId) => {
+      queryClient.setQueryData(QUERY_KEYS.room(roomId), room)
+      queryClient.setQueryData<PhotoTake[]>(QUERY_KEYS.roomTakes(roomId), (takes) => takes?.filter((t) => t.id !== takeId))
+      void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.designs })
     },
   })
 }

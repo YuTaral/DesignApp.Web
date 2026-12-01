@@ -20,6 +20,7 @@ export const API = {
   roomTakes: (id: string) => `/api/rooms/${id}/takes`,
   roomTakeChange: (id: string, takeId: string) => `/api/rooms/${id}/takes/${takeId}/change`,
   roomTakeChoice: (id: string, takeId: string) => `/api/rooms/${id}/takes/${takeId}/choose`,
+  roomTake: (id: string, takeId: string) => `/api/rooms/${id}/takes/${takeId}`,
   roomPlanDesign: (id: string) => `/api/rooms/${id}/plan-design`,
   /** Reads an uploaded room's photo into a new room plan. */
   roomPlan: (id: string) => `/api/rooms/${id}/plan`,
@@ -82,6 +83,8 @@ export const QUERY_KEYS = {
   room: (id: string) => ["rooms", id] as const,
   rooms: ["rooms"] as const,
   roomTakes: (id: string) => ["rooms", id, "takes"] as const,
+  /** A room's "Change with AI" while it runs (a mutation key), so the photo page can show it on the photo. */
+  roomTakeChange: (id: string) => ["rooms", id, "take-change"] as const,
   library: ["library"] as const,
   palettes: ["palettes"] as const,
   plan: (id: string) => ["plans", id] as const,
@@ -969,6 +972,10 @@ export const MESSAGES = {
   fileTooLarge: `That photo is over ${LIMITS.photoMegabytes} MB. Try a smaller one.`,
   signedOut: "Signed out",
   photoChanged: "The changed photo is ready.",
+  /** A photo of a room was deleted. */
+  photoDeleted: "The photo was deleted.",
+  /** Asks before deleting one of a room's photos. */
+  deletePhotoText: "The photo is deleted for good. When it is the room's photo, the next one takes its place.",
   photosFailed: (count: number, why: string) => `${count === 1 ? "One photo" : `${count} photos`} couldn't be made: ${why}`,
   savedToPlanDesign: "Saved to the room's design.",
   /** A view of a room's 360° photo saved as one of its photos. */
@@ -994,7 +1001,7 @@ export const MESSAGES = {
   roomRemoved: "Room removed",
   lastRoom: "A design needs at least one room. Delete the design instead.",
   removeRoomTitle: (label: string) => `Remove ${label.toLowerCase()}?`,
-  removeRoomText: "The room, its photo and its colors are deleted. The rest of the design stays.",
+  removeRoomText: "The room and its photos are deleted. The rest of the design stays.",
   deleteDesignTitle: (name: string) => `Delete “${name}”?`,
   deleteDesignText: (rooms: string) => `Its ${rooms}, their photos and colors are deleted for good.`,
   deletePlanText: (photos: number) =>

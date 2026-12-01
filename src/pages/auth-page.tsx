@@ -1,6 +1,6 @@
 import { useId, useState, type FormEvent } from "react"
 import { getRouteApi, Link, useRouter } from "@tanstack/react-router"
-import { EyeIcon, EyeOffIcon, LoaderCircleIcon } from "lucide-react"
+import { EyeIcon, EyeOffIcon } from "lucide-react"
 import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
@@ -10,6 +10,7 @@ import { useAccount, useSignIn, useSignOut, useSignUp } from "@/features/account
 import { errorMessage } from "@/lib/api"
 import { safeRedirect } from "@/lib/redirect"
 import { LIMITS } from "@/lib/constants"
+import { SwatchFan } from "@/components/swatch-fan"
 
 /** The routes' search parameters (`?redirect=`). */
 const signInRoute = getRouteApi("/sign-in")
@@ -176,7 +177,7 @@ function AuthForm({ mode, redirect, onSubmitted }: { mode: "sign-in" | "sign-up"
           )}
 
           <Button type="submit" size="lg" className="w-full" once disabled={submit.isPending}>
-            {submit.isPending && <LoaderCircleIcon data-icon="inline-start" className="animate-spin motion-reduce:animate-none" />}
+            {submit.isPending && <SwatchFan icon="inline-start" />}
             {submit.isPending ? text.busy : text.submit}
           </Button>
         </form>

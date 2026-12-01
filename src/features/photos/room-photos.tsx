@@ -48,7 +48,8 @@ export function RoomPhotos({
 
   return (
     <div data-room-photos>
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-3 p-4 pb-3">
+      {/* The same side padding as the photos below, so the room's name lines up with the photo's caption. */}
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-3 px-3 pt-4 pb-3">
         {/* At least this wide, so on a phone the links wrap under it rather than squeeze the room's name. */}
         <div className="flex min-w-48 flex-1 items-center gap-2">{children}</div>
         {/* Beside the room's name on a phone (the links wrap under both), after the links from tablet width up. */}

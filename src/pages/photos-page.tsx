@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react"
-import { useQueryClient } from "@tanstack/react-query"
+import { useIsMutating, useQueryClient } from "@tanstack/react-query"
 import { Link, useParams, useRouterState } from "@tanstack/react-router"
 import { ArrowLeftIcon, ImageOffIcon, LayoutGridIcon, LogInIcon } from "lucide-react"
 import { toast } from "sonner"
@@ -12,11 +12,13 @@ import { useAccount } from "@/features/account/api"
 import { usePlan } from "@/features/builder/api"
 import { BuildFromPhotoButton } from "@/features/builder/build-from-photo"
 import { useDesign } from "@/features/designs/api"
-import { ChangeOption, ChooseOption } from "@/features/photos/photo-options"
+import { ConfirmDialog } from "@/features/designs/components"
+import { ChangeOption, ChooseOption, DeleteOption } from "@/features/photos/photo-options"
 import { PanoramaViewer } from "@/features/photos/panorama-viewer"
 import { PhotoViewer } from "@/features/photos/photo-viewer"
 import { RoomViewSwitch, type RoomView } from "@/features/photos/room-view-switch"
-import { chooseRoomTake, saveRoomToPlanDesign, useRoom, useRoomTakes } from "@/features/rooms/api"
+import { RoomLoader } from "@/components/room-loader"
+import { chooseRoomTake, saveRoomToPlanDesign, useDeleteTake, useRoom, useRoomTakes } from "@/features/rooms/api"
 import { apiUrl, errorMessage } from "@/lib/api"
 import { MESSAGES, QUERY_KEYS, ROOM_TYPE_NAMES, ROUTES } from "@/lib/constants"
 
@@ -24,7 +26,8 @@ import { MESSAGES, QUERY_KEYS, ROOM_TYPE_NAMES, ROUTES } from "@/lib/constants"
  * Route `/rooms/$roomId/photos`: the photos of a room builder run, one room. The room's photo is shown large, with arrows
  * on either side (and the arrow keys) to switch, and all of them as small pictures below. On the right: "Change with AI" makes a new version
  * of the photo shown from the user's words, and "Use as the room's photo" makes it the one its design and lists show.
- * The room is in the plan's own design; a guest's goes there once they sign in. A room with only its own photo (an
+ * While a change is being made the photo shows the room loader. "Delete this photo" deletes the one shown (not the
+ * room's only photo). The room is in the plan's own design; a guest's goes there once they sign in. A room with only its own photo (an
  * upload, a sample room) shows it, with "Build in 3D".
  */
 export function PhotosPage() {
@@ -40,6 +43,9 @@ export function PhotosPage() {
   // The photos, or the room's 360° photo to look around and save views of.
   const [view, setView] = useState<RoomView>("photos")
   const [choosing, setChoosing] = useState(false)
+  const [confirmingDelete, setConfirmingDelete] = useState(false)
+  const deleteTake = useDeleteTake(roomId)
+  const changing = useIsMutating({ mutationKey: QUERY_KEYS.roomTakeChange(roomId) }) > 0
   const saving = useRef(false)
   const list = useMemo(() => takes.data ?? [], [takes.data])
   const index = Math.max(0, list.findIndex((t) => t.id === (shownId ?? room.data?.chosenTakeId)))
@@ -168,7 +174,19 @@ export function PhotosPage() {
         {room.data.panorama && view === "360" ? (
           <PanoramaViewer roomId={room.data.id} panorama={room.data.panorama} />
         ) : (
-          <PhotoViewer takes={list} shown={index} onShow={show} imageClassName="max-h-[70dvh]">
+          <PhotoViewer
+            takes={list}
+            shown={index}
+            onShow={show}
+            imageClassName="max-h-[70dvh]"
+            overlay={
+              changing && (
+                <div className="absolute inset-0 grid place-items-center bg-background/45 backdrop-blur-[2px]" data-photo-changing>
+                  <RoomLoader label="Making the change" className="size-36 rounded-3xl bg-card/85 p-3 text-foreground shadow-soft" />
+                </div>
+              )
+            }
+          >
             {shown.id === room.data.chosenTakeId && <Badge variant="secondary">Room&apos;s photo</Badge>}
           </PhotoViewer>
         )}
@@ -177,7 +195,30 @@ export function PhotosPage() {
       <aside className="flex flex-col gap-3" aria-label="What to do with this photo">
         <ChangeOption room={room.data} take={shown} onChanged={(made) => setShownId(made.id)} />
         <ChooseOption room={room.data} take={shown} busy={choosing} onChoose={() => void choose()} />
+        <DeleteOption only={list.length < 2} busy={deleteTake.isPending} onDelete={() => setConfirmingDelete(true)} />
       </aside>
+
+      <ConfirmDialog
+        open={confirmingDelete}
+        onOpenChange={setConfirmingDelete}
+        title="Delete this photo?"
+        text={MESSAGES.deletePhotoText}
+        action="Delete photo"
+        pending={deleteTake.isPending}
+        onConfirm={() => {
+          const doomed = shown
+
+          deleteTake.mutate(doomed.id, {
+            onSuccess: () => {
+              setConfirmingDelete(false)
+              // The photo after it is shown (or, for the last, the one before).
+              setShownId(list[index + 1]?.id ?? list[index - 1]?.id ?? null)
+              toast.success(MESSAGES.photoDeleted)
+            },
+            onError: (error) => toast.error(errorMessage(error)),
+          })
+        }}
+      />
 
     </div>
   )

@@ -1,5 +1,4 @@
 import { useId, useState, type FormEvent, type ReactNode, type RefObject } from "react"
-import { LoaderCircleIcon } from "lucide-react"
 import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
@@ -9,6 +8,7 @@ import { useDeleteDesign, useEditDesign, type Design } from "./api"
 import { DesignFields } from "./design-fields"
 import { roomCount } from "./format"
 import { MESSAGES } from "@/lib/constants"
+import { SwatchFan } from "@/components/swatch-fan"
 
 /**
  * A design's rooms as one picture: the photo of a single room, or up to four in a grid.
@@ -114,7 +114,7 @@ function DesignDetailsForm({ design, onDone }: { design: Design; onDone: () => v
           Cancel
         </Button>
         <Button type="submit" once disabled={name.trim().length === 0 || edit.isPending || edit.isSuccess}>
-          {edit.isPending && <LoaderCircleIcon data-icon="inline-start" className="animate-spin motion-reduce:animate-none" />}
+          {edit.isPending && <SwatchFan icon="inline-start" />}
           Save
         </Button>
       </DialogFooter>
@@ -210,7 +210,7 @@ export function ConfirmDialog({
             Cancel
           </Button>
           <Button variant="destructive" once disabled={pending} onClick={onConfirm}>
-            {pending && <LoaderCircleIcon data-icon="inline-start" className="animate-spin motion-reduce:animate-none" />}
+            {pending && <SwatchFan icon="inline-start" />}
             {action}
           </Button>
         </DialogFooter>

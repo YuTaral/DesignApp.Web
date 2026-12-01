@@ -1,8 +1,9 @@
-import { CheckIcon, LoaderCircleIcon } from "lucide-react"
+import { CheckIcon } from "lucide-react"
 import { cn } from "cn"
 
 import type { Plan } from "./api"
 import { keyOf, viewName, type Made } from "./generate-views"
+import { RoomLoader } from "@/components/room-loader"
 
 /**
  * The photos being made on the Generate photo screen, each as its 3D view: a spinner while it is made, a check once it
@@ -22,7 +23,7 @@ export function PhotoResults({ plan, made }: { plan: Plan; made: Made[] }) {
           <div className="relative overflow-hidden rounded-xl border bg-muted">
             <img src={m.picture.url} alt={`${viewName(plan, m.picture.shot)}, the 3D view`} className="aspect-[4/3] w-full object-cover opacity-60" />
             <div className="absolute inset-0 grid place-items-center" role="status" aria-label={m.state === "making" ? "Making the photo" : m.state === "done" ? "Made" : "Not made"}>
-              {m.state === "making" && <LoaderCircleIcon className="size-8 animate-spin text-primary motion-reduce:animate-none" aria-hidden />}
+              {m.state === "making" && <RoomLoader label="Making the photo" className="size-32 rounded-3xl bg-card/85 p-3 text-foreground shadow-soft" />}
               {m.state === "done" && (
                 <span className="grid size-9 place-items-center rounded-full bg-primary text-primary-foreground shadow-soft">
                   <CheckIcon className="size-5" aria-hidden />

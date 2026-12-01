@@ -187,9 +187,10 @@ function RoomCard({ design, room, number }: { design: Design; room: DesignRoom; 
 
   const removeButton = (
     <Button
-      variant={photos ? "outline" : "secondary"}
+      variant="destructive"
       size="icon-sm"
-      className={photos ? undefined : "absolute top-2 right-2 opacity-90 shadow-soft"}
+      // In a photos card, as tall as the view switch and Edit beside it, with their rounded corners.
+      className={photos ? "size-[2.125rem] rounded-xl" : "absolute top-2 right-2 shadow-soft"}
       aria-label={`Remove ${label}`}
       title={only ? MESSAGES.lastRoom : `Remove ${label}`}
       disabled={only}
