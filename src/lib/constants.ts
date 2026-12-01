@@ -559,6 +559,12 @@ export const MATERIAL_COLORS: Record<string, string> = {
   jute: "#C8AD7F", sisal: "#C9B48A", "polished concrete": "#A9A7A2", microcement: "#BDB8B0", "raw concrete": "#9A9893", concrete: "#A9A7A2",
 }
 
+/**
+ * The fine textures an object's material lays over its color in 3D: wood grain, leather's fine grain, a fabric weave,
+ * bouclé's loops, rattan's coarse weave, marble's veins and a stone's speckle.
+ */
+export type SurfaceTexture = "grain" | "grain-fine" | "weave" | "loops" | "rattan" | "veins" | "speckle"
+
 /** The trim around a built room's doors, windows and archways (Domain Constants.Casing). */
 export const CASING = { Plain: "Plain", Simple: "Simple", Wide: "Wide", Ornate: "Ornate" } as const
 
@@ -717,6 +723,8 @@ export const BUILDER = {
   scene: {
     background: "#FFFFFF", sky: "#FFFFFF", ground: "#9A8F80", pot: "#8C6A4A", glass: "#CFE3EE", metal: "#B9B9B9",
     linen: "#F2EFE8",
+    /** An office chair's base, wheels and arms, whatever its seat's color. */
+    chairFrame: "#2A2A2C",
     /** The skirting boards along every wall's foot, in metres. */
     skirting: { height: 0.1, depth: 0.015 },
     /**
@@ -725,6 +733,35 @@ export const BUILDER = {
      */
     sheen: { plain: 0.85, Matte: 0.92, Satin: 0.55, Gloss: 0.2 },
     paintSheen: { Matte: 0.95, Eggshell: 0.8, Satin: 0.55, Gloss: 0.25 },
+    /**
+     * How an object's material looks in 3D, found by the first family whose words its material's name holds: how rough
+     * and how metallic it is, the fine texture laid over its color (repeated every `tile` metres) and, for velvet, a soft
+     * sheen. A material in none of them, or none, is plain. The object's own sheen, when picked, sets its roughness.
+     */
+    looks: [
+      { words: ["chrome", "polished brass", "stainless"], roughness: 0.18, metalness: 0.95, texture: null, tile: 1 },
+      { words: ["brass", "copper", "steel", "aluminium", "iron"], roughness: 0.38, metalness: 0.9, texture: null, tile: 1 },
+      { words: ["powder-coated", "metal"], roughness: 0.55, metalness: 0.6, texture: null, tile: 1 },
+      { words: ["painted", "lacquer", "laminate", "matt finish", "acrylic", "enamel", "uPVC"], roughness: 0.6, metalness: 0, texture: null, tile: 1 },
+      { words: ["velvet"], roughness: 0.85, metalness: 0, texture: "weave", tile: 0.08, velvet: true },
+      { words: ["bouclé", "chunky knit", "faux fur", "shaggy", "mohair"], roughness: 1, metalness: 0, texture: "loops", tile: 0.12 },
+      { words: ["leather"], roughness: 0.45, metalness: 0, texture: "grain-fine", tile: 0.25 },
+      { words: ["rattan", "wicker", "cane", "seagrass", "woven", "jute", "sisal", "rope"], roughness: 0.8, metalness: 0, texture: "rattan", tile: 0.1 },
+      { words: ["linen", "cotton", "wool", "chenille", "fabric", "upholstered", "viscose", "shade"], roughness: 0.95, metalness: 0, texture: "weave", tile: 0.05 },
+      { words: ["marble", "travertine", "limestone", "soapstone"], roughness: 0.25, metalness: 0, texture: "veins", tile: 0.9 },
+      { words: ["terrazzo", "granite", "stone", "slate", "concrete", "microcement", "resin"], roughness: 0.6, metalness: 0, texture: "speckle", tile: 0.4 },
+      { words: ["ceramic", "terracotta", "zellige", "tadelakt", "plaster", "brick"], roughness: 0.5, metalness: 0, texture: null, tile: 1 },
+      { words: ["glass"], roughness: 0.08, metalness: 0.1, texture: null, tile: 1 },
+      { words: ["oak", "walnut", "ash", "pine", "maple", "teak", "cherry", "veneer", "wood", "bamboo"], roughness: 0.6, metalness: 0, texture: "grain", tile: 0.7 },
+    ] satisfies { words: string[]; roughness: number; metalness: number; texture: SurfaceTexture | null; tile: number; velvet?: boolean }[],
+    /**
+     * The soft shading the room's light leaves where things meet: under each object on the floor (how far it reaches
+     * past the object, in metres, how dark it is at its darkest, and how much of that under one on legs) and along the
+     * foot of each wall and the ceiling's edge (how tall the band is and how dark).
+     */
+    contact: { reach: 0.12, darkness: 0.5, openShare: 0.5, band: 0.35, bandDarkness: 0.28 },
+    /** How much the studio light around the room shows in shiny things (metals, gloss) and lights the room at midday. */
+    environment: 0.35,
     /**
      * The room's architecture, in metres: the crown's and the rails' height and depth, the wainscoting's panels (their
      * frame's width, how far a panel sits in, and beadboard's board width), each casing's width (none for plain), the
@@ -762,13 +799,14 @@ export const BUILDER = {
     },
     /**
      * The 3D view's light at each time of day, so the photo's guide already has its mood: the sun's color and strength,
-     * and the sky's and the room's soft light. Midday is the view as it always was.
+     * and the sky's and the room's soft light (the studio light around the room, `environment`, follows the sky's).
+     * The sun carries more of the light than the sky, so shapes read by their shading.
      */
     moods: {
-      Morning: { sun: "#EAF2FF", sunPower: 1.2, sky: 1.8, ambient: 0.5 },
-      Midday: { sun: "#FFFFFF", sunPower: 1.3, sky: 1.9, ambient: 0.5 },
-      GoldenHour: { sun: "#FFC48A", sunPower: 1.6, sky: 1.5, ambient: 0.45 },
-      Evening: { sun: "#9DB4D6", sunPower: 0.15, sky: 0.45, ambient: 0.22 },
+      Morning: { sun: "#EAF2FF", sunPower: 1.8, sky: 1.3, ambient: 0.2 },
+      Midday: { sun: "#FFFFFF", sunPower: 2.0, sky: 1.35, ambient: 0.2 },
+      GoldenHour: { sun: "#FFC48A", sunPower: 2.3, sky: 1.1, ambient: 0.18 },
+      Evening: { sun: "#9DB4D6", sunPower: 0.15, sky: 0.4, ambient: 0.12 },
     } satisfies Record<TimeOfDay, { sun: string; sunPower: number; sky: number; ambient: number }>,
     /**
      * A painting's stand-in face: one plain mid tone, so the painting stands out from the wall without giving the image

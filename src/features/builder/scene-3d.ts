@@ -1,5 +1,6 @@
 import * as THREE from "three"
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js"
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js"
 
 import {
   BACKSPLASH,
@@ -28,6 +29,7 @@ import { basinModel, cabinetFront, sinkModel } from "./cabinet-3d"
 import { isCurtains } from "./covering"
 import { isCabinet } from "./fittings"
 import { isCeilingLight, isLightOn, spotGrid, trackHeads } from "./lights"
+import { contactShadow, cornerShading, isShared, metricUvs, surface } from "./look-3d"
 import { CUBE_FACES, type Vec3 } from "./panorama"
 import type { PanoramaJob } from "./panorama.worker"
 import { hasParts, isMountedShape, isWallItem, legSide, partsOf } from "./builder-store"
@@ -49,6 +51,8 @@ export class PlanScene {
   private camera: THREE.PerspectiveCamera | null = null
   // The last room drawn, kept so a zoom only draws it again (building it is the slow part).
   private last: { plan: Plan; scene: THREE.Scene; width: number; height: number; tilt: number } | null = null
+  // The soft studio light around the room, made once (see `studio`).
+  private environment: THREE.Texture | null = null
 
   /**
    * @param canvas - The canvas to draw on.
@@ -59,6 +63,20 @@ export class PlanScene {
     this.renderer.shadowMap.enabled = true
     this.renderer.shadowMap.type = THREE.PCFShadowMap
     this.renderer.outputColorSpace = THREE.SRGBColorSpace
+    // Bright light rolls off softly instead of clipping, keeping colors as they are below it.
+    this.renderer.toneMapping = THREE.NeutralToneMapping
+  }
+
+  /** The soft studio light around the room, which shiny things reflect: made on first use and kept. */
+  private studio() {
+    if (!this.environment) {
+      const generator = new THREE.PMREMGenerator(this.renderer)
+
+      this.environment = generator.fromScene(new RoomEnvironment(), 0.04).texture
+      generator.dispose()
+    }
+
+    return this.environment
   }
 
   /**
@@ -74,7 +92,7 @@ export class PlanScene {
     this.renderer.setPixelRatio(ratio)
     this.renderer.setSize(width, height, false)
     this.forget()
-    const scene = buildScene(plan, this.renderer.capabilities.getMaxAnisotropy())
+    const scene = buildScene(plan, this.renderer.capabilities.getMaxAnisotropy(), false, this.studio())
 
     this.last = { plan, scene, width, height, tilt }
     this.reframe(crop)
@@ -115,7 +133,7 @@ export class PlanScene {
   async renderFaces(plan: Plan, at: THREE.Vector3, size: number): Promise<Uint8ClampedArray[]> {
     const copy = document.createElement("canvas")
     const context = copy.getContext("2d", { willReadFrequently: true })
-    const scene = buildScene(plan, this.renderer.capabilities.getMaxAnisotropy(), true)
+    const scene = buildScene(plan, this.renderer.capabilities.getMaxAnisotropy(), true, this.studio())
     const faces: Uint8ClampedArray[] = []
 
     if (!context) {
@@ -180,6 +198,8 @@ export class PlanScene {
    */
   dispose(release = false) {
     this.forget()
+    this.environment?.dispose()
+    this.environment = null
     this.renderer.dispose()
 
     if (release) {
@@ -432,8 +452,9 @@ function ceilingFixture(plan: Plan, item: PlanItem, on: boolean) {
  * @param plan - The room.
  * @param anisotropy - The sharpest texture filtering the GPU offers.
  * @param allWalls - Whether to draw the wall behind the camera too (for a 360° view, which has no behind).
+ * @param environment - The soft studio light around the room, which shiny things reflect; none for the masks.
  */
-function buildScene(plan: Plan, anisotropy: number, allWalls = false) {
+function buildScene(plan: Plan, anisotropy: number, allWalls = false, environment: THREE.Texture | null = null) {
   const { width, length, height, finish } = plan
   const mood = BUILDER.scene.moods[finish.timeOfDay]
   const scene = new THREE.Scene()
@@ -454,11 +475,18 @@ function buildScene(plan: Plan, anisotropy: number, allWalls = false) {
   const behind = allWalls ? -1 : cameraStand(plan).behind
 
   scene.background = new THREE.Color(BUILDER.scene.background)
+  scene.environment = environment
+  // The studio light dims with the sky: an evening room stays dark.
+  scene.environmentIntensity = BUILDER.scene.environment * (mood.sky / BUILDER.scene.moods.Midday.sky)
   scene.add(new THREE.HemisphereLight(BUILDER.scene.sky, BUILDER.scene.ground, mood.sky), new THREE.AmbientLight(BUILDER.scene.sky, mood.ambient))
   sun.position.copy(sunAt(plan))
   sun.target.position.set(width / 2, 0, length / 2)
   sun.castShadow = true
   sun.shadow.mapSize.set(2048, 2048)
+  // Soft shadow edges; and flat faces free of shadow speckle without lifting shadows off what casts them.
+  sun.shadow.radius = 4
+  sun.shadow.bias = -0.0004
+  sun.shadow.normalBias = 0.02
   Object.assign(sun.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 0.1, far: reach * 4 })
   scene.add(sun, sun.target)
 
@@ -475,7 +503,7 @@ function buildScene(plan: Plan, anisotropy: number, allWalls = false) {
 
     mesh.userData.surface = MASK_ID.wall
     mesh.receiveShadow = true
-    scene.add(mesh, trim(plan, wall))
+    scene.add(mesh, trim(plan, wall), ...wallShading(plan, wall))
   }
 
   for (const [index, item] of plan.items.entries()) {
@@ -806,9 +834,15 @@ function drawIds(plan: Plan, cameras: THREE.Camera[], width: number, height: num
     const id = framesOnly && object.userData.content ? 0 : owned
 
     for (const m of [object.material].flat() as THREE.MeshStandardMaterial[]) {
-      m.map?.dispose()
+      if (!isShared(m.map)) {
+        m.map?.dispose()
+      }
+
       m.dispose()
     }
+
+    // The soft shading belongs to no object or surface.
+    object.visible = !object.userData.shading
 
     object.material = look(id)
   })
@@ -841,6 +875,26 @@ function drawIds(plan: Plan, cameras: THREE.Camera[], width: number, height: num
   renderer.forceContextLoss()
 
   return pictures
+}
+
+/**
+ * The soft shading along a wall's foot and along its top where it meets the ceiling, just in front of it.
+ * @param plan - The room.
+ * @param wall - The wall.
+ */
+function wallShading(plan: Plan, wall: OutlineWall) {
+  const turn = wallTurn(wall)
+  const inward = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Object3D().up, turn).multiplyScalar(0.003)
+  const { band } = BUILDER.scene.contact
+
+  return [true, false].map((foot) => {
+    const strip = cornerShading(wall.length / 100, foot)
+
+    strip.position.set((wall.start.x + wall.end.x) / 200, foot ? band / 2 : plan.height - band / 2, (wall.start.y + wall.end.y) / 200).add(inward)
+    strip.rotation.y = turn
+
+    return strip
+  })
 }
 
 /**
@@ -1577,6 +1631,7 @@ function model(item: PlanItem, behind: Behind, fittings: RoomFittings) {
     group = piece(item, { behind, fittings })
   }
 
+  metricUvs(group)
   group.position.set(item.x / 100, 0, item.y / 100)
   group.rotation.y = -THREE.MathUtils.degToRad(item.rotation)
 
@@ -1591,13 +1646,21 @@ function model(item: PlanItem, behind: Behind, fittings: RoomFittings) {
  * `behind` is what a worktop's backsplash meets; `fittings`, how the room is fitted (a cabinet's fronts and handles, a sink, a basin).
  */
 function piece(
-  item: Pick<PlanItem, "label" | "shape" | "width" | "depth" | "height" | "color" | "form" | "worktop" | "sheen">,
+  item: Pick<PlanItem, "label" | "shape" | "width" | "depth" | "height" | "color" | "form" | "worktop" | "sheen" | "material">,
   options: { openRight?: boolean; chaise?: boolean; behind?: Behind; fittings?: RoomFittings }
 ) {
   const [w, d, h] = [item.width / 100, item.depth / 100, Math.max(item.height, 1) / 100]
-  const paint = material(item.color, sheenRoughness(item.sheen))
+  const paint = surface(item.color, item.material, item.sheen)
   const darker = material(shade(item.color, 0.78))
   const group = new THREE.Group()
+
+  // Everything standing on the floor leaves a soft shade under it (a rug lies flat, and glass casts none).
+  if (item.shape !== ITEM_SHAPE.Rug && item.form !== ITEM_FORM.GlassScreen && item.form !== ITEM_FORM.GlassCubicle) {
+    const roundFoot = item.shape === ITEM_SHAPE.Cylinder || item.shape === ITEM_SHAPE.Plant || item.shape === ITEM_SHAPE.Lamp || item.form === ITEM_FORM.Round
+    const onLegs = item.shape === ITEM_SHAPE.Table || item.shape === ITEM_SHAPE.Chair || item.label.toLowerCase().includes(BUILDER.stoolWord)
+
+    group.add(contactShadow(w, d, roundFoot, onLegs))
+  }
 
   // A kitchen unit's worktop lies on it; a leg of an L has no wall behind it, so only the run has a backsplash.
   if (item.worktop) {
@@ -1620,6 +1683,19 @@ function piece(
   const legs = (legHeight: number, size: number, look: THREE.Material = paint) => {
     for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
       block(size, legHeight, size, sx * (w / 2 - size / 2), legHeight / 2, sz * (d / 2 - size / 2), look)
+    }
+  }
+  /** Adds a padded block whose corners are rounded by a given radius (a cushion's, a mattress's). */
+  const padded = (bw: number, bh: number, bd: number, x: number, y: number, z: number, radius: number, look: THREE.Material = paint) =>
+    block(bw, bh, bd, x, y, z, look, new RoundedBoxGeometry(bw, bh, bd, 4, Math.min(radius, bw / 2, bh / 2, bd / 2)))
+  /** Adds four square legs narrowing towards the floor, `inset` in from the corners. */
+  const taperedLegs = (legHeight: number, size: number, inset: number, look: THREE.Material = paint) => {
+    for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+      const leg = block(1, 1, 1, sx * (w / 2 - inset - size / 2), legHeight / 2, sz * (d / 2 - inset - size / 2), look,
+        new THREE.CylinderGeometry(0.5 * Math.SQRT2, 0.32 * Math.SQRT2, 1, 4))
+
+      leg.rotation.y = Math.PI / 4
+      leg.scale.set(size, legHeight, size)
     }
   }
 
@@ -1696,26 +1772,47 @@ function piece(
       break
     }
     case ITEM_SHAPE.Sofa: {
-      // A seat at sitting height on short legs, a cushioned back and two arms.
+      // A plinth on short tapered legs, seat cushions side by side (one per seat), back cushions leaning on a low back
+      // frame, and rounded arms, so it reads as an upholstered sofa or armchair.
+      const foot = 0.08
       const seat = Math.min(0.45, h * 0.55)
-      const arm = Math.min(0.18, w * 0.12)
-      const back = Math.min(0.22, d * 0.25)
-      const armHeight = Math.min(h * 0.75, seat + 0.2)
+      const cushion = 0.13
+      const arm = Math.min(0.16, w * 0.12)
+      const back = Math.min(0.24, d * 0.28)
+      const frame = Math.min(0.1, back * 0.45)
+      const armHeight = Math.min(h * 0.78, seat + 0.2)
       const arms = options.openRight ? 1 : 2
-      const sideArm = (x: number) => soft(arm, armHeight - 0.06, d, x, 0.06 + (armHeight - 0.06) / 2, 0)
+      const plinth = seat - cushion - foot
+      const sideArm = (x: number) => padded(arm, armHeight - foot, d, x, foot + (armHeight - foot) / 2, 0, 0.06)
+      const gap = 0.012
 
-      legs(0.06, 0.05, darker)
-      block(w, seat - 0.16, d, 0, 0.06 + (seat - 0.16) / 2, 0)
+      taperedLegs(foot, 0.045, 0.04, darker)
+      padded(w, plinth, d, 0, foot + plinth / 2, 0, 0.02)
 
       if (options.chaise) {
-        // The leg of a corner sofa: a long seat with an arm on its outer side, its back being the run's seat.
-        soft(w - arm, 0.12, d, -arm / 2, seat - 0.06, 0)
+        // The leg of a corner sofa: one long seat cushion with an arm on its outer side, its back being the run's seat.
+        padded(w - arm - gap, cushion, d - gap, -arm / 2, seat - cushion / 2, 0, 0.05)
         sideArm(w / 2 - arm / 2)
         break
       }
 
-      soft(w - arms * arm, 0.12, d - back, options.openRight ? arm / 2 : 0, seat - 0.06, back / 2)
-      soft(w, h - 0.06, back, 0, 0.06 + (h - 0.06) / 2, -d / 2 + back / 2)
+      const inner = w - arms * arm
+      const seats = Math.max(1, Math.min(3, Math.round(inner / 0.7)))
+      const each = inner / seats
+      const left = -w / 2 + arm
+      const backHeight = h - seat
+
+      padded(w, h - foot - plinth - 0.06, frame, 0, foot + plinth + (h - foot - plinth - 0.06) / 2, -d / 2 + frame / 2, 0.03)
+
+      for (let n = 0; n < seats; n++) {
+        const x = left + each * (n + 0.5)
+
+        padded(each - gap, cushion, d - back + 0.04 - gap, x, seat - cushion / 2, (back - 0.04) / 2, 0.05)
+        const pillow = padded(each - gap, backHeight * 0.92, back - frame, x, seat + (backHeight * 0.92) / 2 - 0.02, -d / 2 + frame + (back - frame) / 2, 0.06)
+
+        pillow.rotation.x = -0.12
+      }
+
       sideArm(-w / 2 + arm / 2)
 
       if (!options.openRight) {
@@ -1725,30 +1822,55 @@ function piece(
       break
     }
     case ITEM_SHAPE.Bed: {
-      // A frame, a mattress with the bedding in the bed's color, two pillows and a headboard.
+      // A frame on low legs, a pale mattress, the bedding in the bed's color over two thirds of it with its top folded
+      // back, soft pillows against an upholstered headboard.
+      const foot = 0.07
       const frame = Math.min(0.3, h * 0.35)
       const mattress = Math.min(0.22, h * 0.25)
-      const head = Math.min(0.08, d * 0.05)
-      const pillow = material(BUILDER.scene.linen)
+      const head = Math.min(0.09, d * 0.05)
+      const sheet = material(BUILDER.scene.linen)
       const pillows = w > 1.2 ? 2 : 1
+      const length = d - head - 0.04
+      const duvet = length * 0.68
+      const top = frame + mattress
+      const lying = (d - head) / 2 - duvet / 2 + head / 2
 
-      block(w, frame, d - head, 0, frame / 2, head / 2, darker)
-      soft(w - 0.04, mattress, d - head - 0.04, 0, frame + mattress / 2, head / 2)
+      taperedLegs(foot, 0.05, 0.03, darker)
+      padded(w, frame - foot, d - head, 0, foot + (frame - foot) / 2, head / 2, 0.02, darker)
+      padded(w - 0.04, mattress, length, 0, frame + mattress / 2, head / 2, 0.06, sheet)
+      // The bedding hangs over the mattress's sides and foot, down to the frame.
+      padded(w - 0.01, mattress + 0.05, duvet, 0, frame + (mattress + 0.05) / 2, lying, 0.03)
+      padded(w - 0.01, 0.06, 0.22, 0, top + 0.04, lying - duvet / 2 + 0.11, 0.03)
 
       for (let i = 0; i < pillows; i++) {
         const pw = (w - 0.12) / pillows - 0.04
+        const plump = padded(pw, 0.14, 0.42, -w / 2 + 0.08 + (pw + 0.04) * (i + 0.5), top + 0.07, -d / 2 + head + 0.25, 0.07, sheet)
 
-        soft(pw, 0.12, 0.4, -w / 2 + 0.08 + (pw + 0.04) * (i + 0.5), frame + mattress + 0.05, -d / 2 + head + 0.25, pillow)
+        plump.rotation.x = 0.18
       }
 
-      block(w, h, head, 0, h / 2, -d / 2 + head / 2, darker)
+      padded(w, h - foot, head, 0, foot + (h - foot) / 2, -d / 2 + head / 2, 0.04, darker)
       break
     }
     case ITEM_SHAPE.Table: {
+      // A top with softened edges on an apron (a low table has none) and four legs narrowing to the floor.
       const top = Math.min(0.04, h * 0.08)
+      const leg = Math.min(0.055, w / 6, d / 6)
+      const inset = Math.min(0.04, w / 12, d / 12)
+      const apron = h > 0.6 ? Math.min(0.08, h * 0.1) : 0
 
-      block(w, top, d, 0, h - top / 2, 0)
-      legs(h - top, Math.min(0.05, w / 6, d / 6))
+      padded(w, top, d, 0, h - top / 2, 0, 0.008)
+      taperedLegs(h - top, leg, inset)
+
+      if (apron > 0) {
+        const [span, deep] = [w - 2 * inset - leg, d - 2 * inset - leg]
+
+        block(span, apron, 0.02, 0, h - top - apron / 2, -deep / 2)
+        block(span, apron, 0.02, 0, h - top - apron / 2, deep / 2)
+        block(0.02, apron, deep, -span / 2, h - top - apron / 2, 0)
+        block(0.02, apron, deep, span / 2, h - top - apron / 2, 0)
+      }
+
       break
     }
     case ITEM_SHAPE.Chair: {
@@ -1757,14 +1879,15 @@ function piece(
         // two armrests on posts, so the photo shows an office chair rather than a dining chair.
         const seat = Math.min(0.5, h * 0.42)
         const metal = new THREE.MeshStandardMaterial({ color: BUILDER.scene.metal, roughness: 0.35, metalness: 0.8 })
+        const frame = material(BUILDER.scene.chairFrame, 0.45)
         const reach = Math.min(w, d) / 2
         const pad = Math.min(0.08, (h - seat) * 0.2)
         const backHeight = h - seat - pad
 
         for (let i = 0; i < 5; i++) {
           const turn = (i * 2 * Math.PI) / 5
-          const spoke = block(reach, 0.03, 0.04, (Math.sin(turn) * reach) / 2, 0.07, (Math.cos(turn) * reach) / 2, darker)
-          const wheel = block(1, 1, 1, Math.sin(turn) * reach * 0.95, 0.03, Math.cos(turn) * reach * 0.95, darker, new THREE.SphereGeometry(0.5, 12, 8))
+          const spoke = block(reach, 0.03, 0.04, (Math.sin(turn) * reach) / 2, 0.07, (Math.cos(turn) * reach) / 2, frame)
+          const wheel = block(1, 1, 1, Math.sin(turn) * reach * 0.95, 0.03, Math.cos(turn) * reach * 0.95, frame, new THREE.SphereGeometry(0.5, 12, 8))
 
           spoke.rotation.y = turn - Math.PI / 2
           wheel.scale.set(0.05, 0.05, 0.05)
@@ -1773,14 +1896,15 @@ function piece(
         const column = block(1, 1, 1, 0, (0.08 + seat - pad) / 2, 0, metal, new THREE.CylinderGeometry(0.5, 0.5, 1, 16))
 
         column.scale.set(0.05, seat - pad - 0.08, 0.05)
-        soft(w * 0.9, pad, d * 0.85, 0, seat - pad / 2, d * 0.05)
-        const back = soft(w * 0.85, backHeight, 0.06, 0, seat + backHeight / 2, -d / 2 + 0.06)
+        padded(w * 0.9, pad, d * 0.85, 0, seat - pad / 2, d * 0.05, 0.035)
+        const back = padded(w * 0.85, backHeight, 0.08, 0, seat + backHeight / 2, -d / 2 + 0.06, 0.04)
 
         back.rotation.x = -0.1
+        block(w * 0.3, 0.04, 0.1, 0, seat - pad - 0.02, -d / 2 + 0.1, frame)
 
         for (const side of [-1, 1]) {
-          block(0.03, 0.2, 0.03, side * (w / 2 - 0.04), seat + 0.1, 0, darker)
-          block(0.06, 0.03, d * 0.45, side * (w / 2 - 0.04), seat + 0.21, 0, darker)
+          block(0.03, 0.2, 0.03, side * (w / 2 - 0.04), seat + 0.1, 0, frame)
+          padded(0.07, 0.035, d * 0.45, side * (w / 2 - 0.04), seat + 0.21, 0, 0.015, frame)
         }
 
         break
@@ -1936,7 +2060,10 @@ function dispose(scene: THREE.Scene) {
     object.geometry.dispose()
 
     for (const m of [object.material].flat() as THREE.MeshStandardMaterial[]) {
-      m.map?.dispose()
+      if (!isShared(m.map)) {
+        m.map?.dispose()
+      }
+
       m.dispose()
     }
   })
