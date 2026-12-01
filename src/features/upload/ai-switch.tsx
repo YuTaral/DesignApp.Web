@@ -8,7 +8,7 @@ import { useAiChoice } from "./use-ai-choice"
 /** The two choices. */
 const MODES: { value: AiMode; title: string; note: string; icon: typeof SparklesIcon }[] = [
   { value: AI_MODE.Fake, title: "Fake AI", note: "Fake AI: free and instant", icon: FlaskConicalIcon },
-  { value: AI_MODE.Real, title: "Real AI", note: "Real AI: Claude, SAM 3 and FLUX; costs a few cents", icon: SparklesIcon },
+  { value: AI_MODE.Real, title: "Real AI", note: "Real AI: Claude and FLUX; costs a few cents", icon: SparklesIcon },
 ]
 
 /**

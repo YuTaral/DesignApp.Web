@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { useQueryClient } from "@tanstack/react-query"
-import { Link, useNavigate, useParams, useRouterState } from "@tanstack/react-router"
+import { Link, useParams, useRouterState } from "@tanstack/react-router"
 import { ArrowLeftIcon, ImageOffIcon, LayoutGridIcon, LogInIcon } from "lucide-react"
 import { toast } from "sonner"
 
@@ -10,26 +10,25 @@ import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useAccount } from "@/features/account/api"
 import { usePlan } from "@/features/builder/api"
+import { BuildFromPhotoButton } from "@/features/builder/build-from-photo"
 import { useDesign } from "@/features/designs/api"
-import { ConfirmDialog } from "@/features/designs/components"
-import { AnalyzeOption, ChangeOption } from "@/features/photos/photo-options"
+import { ChangeOption, ChooseOption } from "@/features/photos/photo-options"
 import { PanoramaViewer } from "@/features/photos/panorama-viewer"
 import { PhotoViewer } from "@/features/photos/photo-viewer"
 import { RoomViewSwitch, type RoomView } from "@/features/photos/room-view-switch"
-import { chooseRoomTake, saveRoomToPlanDesign, startRoomAnalysis, useRoom, useRoomTakes } from "@/features/rooms/api"
-import type { PhotoTake } from "@/features/rooms/types"
-import { errorMessage } from "@/lib/api"
-import { MESSAGES, QUERY_KEYS, ROOM_STATUS, ROOM_TYPE_NAMES, ROUTES } from "@/lib/constants"
+import { chooseRoomTake, saveRoomToPlanDesign, useRoom, useRoomTakes } from "@/features/rooms/api"
+import { apiUrl, errorMessage } from "@/lib/api"
+import { MESSAGES, QUERY_KEYS, ROOM_TYPE_NAMES, ROUTES } from "@/lib/constants"
 
 /**
  * Route `/rooms/$roomId/photos`: the photos of a room builder run, one room. The room's photo is shown large, with arrows
  * on either side (and the arrow keys) to switch, and all of them as small pictures below. On the right: "Change with AI" makes a new version
- * of the photo shown from the user's words, and "Analyze this photo" makes it the room's photo and opens it in the
- * editor, to recolor it and remove objects. The room is in the plan's own design; a guest's goes there once they sign in.
+ * of the photo shown from the user's words, and "Use as the room's photo" makes it the one its design and lists show.
+ * The room is in the plan's own design; a guest's goes there once they sign in. A room with only its own photo (an
+ * upload, a sample room) shows it, with "Build in 3D".
  */
 export function PhotosPage() {
   const { roomId } = useParams({ from: ROUTES.photos })
-  const navigate = useNavigate()
   const queryClient = useQueryClient()
   const here = useRouterState({ select: (state) => state.location.href })
   const signedIn = useAccount().data?.signedIn === true
@@ -40,9 +39,7 @@ export function PhotosPage() {
   const [shownId, setShownId] = useState<string | null>(null)
   // The photos, or the room's 360° photo to look around and save views of.
   const [view, setView] = useState<RoomView>("photos")
-  // The photo the "Analyze this photo instead?" question is about, while it is asked.
-  const [confirmFor, setConfirmFor] = useState<PhotoTake | null>(null)
-  const [analyzing, setAnalyzing] = useState(false)
+  const [choosing, setChoosing] = useState(false)
   const saving = useRef(false)
   const list = useMemo(() => takes.data ?? [], [takes.data])
   const index = Math.max(0, list.findIndex((t) => t.id === (shownId ?? room.data?.chosenTakeId)))
@@ -53,42 +50,24 @@ export function PhotosPage() {
     setShownId(list[position]?.id ?? null)
   }
 
-  /**
-   * Makes a photo the room's (when it isn't, or to analyze it afresh after its analysis failed), starts its analysis
-   * (when it waits for one) and opens the editor.
-   * @param take - The photo.
-   */
-  const analyze = async (take: PhotoTake) => {
-    const current = room.data
-
-    if (!current) {
+  /** Makes the photo shown the room's photo. */
+  const choose = async () => {
+    if (!shown) {
       return
     }
 
-    setAnalyzing(true)
+    setChoosing(true)
 
     try {
-      const kept = take.id === current.chosenTakeId && current.status !== ROOM_STATUS.Failed
-      const chosen = kept ? current : await chooseRoomTake(roomId, take.id)
-      const started = chosen.status === ROOM_STATUS.Waiting ? await startRoomAnalysis(roomId) : chosen
+      const chosen = await chooseRoomTake(roomId, shown.id)
 
-      queryClient.setQueryData(QUERY_KEYS.room(roomId), started)
-      void navigate({ to: ROUTES.room, params: { roomId }, search: { design: inDesign ? design.data?.id : undefined } })
+      queryClient.setQueryData(QUERY_KEYS.room(roomId), chosen)
+      void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.designs })
+      toast.success(MESSAGES.roomPhotoChosen)
     } catch (error) {
       toast.error(errorMessage(error))
-      setAnalyzing(false)
-    }
-  }
-
-  /** Analyzes the photo shown; asks first when another photo was analyzed (its outlines and colors are replaced). */
-  const onAnalyze = () => {
-    const current = room.data
-    const replaces = current && shown && shown.id !== current.chosenTakeId && current.status === ROOM_STATUS.Ready
-
-    if (replaces) {
-      setConfirmFor(shown)
-    } else if (shown) {
-      void analyze(shown)
+    } finally {
+      setChoosing(false)
     }
   }
 
@@ -125,22 +104,19 @@ export function PhotosPage() {
     )
   }
 
-  // A room with only its own photo (an upload, a sample room) has nothing to choose from here: its editor is the place.
+  // A room with only its own photo (an upload, a sample room) has nothing to choose from: it can be built in 3D.
   if (room.data && takes.data?.length === 0) {
     return (
-      <EmptyState
-        look="page"
-        icon={ImageOffIcon}
-        title="No photos to choose from"
-        text="This room has only its own photo. Open it in the editor to restyle it."
-        action={
-          <Button size="lg" asChild>
-            <Link to={ROUTES.room} params={{ roomId }} search={{}}>
-              Open in the editor
-            </Link>
-          </Button>
-        }
-      />
+      <div className="mx-auto flex w-full max-w-3xl flex-col items-center gap-5 px-4 py-10 text-center sm:px-6" data-photo-only>
+        <img src={apiUrl(room.data.photoUrl)} alt="" className="max-h-[60dvh] w-full rounded-2xl border bg-muted object-contain shadow-soft" />
+        <div className="space-y-1.5">
+          <h1 className="text-xl font-semibold">Build this room in 3D</h1>
+          <p className="text-pretty text-muted-foreground">
+            The AI reads the photo into a 3D plan you can rearrange, refurnish and restyle, then photograph again.
+          </p>
+        </div>
+        <BuildFromPhotoButton roomId={room.data.id} size="lg" />
+      </div>
     )
   }
 
@@ -193,34 +169,16 @@ export function PhotosPage() {
           <PanoramaViewer roomId={room.data.id} panorama={room.data.panorama} />
         ) : (
           <PhotoViewer takes={list} shown={index} onShow={show} imageClassName="max-h-[70dvh]">
-            {shown.id === room.data.chosenTakeId && room.data.status === ROOM_STATUS.Ready && <Badge variant="secondary">Analyzed</Badge>}
-            {shown.id === room.data.chosenTakeId && room.data.status === ROOM_STATUS.Failed && <Badge variant="destructive">Analysis failed</Badge>}
+            {shown.id === room.data.chosenTakeId && <Badge variant="secondary">Room&apos;s photo</Badge>}
           </PhotoViewer>
         )}
       </section>
 
       <aside className="flex flex-col gap-3" aria-label="What to do with this photo">
         <ChangeOption room={room.data} take={shown} onChanged={(made) => setShownId(made.id)} />
-        <AnalyzeOption room={room.data} take={shown} busy={analyzing} onAnalyze={onAnalyze} />
+        <ChooseOption room={room.data} take={shown} busy={choosing} onChoose={() => void choose()} />
       </aside>
 
-      <ConfirmDialog
-        open={confirmFor !== null}
-        onOpenChange={(open) => !open && setConfirmFor(null)}
-        title="Analyze this photo instead?"
-        text={MESSAGES.replaceAnalysis}
-        action="Analyze this photo"
-        pending={analyzing}
-        onConfirm={() => {
-          const take = confirmFor
-
-          setConfirmFor(null)
-
-          if (take) {
-            void analyze(take)
-          }
-        }}
-      />
     </div>
   )
 }

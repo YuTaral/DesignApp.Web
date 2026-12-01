@@ -1,11 +1,10 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useMutation, useQuery } from "@tanstack/react-query"
 
-import type { Design } from "@/features/designs/api"
-import type { Room } from "@/features/rooms/types"
+import type { DesignChoice, PhotoPlan } from "@/features/builder/api"
 import { getJson, sendJson } from "@/lib/api"
 import { API, QUERY_KEYS, type AiMode } from "@/lib/constants"
 
-/** One layout of a sample room: a photo of it, already outlined (mirrors the API's LibraryLayoutResponse). */
+/** One layout of a sample room: a photo of it (mirrors the API's LibraryLayoutResponse). */
 export type LibraryLayout = {
   /** Its id inside the room, such as "2". */
   id: string
@@ -15,8 +14,6 @@ export type LibraryLayout = {
   thumbnailUrl: string
   width: number
   height: number
-  /** How many objects are outlined in it. */
-  objectCount: number
 }
 
 /** One room of a sample house, with its layouts (mirrors the API's LibraryRoomResponse). */
@@ -24,11 +21,11 @@ export type LibraryRoom = {
   /** Its id inside the house, such as "kitchen". */
   id: string
   title: string
-  /** One or more; the first is the default (the whole house uses it). */
+  /** One or more; the first is the one its tile shows. */
   layouts: LibraryLayout[]
 }
 
-/** A sample house: one style, every room analyzed ahead of time (mirrors the API's LibraryDesignResponse). */
+/** A sample house: one style, a photo of every room (mirrors the API's LibraryDesignResponse). */
 export type LibraryDesign = {
   /** Such as "minimalist". */
   id: string
@@ -43,7 +40,7 @@ export type LibraryDesign = {
 /**
  * The address with an optional `ai` query.
  * @param path - The API path.
- * @param ai - The AI later steps (removing objects) use, or undefined for the API's default.
+ * @param ai - The AI that reads the photo, or undefined for the API's default.
  */
 function withAi(path: string, ai: AiMode | undefined) {
   return ai ? `${path}?ai=${ai}` : path
@@ -58,29 +55,14 @@ export function useLibrary() {
   })
 }
 
-/** Copies one layout of a sample room into a room of the visitor, ready at once (no AI runs). */
-export function useCopyLibraryRoom() {
-  const queryClient = useQueryClient()
-
+/**
+ * Reads one layout's photo into a room plan of the visitor, as for an uploaded photo: the photo becomes a room of theirs
+ * and the plan is linked to it.
+ */
+export function useBuildPlanFromLibrary() {
   return useMutation({
-    mutationFn: ({ designId, roomId, layoutId, ai }: { designId: string; roomId: string; layoutId: string; ai?: AiMode }) => {
-      return sendJson<Room>("POST", withAi(API.libraryLayoutCopy(designId, roomId, layoutId), ai))
-    },
-    onSuccess: (room) => queryClient.setQueryData(QUERY_KEYS.room(room.id), room),
-  })
-}
-
-/** Copies a whole sample house, each room in its first layout, into a new design of the account. */
-export function useCopyLibraryDesign() {
-  const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: ({ designId, ai }: { designId: string; ai?: AiMode }) => {
-      return sendJson<Design>("POST", withAi(API.libraryDesignCopy(designId), ai))
-    },
-    onSuccess: (design) => {
-      queryClient.setQueryData(QUERY_KEYS.design(design.id), design)
-      void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.designs, exact: true })
+    mutationFn: ({ designId, roomId, layoutId, ai, choice }: { designId: string; roomId: string; layoutId: string; ai?: AiMode; choice: DesignChoice }) => {
+      return sendJson<PhotoPlan>("POST", withAi(API.libraryLayoutPlan(designId, roomId, layoutId), ai), choice)
     },
   })
 }

@@ -1,31 +1,30 @@
 import { useRef, useState } from "react"
-import { useMutation, useQueryClient } from "@tanstack/react-query"
-import { useNavigate } from "@tanstack/react-router"
+import { useMutation } from "@tanstack/react-query"
 import { LoaderCircleIcon } from "lucide-react"
 import { toast } from "sonner"
 
 import { uploadRoom } from "@/features/rooms/api"
 import { PhotoDropzone } from "@/features/upload/photo-dropzone"
 import { errorMessage } from "@/lib/api"
-import { AI_MODE, MESSAGES, QUERY_KEYS, ROUTES, type AiMode } from "@/lib/constants"
+import { AI_MODE, type AiMode } from "@/lib/constants"
 import { buildPlanFromRoom, type DesignChoice } from "./api"
+import { useOpenPhotoPlan } from "./use-open-photo-plan"
 
 /**
- * Building a room from a photo (the reverse of building one and photographing it): the photo is uploaded without its
- * analysis (only the plan is wanted), the AI reads it into a room plan, and the plan opens in the builder, seen from
- * where the photo was taken, with the photo beside the 3D view. Says what was left out, if anything.
+ * Building a room from a photo (the reverse of building one and photographing it): the photo is uploaded, the AI reads
+ * it into a room plan, and the plan opens in the builder, seen from where the photo was taken, with the photo beside
+ * the 3D view. Says what was left out, if anything.
  * @param props.ai - The AI to read it with; the API's default when missing.
  * @param props.choice - The design its photos go into, or a new one.
  */
 export function PhotoStart({ ai, choice }: { ai?: AiMode; choice: DesignChoice }) {
-  const queryClient = useQueryClient()
-  const navigate = useNavigate()
+  const openPlan = useOpenPhotoPlan()
   const [progress, setProgress] = useState<number | null>(null)
   const abort = useRef<AbortController | null>(null)
   const build = useMutation({
     mutationFn: async (file: File) => {
       abort.current = new AbortController()
-      const room = await uploadRoom(file, { onProgress: setProgress, signal: abort.current.signal, ai, analyze: false })
+      const room = await uploadRoom(file, { onProgress: setProgress, signal: abort.current.signal, ai })
 
       setProgress(null)
 
@@ -34,15 +33,7 @@ export function PhotoStart({ ai, choice }: { ai?: AiMode; choice: DesignChoice }
     onMutate: () => {
       setProgress(0)
     },
-    onSuccess: (outcome) => {
-      queryClient.setQueryData(QUERY_KEYS.plan(outcome.plan.id), outcome.plan)
-
-      if (outcome.leftOut.length > 0) {
-        toast.info(MESSAGES.photoPlanLeftOut(outcome.leftOut))
-      }
-
-      void navigate({ to: ROUTES.plan, params: { planId: outcome.plan.id } })
-    },
+    onSuccess: openPlan,
     onError: (error) => {
       setProgress(null)
 

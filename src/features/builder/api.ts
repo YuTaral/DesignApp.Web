@@ -486,7 +486,7 @@ export function describeObject(planId: string, description: string): Promise<Cat
  *   each object is in the run's first photo, from which the AI copies them (the same objects and decorations in every view).
  * @param masks - Which object or surface each pixel of the 3D view shows (`renderMaskPng`), by which the API brings the
  *   photo's colors back to the room as planned; missing to keep them as the AI made them.
- * @returns The room (waiting for the user to start its analysis).
+ * @returns The room of the run's photos.
  */
 export function generateRoom(
   planId: string,

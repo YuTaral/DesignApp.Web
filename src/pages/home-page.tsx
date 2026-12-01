@@ -1,23 +1,16 @@
-import { useRef, useState } from "react"
-import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { Link, useSearch } from "@tanstack/react-router"
 import { ArrowRightIcon, LayoutGridIcon, RulerIcon, SofaIcon, SparklesIcon } from "lucide-react"
 import { motion } from "motion/react"
-import { toast } from "sonner"
 
 import heroPhoto from "@/assets/home-room.jpg"
 import { Button } from "@/components/ui/button"
+import { PhotoStart } from "@/features/builder/photo-start"
 import { TargetBanner } from "@/features/designs/target-banner"
 import { useTargetDesign } from "@/features/designs/use-target-design"
 import { SampleStrip } from "@/features/library/sample-strip"
-import { uploadRoom, useAiAvailability } from "@/features/rooms/api"
+import { useAiAvailability } from "@/features/rooms/api"
 import { useAiChoice } from "@/features/upload/use-ai-choice"
-import { PhotoDropzone } from "@/features/upload/photo-dropzone"
-import { ScopePicker } from "@/features/upload/scope-picker"
-import { useScopeChoice } from "@/features/upload/use-scope-choice"
-import { errorMessage } from "@/lib/api"
-import { useUploadStore } from "@/stores/upload-store"
-import { QUERY_KEYS, ROUTES } from "@/lib/constants"
+import { ROUTES } from "@/lib/constants"
 
 /** The room builder's steps, under the hero. */
 const steps = [
@@ -39,62 +32,29 @@ const steps = [
 ]
 
 /**
- * Landing page: building a room comes first (the app's main thing), with a photo of a finished room; then
- * uploading a photo of a real room to restyle it. With `?design=` (Add room on a design's page) the uploaded photo
- * goes straight into that design, and the upload comes first.
+ * Landing page: building a room comes first (the app's main thing), with a photo of a finished room; then starting
+ * from a photo of a real room, which the AI reads into a 3D plan that opens in the builder. With `?design=` (Add room
+ * on a design's page) the plan's photos go into that design, and the photo comes first.
  */
 export function HomePage() {
   const { design: designId } = useSearch({ from: "/" })
-  const { target, openRoom } = useTargetDesign(designId)
-  const queryClient = useQueryClient()
-  const { setFile, attachRoom, clear } = useUploadStore()
-  const [progress, setProgress] = useState<number | null>(null)
-  const [scope, setScope] = useScopeChoice()
+  const { target } = useTargetDesign(designId)
   const availability = useAiAvailability().data
   const [ai] = useAiChoice(availability)
-  const abort = useRef<AbortController | null>(null)
-
-  const upload = useMutation({
-    mutationFn: (file: File) => {
-      abort.current = new AbortController()
-
-      return uploadRoom(file, { onProgress: setProgress, signal: abort.current.signal, scope, ai })
-    },
-    onMutate: (file) => {
-      setFile(file)
-      setProgress(0)
-    },
-    onSuccess: async (room) => {
-      queryClient.setQueryData(QUERY_KEYS.room(room.id), room)
-      attachRoom(room.id)
-      await openRoom(room.id)
-    },
-    onError: (error) => {
-      clear()
-      setProgress(null)
-
-      if (error instanceof DOMException && error.name === "AbortError") {
-        return
-      }
-
-      toast.error(errorMessage(error))
-    },
-  })
 
   const uploadSection = (
     <section aria-labelledby="upload-heading" className="mx-auto max-w-2xl space-y-5" data-upload-section>
       <div className="text-center">
         <h2 id="upload-heading" className="text-2xl font-semibold tracking-tight text-balance">
-          {target ? "Add a photo of a room" : "Or restyle a photo of your room"}
+          {target ? "Add a room from a photo" : "Or start from a photo of your room"}
         </h2>
         <p className="mt-2 text-pretty text-muted-foreground">
-          Upload a photo: the AI outlines the walls, floor and furniture, so you can recolor them or remove things.
+          Upload a photo: the AI reads it into a 3D plan you can rearrange, refurnish and restyle, then photograph again.
         </p>
       </div>
       {target && <TargetBanner design={target} what="photo" />}
-      <ScopePicker value={scope} onChange={setScope} disabled={progress !== null} />
-      <PhotoDropzone onSelect={(file) => upload.mutate(file)} progress={progress} onCancel={() => abort.current?.abort()} />
-      {progress === null && <SampleStrip designId={target?.id} />}
+      <PhotoStart ai={availability?.canChoose ? ai : undefined} choice={target ? { designId: target.id } : {}} />
+      <SampleStrip designId={target?.id} />
     </section>
   )
 

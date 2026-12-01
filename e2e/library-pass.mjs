@@ -1,12 +1,10 @@
 // The sample houses, in the browser: the home page's strip leads to the library, one card per house with a cover of
-// its rooms; a house's card shows its rooms; a guest tries a room, which opens
-// Ready at once (no upload, no analysis) with its objects and a "Sample room" badge; recolors, fixes an outline with
-// a box and removes an object (the fake eraser); signs up and saves it; then, signed in, saves the whole house as a
-// design and opens one of its rooms; phone layout. Usage: node e2e/library-pass.mjs [web url]
-import { launch, sleep, until, WEB, selectObject, shownObjects, recoloredCount, signUpFromEditor, saveNewDesign } from './ff.mjs'
+// its rooms; a house's card shows its rooms; a guest tries a room (choosing a layout), whose photo is read into a 3D
+// plan that opens in the builder beside the photo, without an upload; the plan and its room are the guest's; no
+// whole-house copy; phone layout (a room tried for a design is in designs-ui-pass).
+// Usage: node e2e/library-pass.mjs [web url]
+import { launch, sleep, until, WEB } from './ff.mjs'
 
-const email = `lib-${Date.now()}@example.com`
-const password = 'correct horse battery'
 const results = []
 const step = (name, ok, detail = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? ` — ${detail}` : ''}`)
 
@@ -19,32 +17,8 @@ page.on('request', (r) => {
   }
 })
 const hasText = (needle) => page.evaluate((n) => document.body.innerText.includes(n), needle)
-const frame = () => sleep(250)
-const editorReady = () => until(page, () => !!document.querySelector('canvas[data-label-map]'), { timeout: 30000, label: 'editor' })
-const clickButton = (text) => page.evaluate((t) => [...document.querySelectorAll('aside button, [data-outline-panel] button')].find((b) => b.textContent.trim() === t).click(), text)
-/** The room's whole objects shown on the photo (with pixels in the outlines it shows), in index order. */
-const listed = async () => {
-  const room = await page.evaluate(() => fetch(`/api/rooms/${location.pathname.split('/').at(-1)}`).then((r) => r.json()))
-  const shown = await shownObjects(page)
-
-  return room.objects.filter((o) => !o.parentIndex && shown.has(o.index)).map((o) => ({ index: o.index, text: o.label, category: o.category }))
-}
-/** Selects the first of the objects that can be clicked on the photo, and returns it. */
-const selectFirst = async (objects) => {
-  for (const object of objects) {
-    if (await selectObject(page, object.index)) {
-      return object
-    }
-  }
-
-  throw new Error('No object could be clicked on the photo')
-}
-const mapNow = () => page.evaluate(() => document.querySelector('canvas[data-photo-rect]').dataset.labelMap)
-const toPage = (u, v) => page.evaluate((u, v) => {
-  const c = document.querySelector('canvas[data-photo-rect]'); const r = JSON.parse(c.dataset.photoRect); const b = c.getBoundingClientRect()
-
-  return { x: b.left + r.x + u * r.width, y: b.top + r.y + v * r.height }
-}, u, v)
+const builderOpen = () => until(page, () => /^\/build\/[0-9a-f-]{36}$/.test(location.pathname), { timeout: 30000, label: 'builder' })
+const planNow = () => page.evaluate(async () => (await fetch(`/api/plans/${location.pathname.split('/').at(-1)}`)).json())
 
 try {
   // 1. The home page leads to the library.
@@ -82,10 +56,9 @@ try {
 
   await shot('library-house-rooms')
   step('A house\'s card opens its rooms, with thumbnails for the tiles', tiles.join() === house.rooms.map((r) => r.id).join() && thumbnails, `${tiles.length} rooms`)
-  step('A guest is asked to sign in to save the whole house', await hasText('Sign in to save the whole house'))
+  step('No whole-house copy is offered', !(await hasText('Use the whole house')) && !(await hasText('whole house')))
 
-  // 2. Try the first room (choosing its last layout when it has several): it opens Ready at once, without an upload
-  // or an analysis.
+  // 2. Try the first room (choosing its last layout when it has several).
   const room = house.rooms[0]
   const layout = room.layouts.at(-1)
 
@@ -108,92 +81,35 @@ try {
     await sleep(400)
     const focused = await page.evaluate(() => document.activeElement?.dataset?.room)
 
-    step('Escape closes the chooser and gives the focus back to the room', focused === room.id && !posts.some((p) => p.endsWith('/copy')), `focus on ${focused}`)
+    step('Escape closes the chooser and gives the focus back to the room', focused === room.id && !posts.some((p) => p.endsWith('/plan')), `focus on ${focused}`)
     await page.click(`main button[data-room="${room.id}"]`)
     await until(page, () => document.querySelectorAll('[role=dialog] button[data-layout]').length > 0, { label: 'layout chooser again' })
     await sleep(300)
     await page.click(`[role=dialog] button[data-layout="${layout.id}"]`)
   }
 
-  const started = Date.now()
-
-  await until(page, () => location.pathname.startsWith('/rooms/'), { label: 'editor page' })
-  await editorReady()
-  const openedIn = Date.now() - started
-
-  await sleep(300)
-  const items = await listed()
-  const statusText = await page.evaluate(() => [...document.querySelectorAll('[aria-live=polite]')].map((e) => e.textContent.trim()).join(' '))
+  // 3. The photo is read into a plan (no upload), which opens in the builder beside the photo; the room and the plan
+  //    are the guest's.
+  await until(page, () => !!document.querySelector('[data-reading-photo]') || /^\/build\//.test(location.pathname), { label: 'reading the room' })
+  await builderOpen()
+  await page.waitForSelector('[data-plan-canvas]', { timeout: 15000 })
+  await page.click('[role=tab]::-p-text(3D view)')
+  await page.waitForSelector('[data-photo-reference] img', { timeout: 15000 })
+  const plan = await planNow()
+  const opened = await page.evaluate(async (id) => (await fetch(`/api/rooms/${id}`)).json(), plan.fromRoomId)
 
   await shot('library-room')
-  const opened = await page.evaluate((id) => fetch(`/api/rooms/${id}`).then((r) => r.json()), new URL(page.url()).pathname.split('/').at(-1))
+  step('The chosen layout is read into a plan that opens beside its photo', plan.items.length > 0 && opened.libraryRoom === `${house.id}/${room.id}/${layout.id}`,
+    `${plan.items.length} objects, ${opened.libraryRoom}`)
+  step('No photo was uploaded for it', !posts.includes('/api/rooms') && posts.some((p) => p === `/api/library/${house.id}/${room.id}/${layout.id}/plan`), posts.join(', '))
+  const stranger = await browser.createBrowserContext()
+  const other = await stranger.newPage()
+  await other.goto(WEB, { waitUntil: 'networkidle0' })
+  const strangerSees = await other.evaluate(async (id) => (await fetch(`/api/plans/${id}`)).status, plan.id)
 
-  step('The chosen layout opens Ready with all its objects', /Ready/.test(statusText) && items.length === layout.objectCount
-    && opened.libraryRoom === `${house.id}/${room.id}/${layout.id}`, `${items.length} objects, ${opened.libraryRoom}, ${openedIn} ms`)
-  step('It is marked as a sample room', await hasText('Sample room'))
-  step('No photo was uploaded for it', !posts.includes('/api/rooms') && posts.some((p) => p.startsWith('/api/library/')), posts.join(', '))
+  await stranger.close()
+  step('The plan is the guest\'s own', strangerSees === 404, `a stranger gets ${strangerSees}`)
 
-  // 3. Recolor an object.
-  await selectFirst(items)
-  await page.click('[role=radiogroup][aria-label^="Color for"] button')
-  await frame()
-  const recolored = await recoloredCount(page)
-
-  step('An object can be recolored', recolored === 1, `${recolored} recolored`)
-
-  // 4. Fix the selected object's outline with a box.
-  await clickButton('Add'); await clickButton('Box'); await frame()
-  const before = await mapNow()
-  const [a, b] = [await toPage(0.45, 0.45), await toPage(0.55, 0.55)]
-
-  await page.mouse.move(a.x, a.y); await page.mouse.down()
-  await page.mouse.move(b.x, b.y, { steps: 6 }); await page.mouse.up()
-  await until(page, new Function(`return document.querySelector('canvas[data-photo-rect]').dataset.labelMap !== ${JSON.stringify(before)}`), { label: 'box saved' })
-  step('A box fixes an outline in a sample room', true)
-  await clickButton('Done').catch(() => {})
-  await page.keyboard.press('Escape'); await frame()
-
-  // 5. Remove the last listed object (the fake eraser in Development).
-  const victim = await selectFirst((await listed()).filter((o) => !['Wall', 'Floor', 'Ceiling'].includes(o.category)).reverse())
-
-  await page.evaluate(() => [...document.querySelectorAll('aside button')].find((b) => /^Remove (object|\d+ objects)$/.test(b.textContent.trim())).click())
-
-  for (let i = 0; i < 300 && (await shownObjects(page)).has(victim.index); i++) {
-    await sleep(100)
-  }
-
-  if ((await shownObjects(page)).has(victim.index)) {
-    throw new Error('Timed out waiting for the object to be removed')
-  }
-
-  step('An object can be removed from a sample room', true, victim.text)
-  await page.keyboard.press('Escape'); await frame()
-
-  // 6. Sign up from the editor and save the room as a design.
-  const roomId = new URL(page.url()).pathname.split('/').at(-1)
-
-  await signUpFromEditor(page, email, password)
-  await editorReady()
-  await saveNewDesign(page, 'From a sample')
-  step('A sample room is saved as a design after signing up', new URL(page.url()).pathname.endsWith(roomId))
-
-  // 7. Signed in, save the whole house.
-  await page.goto(`${WEB}/library?house=${house.id}`, { waitUntil: 'networkidle0' })
-  await until(page, () => [...document.querySelectorAll('main button')].some((b) => b.textContent.trim() === 'Use the whole house'), { label: 'whole house button' })
-  await page.evaluate(() => [...document.querySelectorAll('main button')].find((b) => b.textContent.trim() === 'Use the whole house').click())
-  await until(page, () => /^\/designs\/[^/]+$/.test(location.pathname), { label: 'design page', timeout: 30000 })
-  await until(page, () => document.querySelectorAll('main img').length > 0, { label: 'room cards' })
-  // Let every room photo finish before leaving: Firefox reports a photo cut off by navigation as a corrupt image.
-  await until(page, () => [...document.querySelectorAll('main img')].every((i) => i.complete), { label: 'room photos loaded', timeout: 30000 })
-  await sleep(300)
-  const cards = await page.evaluate(() => [...document.querySelectorAll('main a[href*="/rooms/"]')].map((a) => a.getAttribute('href')))
-  const distinct = [...new Set(cards.map((h) => h.split('?')[0]))]
-
-  await shot('library-house')
-  step('The whole house becomes a design with every room', distinct.length === tiles.length, `${distinct.length} of ${tiles.length} rooms`)
-  await page.goto(`${WEB}${distinct.at(-1)}`, { waitUntil: 'networkidle0' })
-  await editorReady()
-  step('A room of the saved house opens in the editor', await hasText('Sample room'))
 
   // 8. Phone layout: no sideways scrolling.
   await page.setViewport({ width: 390, height: 844 })
@@ -217,6 +133,6 @@ try {
   await shot('library-stopped').catch(() => {})
 } finally {
   console.log(results.join('\n'))
-  console.log('Browser console/network problems:', log.filter((l) => !/NS_BINDING_ABORTED|http 40[014]\] .*\/api\/(account|designs|rooms)|WebSocket failed|Failed to start the transport/.test(l)).join('\n') || 'none')
+  console.log('Browser console/network problems:', log.filter((l) => !/NS_BINDING_ABORTED|http 40[014]\] .*\/api\/(account|designs|rooms|plans)/.test(l)).join('\n') || 'none')
   await browser.close()
 }

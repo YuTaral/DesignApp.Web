@@ -34,7 +34,7 @@ export function AppShell() {
           </Link>
           <nav className="hidden items-center gap-1 md:flex" aria-label="Main">
             <Link to={ROUTES.home} className={navLinkClass} activeOptions={{ exact: true }}>
-              New design
+              From a photo
             </Link>
             <Link to={ROUTES.library} search={{}} className={navLinkClass} activeOptions={{ includeSearch: false }}>
               Sample houses

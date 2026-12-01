@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from "react"
 
-import { clamp } from "@/features/editor/use-zoom-pan"
+import { clamp } from "@/lib/utils"
 import { LIMITS } from "@/lib/constants"
 
 /** A part of a drawing, in the drawing's own units: its top-left corner and its size. */

@@ -42,7 +42,7 @@ export function SampleStrip({ designId }: { designId?: string }) {
       <div className="min-w-0 flex-1">
         <p className="text-sm font-medium">No photo? Try a sample house</p>
         <p className="text-sm text-pretty text-muted-foreground">
-          {houses.length === 1 ? houses[0].name : `${houses.length} houses`} · {rooms} rooms, already outlined
+          {houses.length === 1 ? houses[0].name : `${houses.length} houses`} · {rooms} rooms to build in 3D
         </p>
       </div>
       <ArrowRightIcon className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" aria-hidden />

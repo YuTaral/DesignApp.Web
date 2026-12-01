@@ -784,8 +784,7 @@ try {
   // 11. Generate photo (the fake AI) shows a small picture of every view (each wall from the middle and both near
   //    corners), the room's own picked, and the style closed at "As planned"; with one more picked it makes two photos,
   //    each sent with its view, the style, the instructions, every object box and its note, the second into the
-  //    first's room, and the room keeps its own view. The photo page opens with both; the room isn't analyzed until
-  //    the user clicks Analyze this photo (with the real AI the analysis costs money), and then the editor analyzes it.
+  //    first's room, and the room keeps its own view. The photo page opens with both.
   const builderUrl = page.url()
 
   await page.click('::-p-text(Generate photo)')
@@ -849,13 +848,25 @@ try {
       && sent[0].roomId === null && sent[1].roomId === roomId && thumbs === 2
       && keptView.view === 3 && keptView.corner === 'None',
     JSON.stringify({ picks, styleShut, confirmText, forms, roomId, thumbs }))
-  await new Promise((resolve) => setTimeout(resolve, 1000))
-  const stillWaiting = await page.evaluate(async (id) => (await (await fetch(`/api/rooms/${id}`)).json()).status === 'Waiting', roomId)
 
-  await page.click('[data-photo-option=analyze] button')
-  await until(page, () => /^\/rooms\/[^/]+$/.test(location.pathname), { timeout: 30000, label: 'editor' })
-  await until(page, () => !!document.querySelector('main canvas[data-label-map]'), { timeout: 60000, label: 'analyzed room' })
-  step('The photos wait unanalyzed, and Analyze this photo opens the editor, which analyzes it', stillWaiting, page.url())
+  // 11b. A RAL paint for the walls: the RAL tab beside the swatches, searched by code; picking it colors the walls,
+  //      and the color in use shows its paint.
+  await page.goto(builderUrl, { waitUntil: 'networkidle0' })
+  await page.waitForSelector('[data-plan-canvas], [data-view-3d]')
+  await page.click('[role=tab]::-p-text(3D view)')
+  await page.waitForSelector('[role=tablist][aria-label="Walls: swatches or RAL"]', { timeout: 15000 })
+  await page.evaluate(() => [...document.querySelectorAll('[role=tablist][aria-label="Walls: swatches or RAL"] [role=tab]')].find((t) => t.textContent.trim() === 'RAL').click())
+  await page.waitForSelector('[role=radiogroup][aria-label="Walls RAL color"] [data-paint]', { timeout: 10000 })
+  await page.type('input[aria-label="Search RAL colors for walls"]', '9010')
+  await until(page, () => document.querySelectorAll('[role=radiogroup][aria-label="Walls RAL color"] [data-paint]').length === 1, { label: 'one paint found' })
+  await shot('builder-ral')
+  await page.click('[role=radiogroup][aria-label="Walls RAL color"] [data-paint="ral-classic/9010"]')
+  await until(page, async () => JSON.stringify(await (await fetch(`/api/plans/${location.pathname.split('/').at(-1)}`)).json()).includes('#F7F9EF'),
+    { timeout: 10000, label: 'walls saved in RAL 9010' })
+  const paintShown = await page.evaluate(() => document.querySelector('[data-closest-paint]')?.textContent.replace(/\s+/g, ' ').trim())
+  const ralOverflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
+
+  step('A RAL paint colors the walls, and the color in use shows its paint', /^RAL 9010 Pure white$/.test(paintShown ?? '') && ralOverflow <= 0, paintShown)
 
   // 12. Phone layout: the builder fits.
   await page.setViewport({ width: 390, height: 844 })

@@ -17,3 +17,13 @@ export function withArticle(name: string) {
 export function isRepeatClick(event: { detail: number }) {
   return event.detail > 1
 }
+
+/**
+ * Limits a value to a range.
+ * @param value - The value.
+ * @param min - Lowest allowed.
+ * @param max - Highest allowed.
+ */
+export function clamp(value: number, min: number, max: number) {
+  return Math.min(max, Math.max(min, value))
+}

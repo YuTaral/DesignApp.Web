@@ -1,35 +1,21 @@
 import { useState } from "react"
 import { Link, useNavigate, useParams } from "@tanstack/react-router"
-import {
-  ArrowLeftIcon,
-  CheckIcon,
-  ImageOffIcon,
-  ListChecksIcon,
-  LoaderCircleIcon,
-  PencilIcon,
-  PlusIcon,
-  Trash2Icon,
-  TriangleAlertIcon,
-  XIcon,
-} from "lucide-react"
+import { ArrowLeftIcon, ImageOffIcon, PencilIcon, PlusIcon, Trash2Icon, TriangleAlertIcon, XIcon } from "lucide-react"
 import { toast } from "sonner"
 import { cn } from "cn"
 
-import { Badge } from "@/components/ui/badge"
 import { EmptyState } from "@/components/empty-state"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useAccount } from "@/features/account/api"
-import { toEditorEdits, toEditorSizes, useDesign, useRemoveDesignRoom, type Design, type DesignRoom } from "@/features/designs/api"
-import { ConfirmDialog, DeleteDesignDialog, DesignDetailsDialog, Swatches } from "@/features/designs/components"
+import { BuildFromPhotoButton } from "@/features/builder/build-from-photo"
+import { useDesign, useRemoveDesignRoom, type Design, type DesignRoom } from "@/features/designs/api"
+import { ConfirmDialog, DeleteDesignDialog, DesignDetailsDialog } from "@/features/designs/components"
 import { dateFormat, roomCount } from "@/features/designs/format"
-import { PaintListDialog } from "@/features/paints/paint-list"
-import { isPaintable } from "@/features/paints/paint-math"
 import { RoomPhotos } from "@/features/photos/room-photos"
 import { useRoom, useRoomTakes } from "@/features/rooms/api"
-import { isAnalysisFinished } from "@/features/rooms/types"
 import { ApiError, apiUrl, errorMessage } from "@/lib/api"
-import { HTTP_STATUS, LIMITS, MESSAGES, PATHS, ROOM_STATUS, ROUTES } from "@/lib/constants"
+import { HTTP_STATUS, LIMITS, MESSAGES, PATHS, ROUTES } from "@/lib/constants"
 
 /**
  * Route `/designs/$designId`: one design with its name, description and rooms. The details can be
@@ -156,7 +142,7 @@ function DesignView({ design }: { design: Design }) {
             <p className="text-xs text-muted-foreground">
               Builds a room in 3D for this design, or{" "}
               <Link to={ROUTES.home} search={{ design: design.id }} className="font-medium text-foreground underline-offset-4 hover:underline" data-upload-room>
-                upload a photo to restyle
+                start from a photo
               </Link>
               .
             </p>
@@ -182,8 +168,8 @@ function DesignView({ design }: { design: Design }) {
 }
 
 /**
- * One room of the design: its photo, colors and analysis state, opening it in the editor. A room from the room builder
- * shows all its photos instead, across the page. A room can be removed unless it is the design's only room.
+ * One room of the design: its photo, with "Build in 3D" to read it into a plan. A room from the room builder shows all
+ * its photos instead, across the page. A room can be removed unless it is the design's only room.
  * @param props.design - The design.
  * @param props.room - The room.
  * @param props.number - Its place in the design, from 1.
@@ -193,98 +179,41 @@ function RoomCard({ design, room, number }: { design: Design; room: DesignRoom; 
   const takes = useRoomTakes(room.roomId, Boolean(details?.planId)).data ?? []
   const remove = useRemoveDesignRoom()
   const [confirming, setConfirming] = useState(false)
-  const [listing, setListing] = useState(false)
   const only = design.rooms.length === 1
-  const status = details?.status
   const label = `Room ${number}`
   const photos = takes.length > 0
-  const paintable = details?.objects.some((o) => isPaintable(o.category) && room.edits.some((e) => e.objectIndex === o.index)) ?? false
-  // Over the photo's corner on a small card; in the row above the photos on a builder room's.
-  const corner = (place: string) => (photos ? undefined : `absolute opacity-90 shadow-soft ${place}`)
+  // The plan's photos go into this design while it has room for them.
+  const choice = design.rooms.length < LIMITS.design.rooms ? { designId: design.id } : {}
 
-  const summary = (
-    <>
-      <div className="min-w-0 flex-1 space-y-1.5">
-        <p className="font-medium">{label}</p>
-        <Swatches edits={room.edits} />
-      </div>
-      {status && status !== ROOM_STATUS.Ready && (
-        <Badge variant={status === ROOM_STATUS.Failed ? "destructive" : "secondary"} className="gap-1">
-          {status === ROOM_STATUS.Failed ? (
-            <TriangleAlertIcon className="size-3" aria-hidden />
-          ) : status !== ROOM_STATUS.Waiting && (
-            <LoaderCircleIcon className="size-3 animate-spin motion-reduce:animate-none" aria-hidden />
-          )}
-          {status === ROOM_STATUS.Failed ? "Failed" : status === ROOM_STATUS.Waiting ? "Not analyzed" : "Analyzing"}
-        </Badge>
-      )}
-      {status === ROOM_STATUS.Ready && room.edits.length > 0 && <CheckIcon className="size-4 text-muted-foreground" aria-hidden />}
-      {details && !isAnalysisFinished(details.status) && <span className="sr-only">Still being analyzed</span>}
-    </>
-  )
-
-  const cardButtons = (
-    <>
-      {paintable && (
-        <Button
-          variant={photos ? "outline" : "secondary"}
-          size="icon-sm"
-          className={corner("top-2 right-11")}
-          aria-label={`Paint list for ${label}`}
-          title="Paint list"
-          onClick={() => setListing(true)}
-        >
-          <ListChecksIcon />
-        </Button>
-      )}
-      <Button
-        variant={photos ? "outline" : "secondary"}
-        size="icon-sm"
-        className={corner("top-2 right-2")}
-        aria-label={`Remove ${label}`}
-        title={only ? MESSAGES.lastRoom : `Remove ${label}`}
-        disabled={only}
-        onClick={() => setConfirming(true)}
-      >
-        <XIcon />
-      </Button>
-    </>
+  const removeButton = (
+    <Button
+      variant={photos ? "outline" : "secondary"}
+      size="icon-sm"
+      className={photos ? undefined : "absolute top-2 right-2 opacity-90 shadow-soft"}
+      aria-label={`Remove ${label}`}
+      title={only ? MESSAGES.lastRoom : `Remove ${label}`}
+      disabled={only}
+      onClick={() => setConfirming(true)}
+    >
+      <XIcon />
+    </Button>
   )
 
   return (
     <li className={cn("group relative overflow-hidden rounded-2xl border bg-card shadow-soft", photos && "sm:col-span-2 lg:col-span-3")}>
       {details && photos ? (
-        <RoomPhotos room={details} takes={takes} designId={design.id} label={label} canAdd={design.rooms.length < LIMITS.design.rooms} actions={cardButtons}>
-          {summary}
+        <RoomPhotos room={details} takes={takes} label={label} canAdd={design.rooms.length < LIMITS.design.rooms} actions={removeButton}>
+          <p className="min-w-0 flex-1 font-medium">{label}</p>
         </RoomPhotos>
       ) : (
-        <Link
-          to={ROUTES.room}
-          params={{ roomId: room.roomId }}
-          search={{ design: design.id }}
-          className="block outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-          aria-label={`Open ${label}`}
-        >
-          <div className="overflow-hidden">
-            <img
-              src={apiUrl(room.photoUrl)}
-              alt=""
-              loading="lazy"
-              className="aspect-[4/3] w-full bg-muted object-cover transition-transform duration-300 group-hover:scale-[1.02] motion-reduce:transition-none"
-            />
+        <>
+          <img src={apiUrl(room.photoUrl)} alt="" loading="lazy" className="aspect-[4/3] w-full bg-muted object-cover" />
+          <div className="flex items-center gap-2 p-4">
+            <p className="min-w-0 flex-1 truncate font-medium">{label}</p>
+            <BuildFromPhotoButton roomId={room.roomId} choice={choice} />
           </div>
-          <div className="flex items-center gap-2 p-4">{summary}</div>
-        </Link>
-      )}
-      {!photos && cardButtons}
-      {details && paintable && (
-        <PaintListDialog
-          open={listing}
-          onOpenChange={setListing}
-          objects={details.objects}
-          edits={toEditorEdits(room.edits)}
-          sizes={toEditorSizes(room.sizes)}
-        />
+          {removeButton}
+        </>
       )}
       <ConfirmDialog
         open={confirming}

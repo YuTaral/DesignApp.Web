@@ -1,6 +1,6 @@
 // sRGB <-> OKLab conversion (Björn Ottosson, https://bottosson.github.io/posts/oklab/).
-// OKLab separates lightness (L) from color (a, b), so the editor can swap an object's color
-// while keeping the light and shadow of the photo. The shader in renderer.ts does the same math.
+// OKLab separates lightness (L) from color (a, b), so the distance between two colors in it is close to how
+// different they look: the closest paint to a color is found with it.
 
 /** A color in OKLab: lightness 0..1, and the green-red (a) and blue-yellow (b) axes. */
 export type Oklab = { l: number; a: number; b: number }

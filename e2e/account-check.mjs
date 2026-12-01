@@ -1,4 +1,4 @@
-// Checks accounts in Firefox through the API (the sign-in pages come later): a guest uploads,
+// Checks accounts in Firefox through the API (the sign-in pages come later): a guest reads a photo into a plan,
 // signs up and keeps the room; signing out hides it; signing in brings it back; a second
 // browser can't see it. Also lists the cookies' flags. Usage: node e2e/account-check.mjs [web url]
 import path from 'node:path'
@@ -16,8 +16,8 @@ try {
   const [chooser] = await Promise.all([page.waitForFileChooser({ timeout: 5000 }), page.click('::-p-text(Choose photo)')])
 
   await chooser.accept([path.join(ROOMS, 'bedroom.png')])
-  await until(page, () => location.pathname.startsWith('/rooms/'), { label: 'editor' })
-  const roomId = new URL(page.url()).pathname.split('/').at(-1)
+  await until(page, () => /^\/build\/[0-9a-f-]{36}$/.test(location.pathname), { timeout: 30000, label: 'builder' })
+  const roomId = await page.evaluate(async () => (await (await fetch(`/api/plans/${location.pathname.split('/').at(-1)}`)).json()).fromRoomId)
 
   const api = (method, url, body) => page.evaluate(async (method, url, body) => {
     const r = await fetch(url, { method, headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined })
@@ -50,9 +50,9 @@ try {
 
   await page.reload({ waitUntil: 'networkidle0' })
   step('Still signed in after a reload', (await api('GET', '/api/account')).body?.signedIn === true)
-  const reopened = await until(page, () => !!document.querySelector('canvas[data-label-map]'), { timeout: 20000, label: 'editor after reload' }).catch(() => false)
+  const reopened = await until(page, () => !!document.querySelector('[data-plan-canvas]'), { timeout: 20000, label: 'builder after reload' }).catch(() => false)
 
-  step('Editor still opens the room after a reload', !!reopened, `${await room()} ${new URL(page.url()).pathname}`)
+  step('The builder still opens the plan from the photo after a reload', !!reopened, `${await room()} ${new URL(page.url()).pathname}`)
 
   if (!reopened) {
     await page.screenshot({ path: 'C:/Users/yutar/AppData/Local/Temp/claude/608d875da057c0f8/ebf04c41-fdae-4095-a322-f39a89fada4e/scratchpad/reload.png' })

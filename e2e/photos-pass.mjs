@@ -1,12 +1,11 @@
 // A room builder run's photos, in the browser: two views make one room and its photo page opens, the arrows and the
-// arrow keys switch photos, "Change with AI" (the fake AI) adds a changed photo and shows it, "Analyze this photo" makes
-// the shown photo the room's and the editor analyzes it, "All photos" goes back, analyzing another photo asks first
-// (and the arrow keys leave the photo asked about alone meanwhile), signing up saves the room into the plan's own
-// design, whose page shows all the room's photos, with the same arrows, without a click, a room without photos (whose
-// editor's Build in 3D reads it into a plan beside its photo) to choose from points to its editor, and the page fits a phone.
+// arrow keys switch photos, "Change with AI" (the fake AI) adds a changed photo and shows it, "Use as the room's photo"
+// makes the shown photo the room's, signing up saves the room into the plan's own design, whose page shows all the
+// room's photos, with the same arrows, without a click, a room with only its own photo (and the old editor address)
+// offers Build in 3D, which reads it into a plan beside its photo, and the page fits a phone.
 // Usage: node e2e/photos-pass.mjs [web url]
 import path from 'node:path'
-import { launch, sleep, until, WEB, ROOMS, signUpFromEditor } from './ff.mjs'
+import { launch, sleep, until, WEB, ROOMS, signUp } from './ff.mjs'
 
 const results = []
 const step = (name, ok, detail = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? ` — ${detail}` : ''}`)
@@ -87,46 +86,22 @@ try {
   step('Change with AI adds a changed photo of the one shown, and shows it',
     changed.startsWith('3 of 3') && changed.includes('make the sofa dark green velvet') && takes[2].changedFrom === takes[0].id, changed)
 
-  // 4. Analyze this photo, with the second shown: it becomes the room's photo, and the editor analyzes it.
-  const waiting = (await roomOf(roomId)).status
-
+  // 4. Use as the room's photo, with the second shown: it becomes the room's photo, and says so.
   await page.waitForSelector('[data-sonner-toast]', { hidden: true, timeout: 10000 }).catch(() => {})
   await page.click('[data-photo-strip] li:nth-child(2) [data-photo-thumb]')
   await sleep(200)
-  await page.click('[data-photo-option=analyze] button')
-  await until(page, () => /^\/rooms\/[^/]+$/.test(location.pathname), { timeout: 30000, label: 'editor' })
-  await until(page, () => !!document.querySelector('main canvas[data-label-map]'), { timeout: 60000, label: 'analyzed' })
-  const analyzed = await roomOf(roomId)
+  const offered = await page.$eval('[data-photo-option=choose] button', (b) => b.textContent)
 
-  step('Analyze this photo makes the shown photo the room’s, and the editor analyzes it',
-    waiting === 'Waiting' && analyzed.chosenTakeId === takes[1].id && analyzed.status === 'Ready', `${waiting} → ${analyzed.status}`)
+  await page.click('[data-photo-option=choose] button')
+  await until(page, () => document.querySelector('[data-photo-option=choose] button')?.textContent.includes("This is the room's photo"), { label: 'chosen' })
+  const chosen = await roomOf(roomId)
+  const marked = await caption()
 
-  // 5. All photos goes back, with the analyzed one shown; analyzing another asks first.
-  await page.click('[data-all-photos]')
-  await page.waitForSelector('[data-photo-shown]')
-  await sleep(300)
-  const back = await caption()
-  const restyle = await page.$eval('[data-photo-option=analyze] button', (b) => b.textContent)
-
-  await page.click('[data-photo-strip] li:nth-child(1) [data-photo-thumb]')
-  await sleep(200)
-  await page.click('[data-photo-option=analyze] button')
-  await page.waitForSelector('[role=dialog]')
-  const asked = await page.$eval('[role=dialog]', (d) => d.textContent)
-
-  // The arrow keys don't switch the photo the question is about.
-  await page.keyboard.press('ArrowRight')
-  await sleep(200)
-  const stillAsked = await caption()
-
-  await page.keyboard.press('Escape')
-  await sleep(300)
-  step('All photos goes back to the analyzed photo, and analyzing another asks first, the arrow keys leaving it alone',
-    back.startsWith('2 of 3') && back.includes('Analyzed') && restyle.includes('Restyle this photo') && asked.includes('Analyze this photo instead?')
-      && stillAsked.startsWith('1 of 3'), `${back} | asked about: ${stillAsked}`)
+  step('Use as the room\'s photo makes the shown photo the room\'s, and says so',
+    offered.includes("Use as the room's photo") && chosen.chosenTakeId === takes[1].id && marked.includes("Room's photo") && !('status' in chosen), marked)
 
   // 6. Signing up saves the room into the plan's own design, named after the plan.
-  await signUpFromEditor(page, email, password)
+  await signUp(page, email, password)
   await page.waitForSelector('[data-photos-design]', { timeout: 15000 })
   const designName = await page.$eval('[data-photos-design]', (a) => a.textContent.trim())
   const savedPlan = await page.evaluate(async (id) => (await fetch(`/api/plans/${id}`)).json(), plan.id)
@@ -190,7 +165,7 @@ try {
     onDesign.thumbs === 3 && onDesign.caption.startsWith('2 of 3') && onDesign.caption.includes("Room's photo") && designNext.startsWith('3 of 3')
       && designKey.startsWith('1 of 3'), `${onDesign.thumbs} photos | ${onDesign.caption} | ${designNext} | ${designKey}`)
 
-  // 8. A room with only its own photo (an upload) has nothing to choose from: the page points to its editor.
+  // 8. A room with only its own photo (an upload) has nothing to choose from: the page offers Build in 3D.
   const upload = await page.evaluate(async () => {
     const canvas = new OffscreenCanvas(800, 600)
     const ctx = canvas.getContext('2d')
@@ -203,24 +178,28 @@ try {
     return (await fetch('/api/rooms', { method: 'POST', body: data })).json()
   })
 
-  await page.goto(`${WEB}/rooms/${upload.id}/photos`, { waitUntil: 'networkidle0' })
-  await page.waitForSelector('::-p-text(No photos to choose from)', { timeout: 10000 })
-  await page.click('::-p-text(Open in the editor)')
-  await until(page, () => /^\/rooms\/[^/]+$/.test(location.pathname), { label: 'editor of the upload' })
-  step('A room without photos to choose from points to its editor', new URL(page.url()).pathname === `/rooms/${upload.id}`)
+  // The old editor's address leads to the room's photo, with Build in 3D.
+  await page.goto(`${WEB}/rooms/${upload.id}`, { waitUntil: 'networkidle0' })
+  await page.waitForSelector('[data-photo-only] [data-build-from-photo]', { timeout: 10000 })
+  const redirected = new URL(page.url()).pathname
+
+  await shot('photos-photo-only')
+  await page.click('[data-build-from-photo]')
+  await until(page, () => /^\/build\/[0-9a-f-]{36}$/.test(location.pathname), { timeout: 30000, label: 'builder from the upload' })
+  const fromUpload = await page.evaluate(async () => (await fetch(`/api/plans/${location.pathname.split('/').pop()}`)).json())
+
+  step('A room with only its own photo (also at the old editor address) offers Build in 3D, which reads it into a plan',
+    redirected === `/rooms/${upload.id}/photos` && fromUpload.fromRoomId === upload.id, `${redirected}, plan from ${fromUpload.fromRoomId}`)
 
   // 8b. Build a room starts with two choices, each described. Start from a photo reads an uploaded photo into a plan
-  //     (the fake AI) without analyzing it, and opens it in the builder, tidied (nothing overlapping), with the photo
-  //     beside the 3D view. The editor no longer offers it.
-  const editorOffers = await page.$('[data-build-from-photo]')
-
+  //     (the fake AI), and opens it in the builder, tidied (nothing overlapping), with the photo beside the 3D view.
   await page.goto(`${WEB}/build`, { waitUntil: 'networkidle0' })
   await page.waitForSelector('[data-build-choice]')
   const choices = await page.$$eval('[data-build-choice]', (e) => e.map((c) => c.dataset.buildChoice + ': ' + c.innerText.replace(/\s+/g, ' ').trim()))
 
   await shot('photos-build-choices')
-  step('Build a room offers both ways to start, each with what it does, and the editor no longer has Build in 3D',
-    choices.length === 2 && choices.every((c) => c.length > 60) && editorOffers === null, choices.join(' | '))
+  step('Build a room offers both ways to start, each with what it does',
+    choices.length === 2 && choices.every((c) => c.length > 60), choices.join(' | '))
   // A signed-in user picks the design the room goes into first: the choices wait for it.
   const lockedFirst = await page.$eval('[data-build-choice=photo]', (e) => e.disabled)
   const pick = await page.$eval('[data-design-select]', (e) => [...e.options].find((o) => o.value && o.value !== 'new' && !o.disabled)?.value)
@@ -238,14 +217,13 @@ try {
   await sleep(500)
   const fromPhoto = await page.evaluate(async () => (await fetch(`/api/plans/${location.pathname.split('/').pop()}`)).json())
   const overlapping = await page.$$eval('[data-plan-canvas] [data-clash]', (e) => e.length)
-  const readRoom = await page.evaluate(async (id) => (await fetch(`/api/rooms/${id}`)).json(), fromPhoto.fromRoomId)
 
   await page.click('[role=tab]::-p-text(3D view)')
   await page.waitForSelector('[data-photo-reference] img')
   await shot('photos-build-in-3d')
   step('Build in 3D reads the photo into a tidied plan, linked to the photo, which shows beside the 3D view',
-    fromPhoto.fromRoomId != null && fromPhoto.items.length >= 6 && overlapping === 0 && readRoom.status === 'Waiting',
-    `${fromPhoto.items.length} objects, ${overlapping} overlapping, photo's room ${readRoom.status}`)
+    fromPhoto.fromRoomId != null && fromPhoto.items.length >= 6 && overlapping === 0,
+    `${fromPhoto.items.length} objects, ${overlapping} overlapping`)
   const spotPicked = await page.$eval('[data-corner-choice=Spot]', (e) => e.getAttribute('aria-checked'))
 
   step('The 3D view looks from where the photo was taken (its spot is kept with the plan and picked)',

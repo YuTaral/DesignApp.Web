@@ -702,7 +702,7 @@ export function objectBoxes(plan: Plan): ItemBox[] {
   }
 
   return [...boxes.entries()]
-    .filter(([, box]) => box.count >= ids.length * BUILDER.accuracy.minShare)
+    .filter(([, box]) => box.count >= ids.length * BUILDER.minBoxShare)
     .sort(([a], [b]) => a - b)
     .map(([item, box]) => ({ item, left: box.left / width, top: box.top / height, right: (box.right + 1) / width, bottom: (box.bottom + 1) / height }))
 }

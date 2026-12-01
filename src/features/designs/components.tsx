@@ -5,36 +5,10 @@ import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { apiUrl, errorMessage } from "@/lib/api"
-import { useDeleteDesign, useEditDesign, type Design, type DesignEdit } from "./api"
+import { useDeleteDesign, useEditDesign, type Design } from "./api"
 import { DesignFields } from "./design-fields"
 import { roomCount } from "./format"
 import { MESSAGES } from "@/lib/constants"
-
-/**
- * A room's colors as small dots, or a note when it has none.
- * @param props.edits - The room's colors.
- */
-export function Swatches({ edits }: { edits: DesignEdit[] }) {
-  if (edits.length === 0) {
-    return <p className="text-xs text-muted-foreground">No colors yet</p>
-  }
-
-  const shown = edits.slice(0, 8)
-
-  return (
-    <div className="flex items-center gap-1" aria-label={`${edits.length} recolored ${edits.length === 1 ? "object" : "objects"}`}>
-      {shown.map((edit) => (
-        <span
-          key={edit.objectIndex}
-          className="size-4 rounded-full border border-foreground/10"
-          style={{ backgroundColor: edit.color }}
-          aria-hidden
-        />
-      ))}
-      {edits.length > shown.length && <span className="ml-1 text-xs text-muted-foreground">+{edits.length - shown.length}</span>}
-    </div>
-  )
-}
 
 /**
  * A design's rooms as one picture: the photo of a single room, or up to four in a grid.

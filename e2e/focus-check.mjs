@@ -1,5 +1,5 @@
 // Every dialog in the app, by keyboard: open it, close it (Escape, ✕ or Cancel), and check the focus goes back to what
-// opened it (a menu's button for the ones opened from a menu). Ends by saving a design through the dialog.
+// opened it (a menu's button for the ones opened from a menu). Ends by reading a sample room through the layout chooser.
 // Usage: node e2e/focus-check.mjs [web url]
 import { launch, sleep, until, WEB } from './ff.mjs'
 
@@ -47,10 +47,24 @@ try {
   await page.goto(WEB, { waitUntil: 'networkidle0' })
   const ids = await page.evaluate(async () => {
     await fetch('/api/account/sign-up', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: `fa-${Date.now()}@example.com`, password: 'correct horse battery' }) })
-    const design = await (await fetch('/api/library/minimalist/copy', { method: 'POST' })).json()
-    const room = await (await fetch('/api/library/minimalist/kitchen/2/copy', { method: 'POST' })).json()
+    const upload = async (color) => {
+      const canvas = new OffscreenCanvas(800, 600)
+      const ctx = canvas.getContext('2d')
+      const data = new FormData()
 
-    return { design: design.id, room: room.id, name: design.name }
+      ctx.fillStyle = color
+      ctx.fillRect(0, 0, 800, 600)
+      data.append('photo', await canvas.convertToBlob({ type: 'image/jpeg' }), 'room.jpg')
+
+      return (await (await fetch('/api/rooms', { method: 'POST', body: data })).json()).id
+    }
+    const [first, second] = [await upload('#887766'), await upload('#667788')]
+    const send = (url, body) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then((r) => r.json())
+    const design = await send('/api/designs', { roomId: first, name: 'Focus test' })
+
+    await send(`/api/designs/${design.id}/rooms`, { roomId: second })
+
+    return { design: design.id, name: design.name }
   })
 
   // My designs: the card menu's Edit details and Delete.
@@ -87,15 +101,6 @@ try {
 
   step('Design page › Remove room, closed with Cancel: focus goes back to its button', removeInside && removeAfter === removeOpener, `${removeOpener} → ${removeAfter}`)
 
-  // The editor's Save design dialog.
-  await page.goto(`${WEB}/rooms/${ids.room}`, { waitUntil: 'networkidle0' })
-  await until(page, () => !!document.querySelector('canvas[data-label-map]'), { label: 'editor', timeout: 30000 })
-  const saveOpener = await pressOn('text=Save design')
-  const saveInside = await closeWith('Escape')
-  const saveAfter = await active()
-
-  step('Editor › Save design, closed with Escape: focus goes back to the button', saveInside && saveAfter === saveOpener, `${saveOpener} → ${saveAfter}`)
-
   // The library's layout chooser, by mouse and by keyboard.
   await page.goto(`${WEB}/library?house=minimalist`, { waitUntil: 'networkidle0' })
   await until(page, () => document.querySelectorAll('main button[data-room]').length > 0, { label: 'tiles' })
@@ -106,26 +111,20 @@ try {
 
   step('Library › layout chooser, closed with ✕: focus goes back to the room', chooserAfter === chooserOpener, `${chooserOpener} → ${chooserAfter}`)
 
-  // Saving still works after the change: the Save design dialog saves a new design and closes.
+  // Picking a layout by keyboard still reads it into a plan, which opens in the builder.
   const opener2 = await pressOn('main button[data-room="kitchen"]')
 
   await dialogOpen()
-  await page.click('[role=dialog] button[data-layout="1"]')
-  await until(page, () => location.pathname.startsWith('/rooms/'), { label: 'editor' })
-  await until(page, () => !!document.querySelector('canvas[data-label-map]'), { label: 'editor ready', timeout: 30000 })
-  await page.evaluate(() => [...document.querySelectorAll('aside button')].find((b) => b.textContent.trim() === 'Save design').click())
-  await dialogOpen()
-  await page.type('[role=dialog] input', 'Focus test')
-  await page.click('[role=dialog] button[type=submit]')
-  await until(page, () => !!new URL(location.href).searchParams.get('design'), { label: 'saved' })
-  await dialogClosed()
-  const afterSave = await active()
+  await sleep(300)
+  await page.focus('[role=dialog] button[data-layout="1"]')
+  await page.keyboard.press('Enter')
+  await until(page, () => /^\/build\/[0-9a-f-]{36}$/.test(location.pathname), { label: 'builder', timeout: 30000 })
 
-  step('Saving a design through the dialog still works', !!opener2, `focus after save: ${afterSave} (the Save button is replaced by the saved view)`)
+  step('A layout picked by keyboard opens in the builder', !!opener2, page.url())
 } catch (error) {
   step('Unexpected stop', false, String(error.message ?? error).split('\n')[0])
 } finally {
   console.log(results.join('\n'))
-  console.log('Browser console/network problems:', log.filter((l) => !/NS_BINDING_ABORTED|WebSocket failed|Failed to start the transport|http 40[014]\] .*\/api\/(account|designs|rooms)/.test(l)).join('\n') || 'none')
+  console.log('Browser console/network problems:', log.filter((l) => !/NS_BINDING_ABORTED|http 40[014]\] .*\/api\/(account|designs|rooms)/.test(l)).join('\n') || 'none')
   await browser.close()
 }

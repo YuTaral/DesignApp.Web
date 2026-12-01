@@ -1,4 +1,4 @@
-import { createRootRoute, createRoute, createRouter } from "@tanstack/react-router"
+import { createRootRoute, createRoute, createRouter, redirect } from "@tanstack/react-router"
 
 import { AppShell } from "@/components/app-shell"
 import { BuildPage } from "@/pages/build-page"
@@ -6,7 +6,6 @@ import { PlanPage } from "@/pages/plan-page"
 import { PhotosPage } from "@/pages/photos-page"
 import { SignInPage, SignUpPage } from "@/pages/auth-page"
 import { DesignsPage } from "@/pages/designs-page"
-import { EditorPage } from "@/pages/editor-page"
 import { HomePage } from "@/pages/home-page"
 import { DesignPage } from "@/pages/design-page"
 import { LibraryPage } from "@/pages/library-page"
@@ -29,9 +28,9 @@ const signInRoute = createRoute({ getParentRoute: () => rootRoute, path: ROUTES.
 const signUpRoute = createRoute({ getParentRoute: () => rootRoute, path: ROUTES.signUp, validateSearch: authSearch, component: SignUpPage })
 
 /**
- * The pages: `/` home (upload; `?design=` adds the photo to that design), `/rooms/$roomId` the
- * editor (`?design=` when the room is in a design), `/designs` the account's designs,
- * `/rooms/$roomId/photos` a room builder run's photos, `/designs/$designId` one design, `/library` the sample houses (`?house=` one house's rooms, `?design=` adds a room
+ * The pages: `/` home (start from a photo; `?design=` puts its plan's photos in that design), `/rooms/$roomId` (the old
+ * editor's address) leads to the room's photos, `/designs` the account's designs, `/rooms/$roomId/photos` a room's
+ * photos, `/designs/$designId` one design, `/library` the sample houses (`?house=` one house's rooms, `?design=` adds a room
  * to that design), `/build` and `/build/$planId` the room builder (walls, then the floor plan), and sign in / sign up.
  */
 const routeTree = rootRoute.addChildren([
@@ -45,8 +44,9 @@ const routeTree = rootRoute.addChildren([
   createRoute({
     getParentRoute: () => rootRoute,
     path: ROUTES.room,
-    validateSearch: (search: Record<string, unknown>) => ({ design: optionalText(search.design) }),
-    component: EditorPage,
+    beforeLoad: ({ params }) => {
+      throw redirect({ to: ROUTES.photos, params: { roomId: params.roomId }, replace: true })
+    },
   }),
   createRoute({ getParentRoute: () => rootRoute, path: ROUTES.photos, component: PhotosPage }),
   createRoute({ getParentRoute: () => rootRoute, path: ROUTES.designs, component: DesignsPage }),

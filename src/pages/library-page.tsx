@@ -1,22 +1,16 @@
 import { useState } from "react"
-import { Link, useNavigate, useRouterState, useSearch } from "@tanstack/react-router"
-import { ArrowLeftIcon, ArrowRightIcon, HouseIcon, LayoutGridIcon, LoaderCircleIcon, LogInIcon } from "lucide-react"
+import { Link, useSearch } from "@tanstack/react-router"
+import { ArrowLeftIcon, ArrowRightIcon, HouseIcon, LoaderCircleIcon } from "lucide-react"
 import { toast } from "sonner"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Skeleton } from "@/components/ui/skeleton"
+import { useOpenPhotoPlan } from "@/features/builder/use-open-photo-plan"
 import { TargetBanner } from "@/features/designs/target-banner"
 import { useTargetDesign } from "@/features/designs/use-target-design"
-import {
-  useCopyLibraryDesign,
-  useCopyLibraryRoom,
-  useLibrary,
-  type LibraryDesign,
-  type LibraryLayout,
-  type LibraryRoom,
-} from "@/features/library/api"
+import { useBuildPlanFromLibrary, useLibrary, type LibraryDesign, type LibraryLayout, type LibraryRoom } from "@/features/library/api"
 import { useAiAvailability } from "@/features/rooms/api"
 import { useAiChoice } from "@/features/upload/use-ai-choice"
 import { apiUrl, errorMessage } from "@/lib/api"
@@ -28,56 +22,46 @@ type Choosing = { house: LibraryDesign; room: LibraryRoom }
 
 /**
  * Route `/library`: the sample houses, one card each with a cover of its rooms; `?house=` shows that house's rooms.
- * Every layout of every room is analyzed ahead of time, so trying one opens the editor at once and costs no AI. A room
- * with several layouts asks which one first. With `?design=` (Add room on a design's page) the room goes into that
+ * Trying a room reads its photo into a 3D plan, as for an uploaded photo, and opens it in the builder; a room with
+ * several layouts asks which one first. With `?design=` (Add room on a design's page) the plan's photos go into that
  * design.
  */
 export function LibraryPage() {
-  const navigate = useNavigate()
   const { design: designId, house: houseId } = useSearch({ from: "/library" })
-  const { signedIn, target, openRoom: openNewRoom, adding } = useTargetDesign(designId)
+  const { target } = useTargetDesign(designId)
   const library = useLibrary()
   const availability = useAiAvailability().data
-  // Where the AI can be chosen (Development), copies use the one picked for uploads: it only matters for removing objects.
+  // Where the AI can be chosen (Development), the photo is read with the one picked for uploads.
   const [ai] = useAiChoice(availability)
-  const copyRoom = useCopyLibraryRoom()
-  const copyDesign = useCopyLibraryDesign()
+  const build = useBuildPlanFromLibrary()
+  const openPlan = useOpenPhotoPlan()
   const [choosing, setChoosing] = useState<Choosing | null>(null)
-  const busy = copyRoom.isPending || copyDesign.isPending || adding
+  const busy = build.isPending
 
-  const tryLayout = async (house: LibraryDesign, room: LibraryRoom, layout: LibraryLayout) => {
-    try {
-      const copy = await copyRoom.mutateAsync({ designId: house.id, roomId: room.id, layoutId: layout.id, ai })
+  const tryLayout = (house: LibraryDesign, room: LibraryRoom, layout: LibraryLayout) => {
+    const choice = target ? { designId: target.id } : {}
 
-      setChoosing(null)
-      await openNewRoom(copy.id)
-    } catch (error) {
-      toast.error(errorMessage(error))
-    }
-  }
-
-  const openRoom = (house: LibraryDesign, room: LibraryRoom) => {
-    if (room.layouts.length === 1) {
-      void tryLayout(house, room, room.layouts[0])
-    } else {
-      setChoosing({ house, room })
-    }
-  }
-
-  const saveHouse = (house: LibraryDesign) => {
-    copyDesign.mutate(
-      { designId: house.id, ai },
+    build.mutate(
+      { designId: house.id, roomId: room.id, layoutId: layout.id, ai: availability?.canChoose ? ai : undefined, choice },
       {
-        onSuccess: (design) => {
-          toast.success(MESSAGES.libraryHouseSaved(design.name))
-          void navigate({ to: ROUTES.design, params: { designId: design.id } })
+        onSuccess: (outcome) => {
+          setChoosing(null)
+          openPlan(outcome)
         },
         onError: (error) => toast.error(errorMessage(error)),
       },
     )
   }
 
-  const pendingLayout = copyRoom.isPending ? copyRoom.variables : undefined
+  const openRoom = (house: LibraryDesign, room: LibraryRoom) => {
+    if (room.layouts.length === 1) {
+      tryLayout(house, room, room.layouts[0])
+    } else {
+      setChoosing({ house, room })
+    }
+  }
+
+  const pendingLayout = build.isPending ? build.variables : undefined
   // An unknown ?house= falls back to the list of houses.
   const opened = library.data?.find((house) => house.id === houseId)
 
@@ -86,11 +70,17 @@ export function LibraryPage() {
       <div className="max-w-2xl">
         <h1 className="text-3xl font-semibold tracking-tight text-balance">Sample houses</h1>
         <p className="mt-2 text-pretty text-muted-foreground">
-          No photo at hand? Every room here is already outlined, so you can pick it and start restyling right away.
+          No photo at hand? Pick a room here: the AI reads its photo into a 3D plan you can rearrange, refurnish and restyle.
         </p>
       </div>
 
       {target && <TargetBanner design={target} what="room" className="mt-6 max-w-2xl" />}
+      {pendingLayout && (
+        <p className="mt-6 flex max-w-2xl items-center gap-2 text-sm text-muted-foreground" role="status" data-reading-photo>
+          <LoaderCircleIcon className="size-4 animate-spin motion-reduce:animate-none" aria-hidden />
+          Reading the room: the AI is measuring it and placing what it sees on a plan…
+        </p>
+      )}
 
       {library.isPending && (
         <div className="mt-8 grid gap-5 md:grid-cols-2">
@@ -125,13 +115,9 @@ export function LibraryPage() {
           </Button>
           <HouseSection
             house={opened}
-            signedIn={signedIn}
-            addingToDesign={target !== undefined}
             busy={busy}
             pendingRoom={pendingLayout?.designId === opened.id && !choosing ? pendingLayout.roomId : undefined}
-            savingHouse={copyDesign.isPending && copyDesign.variables?.designId === opened.id}
             onOpenRoom={(room) => openRoom(opened, room)}
-            onUseHouse={() => saveHouse(opened)}
           />
         </>
       )}
@@ -140,7 +126,7 @@ export function LibraryPage() {
         choosing={choosing}
         busy={busy}
         pendingLayout={pendingLayout?.layoutId}
-        onPick={(layout) => choosing && void tryLayout(choosing.house, choosing.room, layout)}
+        onPick={(layout) => choosing && tryLayout(choosing.house, choosing.room, layout)}
         onClose={() => !busy && setChoosing(null)}
       />
     </div>
@@ -185,37 +171,23 @@ function HouseCard({ house, designId }: { house: LibraryDesign; designId: string
 }
 
 /**
- * One sample house: its details, "Use the whole house" for an account, and a tile per room (its first layout's photo).
+ * One sample house: its details and a tile per room (its first layout's photo).
  * @param props.house - The house.
- * @param props.signedIn - Whether an account is signed in (saving the house needs one).
- * @param props.addingToDesign - Whether a tried room goes into an open design (then the whole house isn't offered).
- * @param props.busy - Whether a copy is being made.
- * @param props.pendingRoom - The room being copied straight from its tile, if any.
- * @param props.savingHouse - Whether this house is being saved.
- * @param props.onOpenRoom - Opens a room, or asks for its layout when it has several.
- * @param props.onUseHouse - Saves the whole house as a design.
+ * @param props.busy - Whether a photo is being read.
+ * @param props.pendingRoom - The room being read straight from its tile, if any.
+ * @param props.onOpenRoom - Reads a room, or asks for its layout when it has several.
  */
 function HouseSection({
   house,
-  signedIn,
-  addingToDesign,
   busy,
   pendingRoom,
-  savingHouse,
   onOpenRoom,
-  onUseHouse,
 }: {
   house: LibraryDesign
-  signedIn: boolean
-  addingToDesign: boolean
   busy: boolean
   pendingRoom: string | undefined
-  savingHouse: boolean
   onOpenRoom: (room: LibraryRoom) => void
-  onUseHouse: () => void
 }) {
-  const here = useRouterState({ select: (state) => state.location.href })
-
   return (
     <section className="mt-4" aria-labelledby={`house-${house.id}`}>
       <div className="flex flex-wrap items-end gap-3">
@@ -229,20 +201,6 @@ function HouseSection({
           </div>
           <p className="mt-1 text-sm text-pretty text-muted-foreground">{house.description}</p>
         </div>
-        {!addingToDesign &&
-          (signedIn ? (
-            <Button once onClick={onUseHouse} disabled={busy}>
-              {savingHouse ? <LoaderCircleIcon className="animate-spin motion-reduce:animate-none" data-icon="inline-start" /> : <LayoutGridIcon data-icon="inline-start" />}
-              Use the whole house
-            </Button>
-          ) : (
-            <Button variant="outline" asChild>
-              <Link to={ROUTES.signIn} search={{ redirect: here }}>
-                <LogInIcon data-icon="inline-start" />
-                {MESSAGES.librarySignIn}
-              </Link>
-            </Button>
-          ))}
       </div>
 
       <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -271,9 +229,7 @@ function HouseSection({
               </div>
               <div className="flex items-center gap-2 p-4">
                 <span className="min-w-0 flex-1 truncate font-medium">{room.title}</span>
-                <span className="text-xs text-muted-foreground">
-                  {room.layouts.length === 1 ? `${room.layouts[0].objectCount} objects` : `${room.layouts.length} layouts`}
-                </span>
+                {room.layouts.length > 1 && <span className="text-xs text-muted-foreground">{room.layouts.length} layouts</span>}
               </div>
             </button>
           </li>
@@ -286,8 +242,8 @@ function HouseSection({
 /**
  * Asks which layout of a room to open.
  * @param props.choosing - The room, or null when closed.
- * @param props.busy - Whether a copy is being made.
- * @param props.pendingLayout - The layout being copied, if any.
+ * @param props.busy - Whether a photo is being read.
+ * @param props.pendingLayout - The layout being read, if any.
  * @param props.onPick - Opens a layout.
  * @param props.onClose - Closes the dialog.
  */
@@ -311,7 +267,7 @@ function LayoutDialog({
           <>
             <DialogHeader>
               <DialogTitle>Choose a layout for the {choosing.room.title.toLowerCase()}</DialogTitle>
-              <DialogDescription>Each one is already outlined, so it opens ready to restyle.</DialogDescription>
+              <DialogDescription>The AI reads the one you pick into a 3D plan, which opens in the builder.</DialogDescription>
             </DialogHeader>
             <ul className="grid max-h-[70dvh] gap-3 overflow-y-auto sm:grid-cols-3">
               {choosing.room.layouts.map((layout, i) => (
@@ -334,7 +290,6 @@ function LayoutDialog({
                     </div>
                     <div className="flex items-center gap-2 px-3 py-2">
                       <span className="min-w-0 flex-1 text-sm font-medium">Layout {i + 1}</span>
-                      <span className="text-xs text-muted-foreground">{layout.objectCount} objects</span>
                     </div>
                   </button>
                 </li>

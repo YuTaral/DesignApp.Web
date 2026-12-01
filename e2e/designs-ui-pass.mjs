@@ -1,10 +1,9 @@
-// Designs with several rooms, in the browser: a guest recolors a room, signs up from the editor,
-// saves it as a new design (name + description), adds a second room from the design's page and a
-// third from the editor ("Add to a design"), edits the details, removes a room, reopens a room
-// with its colors, finds the design in My designs, deletes it, signs out; no My rooms anywhere;
-// phone layouts. Usage: node e2e/designs-ui-pass.mjs [web url]
+// Designs with several rooms, in the browser: an account reads a photo into a 3D plan, photographs it (the plan's own
+// design is made), adds a second room from a photo on the design's page and a third from a sample house, edits the
+// details, removes a room, builds a room in 3D for the design, finds the design in My designs, deletes it, signs out;
+// no My rooms anywhere; phone layouts. Usage: node e2e/designs-ui-pass.mjs [web url]
 import path from 'node:path'
-import { launch, sleep, until, WEB, ROOMS, selectObject, recoloredCount, signUpFromEditor } from './ff.mjs'
+import { launch, sleep, until, WEB, ROOMS, signUp } from './ff.mjs'
 
 const email = `dz-${Date.now()}@example.com`
 const password = 'correct horse battery'
@@ -13,10 +12,7 @@ const step = (name, ok, detail = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  $
 
 const { browser, page, log, shot } = await launch()
 const hasText = (needle) => page.evaluate((n) => document.body.innerText.includes(n), needle)
-const recolored = () => recoloredCount(page)
-const saveText = () => page.evaluate(() => [...document.querySelectorAll('aside button, aside a')].map((b) => b.textContent.trim()).find((t) => /^(save|sign in)/i.test(t)) ?? null)
 const noDialog = () => until(page, () => !document.querySelector('[role=dialog]'), { label: 'dialog closed' })
-const editorReady = () => until(page, () => !!document.querySelector('canvas[data-label-map]'), { timeout: 30000, label: 'editor' })
 // Waits for the element first: a dialog's buttons can appear a moment after the dialog does.
 const clickText = async (selector, text) => {
   const find = `[...document.querySelectorAll(${JSON.stringify(selector)})].find((e) => e.textContent.trim() === ${JSON.stringify(text)})`
@@ -32,119 +28,91 @@ const typeInto = async (selector, value) => {
   await page.keyboard.press('Backspace')
   await page.type(selector, value)
 }
-const upload = async (file) => {
+const builderOpen = () => until(page, () => /^\/build\/[0-9a-f-]{36}$/.test(location.pathname), { timeout: 30000, label: 'builder' })
+const planNow = () => page.evaluate(async () => (await fetch(`/api/plans/${location.pathname.split('/').at(-1)}`)).json())
+// Reads a sample photo into a plan from the home page's drop zone, and waits for the builder.
+const photoToPlan = async (file) => {
   const [chooser] = await Promise.all([page.waitForFileChooser({ timeout: 5000 }), page.click('::-p-text(Choose photo)')])
 
   await chooser.accept([path.join(ROOMS, file)])
-  await until(page, () => location.pathname.startsWith('/rooms/'), { label: 'editor page' })
-  await editorReady()
-  await sleep(300)
+  await builderOpen()
+  await page.waitForSelector('[data-plan-canvas]', { timeout: 15000 })
+  await page.click('[role=tab]::-p-text(3D view)')
+  await page.waitForSelector('[data-photo-reference] img', { timeout: 15000 })
 }
-// Recolors `count` objects, clicked on the photo in index order after skipping the first `offset` that can be clicked.
-const recolor = async (count, offset = 0) => {
-  const room = await page.evaluate(() => fetch(`/api/rooms/${location.pathname.split('/').at(-1)}`).then((r) => r.json()))
-  let [seen, done] = [0, 0]
+// Makes a photo of the plan open in the builder (the fake AI), and returns its room's id from the photos page.
+const generate = async () => {
+  await page.click('::-p-text(Generate photo)')
+  await page.waitForSelector('[data-generate-confirm]')
+  await sleep(800)
+  await page.click('[data-generate-confirm]')
+  await until(page, () => location.pathname.endsWith('/photos'), { timeout: 60000, label: 'photo page' })
 
-  for (const object of room.objects) {
-    if (done === count) {
-      break
-    }
-
-    if (!(await selectObject(page, object.index))) {
-      continue
-    }
-
-    if (seen++ < offset) {
-      continue
-    }
-
-    await page.click('[role=radiogroup][aria-label^="Color for"] button')
-    await sleep(120)
-    done++
-  }
-
-  await page.keyboard.press('Escape')
+  return new URL(page.url()).pathname.split('/').at(-2)
 }
-const designId = () => new URL(page.url()).searchParams.get('design')
-const roomOf = () => new URL(page.url()).pathname.split('/').at(-1)
+const designOf = (id) => page.evaluate(async (d) => (await (await fetch(`/api/designs/${d}`)).json()), id)
+
 
 try {
-  // 1. A guest recolors a room and signs up from the editor.
+  // 1. Sign up; the header has no My rooms.
   await page.goto(WEB, { waitUntil: 'networkidle0' })
   step('Header has no My rooms', !(await hasText('My rooms')))
-  await upload('kitchen_with_table.png')
-  await recolor(2)
-  step('Guest sees "Sign in to save" and the one-day note', (await saveText()) === 'Sign in to save' && (await hasText('deleted after a day')))
-  const firstRoom = roomOf()
+  await signUp(page, email, password)
 
-  await signUpFromEditor(page, email, password)
-  await editorReady()
-  await sleep(300)
-  step('Back in the room with both colors after signing up', roomOf() === firstRoom && (await recolored()) === 2, `${await recolored()} colors`)
+  // 2. A photo from the home page is read into a plan, which opens in the builder beside the photo; its first photo
+  //    makes the plan's own design.
+  await page.goto(WEB, { waitUntil: 'networkidle0' })
+  await photoToPlan('kitchen_with_table.png')
+  const firstPlan = await planNow()
+  const firstRoom = await generate()
+  const design = (await page.evaluate(async (id) => (await fetch(`/api/plans/${id}`)).json(), firstPlan.id)).designId
+  const made = design ? await designOf(design) : null
 
-  // 2. Save it as a new design with a description.
-  await page.click('::-p-text(Save design)')
-  await page.waitForSelector('[role=dialog] input')
-  await page.type('[role=dialog] input', 'Whole flat')
-  await page.type('[role=dialog] textarea', 'Calm greens')
-  await page.click('[role=dialog] button[type=submit]')
-  await until(page, () => !!new URL(location.href).searchParams.get('design'), { label: 'design in address' })
-  await noDialog()
-  await until(page, () => [...document.querySelectorAll('aside button')].some((b) => b.textContent.trim() === 'Saved'), { label: 'Saved' })
-  const design = designId()
+  step('A photo read into 3D and photographed goes into the plan\'s own design',
+    firstPlan.fromRoomId != null && !!made && made.rooms.some((r) => r.roomId === firstRoom), `design ${design}, ${made?.rooms.length} rooms`)
 
-  step('New design saved: in the address, "Saved", name in the header', !!design && (await hasText('Whole flat')))
-
-  // 3. Change a color, save the change.
-  await recolor(1, 2)
-  step('A new color makes it "Save changes"', (await saveText()) === 'Save changes', `${await saveText()}`)
-  await page.click('::-p-text(Save changes)')
-  await until(page, () => [...document.querySelectorAll('aside button')].some((b) => b.textContent.trim() === 'Saved'), { label: 'Saved again' })
-  step('Saving the change shows "Saved" again', true)
-
-  // 4. Back goes to the design's page.
-  await page.click('main a[href^="/designs/"]')
-  await until(page, () => location.pathname === `/designs/${new URLSearchParams(location.search).get('x') ?? ''}` || location.pathname.startsWith('/designs/'), { label: 'design page' })
-  await until(page, () => document.body.innerText.includes('Calm greens'), { label: 'design details' })
+  // 3. The design's page: one room, which can't be removed.
+  await page.goto(`${WEB}/designs/${design}`, { waitUntil: 'networkidle0' })
+  await until(page, () => document.body.innerText.includes('1 room'), { label: 'design page' })
   const onlyRemove = await page.evaluate(() => document.querySelector('[aria-label="Remove Room 1"]')?.disabled)
 
-  step('Design page shows name, description, 1 room; its only room can\'t be removed', (await hasText('Whole flat')) && (await hasText('1 room')) && onlyRemove === true)
+  step('Design page shows 1 room; its only room can\'t be removed', onlyRemove === true)
   await shot('designs-page-1')
 
-  // 5. "Upload a photo to restyle" under Add room on the design's page: the upload goes straight into the design.
+  // 4. "Start from a photo" under Add room: the photo's plan puts its photos into the design.
   await page.click('[data-upload-room]')
   await until(page, () => location.pathname === '/' && document.body.innerText.includes('will be added to'), { label: 'add-room banner' })
-  step('Home shows which design the photo goes into', await hasText('The photo will be added to Whole flat.'))
-  await upload('bedroom.png')
-  step('The new room opens in the design', designId() === design)
-  await recolor(1)
-  step('Its first color makes it "Save changes"', (await saveText()) === 'Save changes', `${await saveText()}`)
-  await page.click('::-p-text(Save changes)')
-  await until(page, () => [...document.querySelectorAll('aside button')].some((b) => b.textContent.trim() === 'Saved'), { label: 'Saved room 2' })
-  const secondRoom = roomOf()
+  step('Home shows which design the photo goes into', await hasText(`The photo will be added to ${made.name}.`))
+  await photoToPlan('bedroom.png')
+  const secondPlan = await planNow()
+  const secondRoom = await generate()
+  const withTwo = await designOf(design)
 
-  // 6. A third room from the editor, added to the existing design.
-  await page.goto(WEB, { waitUntil: 'networkidle0' })
-  await upload('bathroom.png')
-  await recolor(1)
-  const thirdRoom = roomOf()
+  step('A photo started from the design\'s page is photographed into it', secondPlan.designId === design && withTwo.rooms.some((r) => r.roomId === secondRoom),
+    `${withTwo.rooms.length} rooms`)
 
-  await page.click('::-p-text(Save design)')
-  await page.waitForSelector('[role=dialog]')
-  await clickText('[role=dialog] [role=radio]', 'Add to a design')
-  await until(page, () => [...document.querySelectorAll('[role=dialog] [role=radiogroup][aria-label=Design] [role=radio]')].some((b) => b.textContent.includes('Whole flat')), { label: 'the design list in the dialog' })
-  await page.evaluate(() => [...document.querySelectorAll('[role=dialog] [role=radiogroup][aria-label=Design] [role=radio]')].find((b) => b.textContent.includes('Whole flat')).click())
-  await page.click('[role=dialog] button[type=submit]')
-  await until(page, () => !!new URL(location.href).searchParams.get('design'), { label: 'added to design' })
-  await noDialog()
-  step('"Add to a design" puts the room in the existing design', designId() === design)
+  // 5. A sample room, tried from the library for the design, goes into it too.
+  await page.goto(`${WEB}/library?design=${design}`, { waitUntil: 'networkidle0' })
+  await page.waitForSelector('main a[data-house]')
+  await page.click('main a[data-house]')
+  await page.waitForSelector('main button[data-room]')
+  await page.click('main button[data-room]')
 
-  // 7. The design page lists 3 rooms with their colors; edit the details.
+  if (await page.waitForSelector('[role=dialog] button[data-layout]', { timeout: 2000 }).catch(() => null)) {
+    await sleep(400)
+    await page.click('[role=dialog] button[data-layout]')
+  }
+
+  await builderOpen()
+  const thirdPlan = await planNow()
+  const thirdRoom = await generate()
+  const withThree = await designOf(design)
+
+  step('A sample room tried for the design is photographed into it', thirdPlan.designId === design && withThree.rooms.length === 3, `${withThree.rooms.length} rooms`)
+
+  // 6. Edit the details.
   await page.goto(`${WEB}/designs/${design}`, { waitUntil: 'networkidle0' })
   await until(page, () => document.body.innerText.includes('3 rooms'), { label: '3 rooms' })
-  const dots = await page.evaluate(() => [...document.querySelectorAll('main li [aria-label$="recolored objects"], main li [aria-label$="recolored object"]')].map((e) => e.getAttribute('aria-label')))
-
-  step('Design page shows 3 rooms with their own colors', dots.length === 3, dots.join(' | '))
   await page.click('::-p-text(Edit details)')
   await page.waitForSelector('[role=dialog] input')
   await typeInto('[role=dialog] input', 'Flat, final')
@@ -152,11 +120,11 @@ try {
   await page.click('[role=dialog] button[type=submit]')
   await noDialog()
   await until(page, () => document.body.innerText.includes('Flat, final') && document.body.innerText.includes('Greens and oak'), { label: 'details saved' })
-  const saved = await page.evaluate(async (id) => (await (await fetch(`/api/designs/${id}`)).json()), design)
+  const saved = await designOf(design)
 
   step('Edit details saves the name and description exactly', saved.name === 'Flat, final' && saved.description === 'Greens and oak', `${saved.name} / ${saved.description}`)
 
-  // 8. Remove the third room: it's gone, the rest stays.
+  // 7. Remove the third room: it's gone, the rest stays.
   await page.click('[aria-label="Remove Room 3"]')
   await page.waitForSelector('[role=dialog]')
   await clickText('[role=dialog] button', 'Remove room')
@@ -166,14 +134,6 @@ try {
 
   step('Removing a room deletes it; the design keeps the others', gone === 404, `room answers ${gone}`)
   await shot('designs-page-2')
-
-  // 9. Opening a room shows its saved colors.
-  await page.goto(`${WEB}/designs/${design}`, { waitUntil: 'networkidle0' })
-  await page.waitForSelector('[aria-label="Open Room 1"]')
-  await page.click('[aria-label="Open Room 1"]')
-  await editorReady()
-  await until(page, () => document.querySelector('aside [data-recolored]')?.dataset.recolored === '3', { timeout: 10000, label: '3 colors' }).catch(() => {})
-  step('Room 1 opens with its 3 saved colors, counted as saved', (await recolored()) === 3 && (await saveText()) === 'Saved', `${await recolored()} colors, ${await saveText()}`)
 
   // 9b. Add room at the top of the design's page builds a room in 3D for it: Build a room says where its photos go
   //     (through its steps), and the room made from its first photo is in the design.
@@ -209,9 +169,10 @@ try {
 
   // 9c. Edit in 3D on that room asks what new photos do; Replace opens the builder saying so, and the photo made there
   //     is a new room in the old one's place (the old one is gone from the design).
-  await page.click('[data-room-photos] [data-room-view="3d"]')
-  await page.waitForSelector('[data-edit-in-3d]')
-  await page.click('[data-edit-in-3d]')
+  // The built room is the design's last.
+  await page.click('main ul > li:last-child [data-room-photos] [data-room-view="3d"]')
+  await page.waitForSelector('main ul > li:last-child [data-edit-in-3d]')
+  await page.click('main ul > li:last-child [data-edit-in-3d]')
   await page.waitForSelector('[data-edit-plan-dialog]')
   const openWaits = await page.$eval('[data-open-builder]', (b) => b.disabled)
 
@@ -219,7 +180,7 @@ try {
   await page.click('[data-new-photos=replace]')
   await page.keyboard.press('Escape')
   await until(page, () => !document.querySelector('[data-edit-plan-dialog]'), { label: 'dialog closed' })
-  await page.click('[data-edit-in-3d]')
+  await page.click('main ul > li:last-child [data-edit-in-3d]')
   await page.waitForSelector('[data-edit-plan-dialog]')
   const freshChoice = await page.$$eval('[data-new-photos][aria-checked=true]', (picked) => picked.length === 0)
 

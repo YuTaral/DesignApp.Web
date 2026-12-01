@@ -17,16 +17,6 @@ export const API = {
   designRoom: (designId: string, roomId: string) => `/api/designs/${designId}/rooms/${roomId}`,
   rooms: "/api/rooms",
   room: (id: string) => `/api/rooms/${id}`,
-  roomOutline: (id: string) => `/api/rooms/${id}/outline`,
-  roomObjects: (id: string) => `/api/rooms/${id}/objects`,
-  roomRemovals: (id: string) => `/api/rooms/${id}/removals`,
-  roomMerges: (id: string) => `/api/rooms/${id}/merges`,
-  roomAnalysis: (id: string) => `/api/rooms/${id}/analysis`,
-  roomParts: (id: string) => `/api/rooms/${id}/parts`,
-  roomPhoto: (id: string) => `/api/rooms/${id}/photo`,
-  roomPhotoVersion: (id: string, version: number) => `/api/rooms/${id}/photo/${version}`,
-  roomCurrentLabels: (id: string) => `/api/rooms/${id}/labels/current`,
-  roomLabelMap: (id: string, revision: number) => `/api/rooms/${id}/labels/${revision}`,
   roomTakes: (id: string) => `/api/rooms/${id}/takes`,
   roomTakeChange: (id: string, takeId: string) => `/api/rooms/${id}/takes/${takeId}/change`,
   roomTakeChoice: (id: string, takeId: string) => `/api/rooms/${id}/takes/${takeId}/choose`,
@@ -44,19 +34,11 @@ export const API = {
   /** A view of a room's 360° photo, saved as one of its photos. */
   roomPanoramaViews: (id: string) => `/api/rooms/${id}/panorama/views`,
   library: "/api/library",
-  libraryLayoutCopy: (designId: string, roomId: string, layoutId: string) => `/api/library/${designId}/${roomId}/${layoutId}/copy`,
-  libraryDesignCopy: (designId: string) => `/api/library/${designId}/copy`,
-} as const
-
-/** The SignalR hub that reports room changes. Mirrors the API's Constants.Hub. */
-export const HUB = {
-  path: "/api/hubs/rooms",
-  events: { roomChanged: "RoomChanged" },
-  methods: { watch: "Watch" },
+  libraryLayoutPlan: (designId: string, roomId: string, layoutId: string) => `/api/library/${designId}/${roomId}/${layoutId}/plan`,
 } as const
 
 /** The upload form's field names. */
-export const UPLOAD_FIELDS = { photo: "photo", scope: "scope", ai: "ai", analyze: "analyze" } as const
+export const UPLOAD_FIELDS = { photo: "photo", ai: "ai" } as const
 
 /** HTTP statuses the app reacts to. */
 export const HTTP_STATUS = {
@@ -71,9 +53,6 @@ export const HTTP_STATUS = {
   unavailable: 503,
   gatewayTimeout: 504,
 } as const
-
-/** The query parameter that names a room's photo set in its photo and outline addresses (API Constants.Routes.PhotoSetQuery). */
-export const PHOTO_SET_QUERY = "set"
 
 /** The app's pages. */
 export const ROUTES = {
@@ -114,7 +93,6 @@ export const QUERY_KEYS = {
 export const STORAGE_KEYS = {
   theme: "designapp-theme",
   ai: "designapp.ai",
-  scope: "designapp.scope",
   /** The room builder's catalog sections the user collapsed, by name. */
   builderCollapsed: "designapp.builder.collapsed",
 } as const
@@ -128,25 +106,8 @@ export const LIMITS = {
   design: { name: 80, description: 300, rooms: 20 },
   /** Api Constants.Accounts.MinPasswordLength. */
   minPasswordLength: 8,
-  /** Application Constants.Strokes.MaxPoints. */
-  maxStrokePoints: 10_000,
-  /** The smallest box, in CSS px either way; anything smaller is a tap and fills nothing. */
-  minAreaPx: 2,
-  /** A hand-marked object: Application Constants.Marks. */
-  mark: { maxStrokes: 100, nameLength: 60 },
-  /** The longest instructions for the AI when it recognizes parts (Application Constants.Parts). */
-  partInstructions: 500,
-  /**
-   * Removing objects together: Application Constants.Removals. An object rests on another when that one is directly
-   * below (within restingGap label-map pixels) at least restingShare of its bottom edge.
-   */
-  removal: { maxObjects: 20, restingGap: 3, restingShare: 0.5 },
-  /** Brush diameters on screen, in CSS px: zooming in makes the same brush finer on the photo. */
-  brushSizes: { min: 2, max: 120, default: 24 },
   /** How far a view zooms: from the whole picture to 8 times, 1.5 times per button press, and per pixel of a wheel turn. */
   zoom: { min: 1, max: 8, step: 1.5, wheel: 0.0015 },
-  /** A view zoomed in on an object (the Parts dialog) shows its box this many times its size, for some margin. */
-  focusMargin: 1.3,
   /** A press that moves less than this (CSS px) is a tap, not a drag. */
   tapSlop: 5,
   /** Failed room and built-room loads tried again (a 404 never is). */
@@ -155,8 +116,6 @@ export const LIMITS = {
 
 /** Timings in milliseconds. */
 export const TIMINGS = {
-  /** How often a room is polled while it is analyzed, in case the live connection fails. */
-  roomPollMs: 5000,
   /** How long the account answer is reused. */
   accountStaleMs: 60_000,
 } as const
@@ -171,89 +130,10 @@ export const MIME = {
 // Enums. Each mirrors the API enum of the same name (Domain or Application Constants) and is sent
 // as its name in JSON; the type is derived from the values, so the two never drift apart.
 
-/** Where a room is in the AI analysis, from upload to ready. */
-export const ROOM_STATUS = {
-  Waiting: "Waiting",
-  Uploaded: "Uploaded",
-  Analyzing: "Analyzing",
-  Segmenting: "Segmenting",
-  Ready: "Ready",
-  Failed: "Failed",
-} as const
-
-export type RoomStatus = (typeof ROOM_STATUS)[keyof typeof ROOM_STATUS]
-
-/** The kind of a detected object. */
-export const OBJECT_CATEGORY = {
-  Wall: "Wall",
-  Floor: "Floor",
-  Ceiling: "Ceiling",
-  Furniture: "Furniture",
-  Textile: "Textile",
-  Decor: "Decor",
-  Lighting: "Lighting",
-  Fixture: "Fixture",
-  Other: "Other",
-  Opening: "Opening",
-} as const
-
-export type ObjectCategory = (typeof OBJECT_CATEGORY)[keyof typeof OBJECT_CATEGORY]
-
-/**
- * The kinds of objects offered for removal along with what they rest on (cushions, a vase, a lamp). Furniture, fixtures,
- * doors and windows stand on their own: one seen behind a table looks like it rests on it, but isn't on it.
- */
-export const RESTING_CATEGORIES: readonly ObjectCategory[] = [OBJECT_CATEGORY.Textile, OBJECT_CATEGORY.Decor, OBJECT_CATEGORY.Lighting, OBJECT_CATEGORY.Other]
-
-/** The surfaces: they can be recolored but not removed from the photo (Domain ObjectCategories.IsSurface). */
-export const SURFACE_CATEGORIES: readonly ObjectCategory[] = [OBJECT_CATEGORY.Wall, OBJECT_CATEGORY.Floor, OBJECT_CATEGORY.Ceiling]
-
-/** The categories the paint list covers: walls and ceilings, which are painted (floors and furniture are not). */
-export const PAINTABLE_CATEGORIES: readonly ObjectCategory[] = [OBJECT_CATEGORY.Wall, OBJECT_CATEGORY.Ceiling]
-
-/** How each category is shown to the user. */
-export const CATEGORY_NAMES: Record<ObjectCategory, string> = {
-  Wall: "Wall",
-  Floor: "Floor",
-  Ceiling: "Ceiling",
-  Furniture: "Furniture",
-  Textile: "Textile",
-  Decor: "Decor",
-  Lighting: "Lighting",
-  Fixture: "Fixture",
-  Other: "Other",
-  Opening: "Door/window",
-}
-
-/** What the AI looks for, chosen at upload. */
-export const ANALYSIS_SCOPE = {
-  WholeRoom: "WholeRoom",
-  NoDoorsOrWindows: "NoDoorsOrWindows",
-  ObjectsOnly: "ObjectsOnly",
-} as const
-
-export type AnalysisScope = (typeof ANALYSIS_SCOPE)[keyof typeof ANALYSIS_SCOPE]
-
-/** Which AI analyzes a photo: the free built-in fakes or Claude and SAM 3. */
+/** Which AI reads photos and makes them: the free built-in fakes, or Claude and FLUX. */
 export const AI_MODE = { Fake: "Fake", Real: "Real" } as const
 
 export type AiMode = (typeof AI_MODE)[keyof typeof AI_MODE]
-
-/** How the area being marked as a new object is tinted while marking: the accent color over a mid gray. */
-export const MARK_PREVIEW = { color: "#F97316", source: "#808080", strength: 0.75 } as const
-
-/** Whether a brush stroke adds pixels to the object or takes them away. */
-export const OUTLINE_BRUSH_MODE = { Paint: "Paint", Erase: "Erase" } as const
-
-export type OutlineBrushMode = (typeof OUTLINE_BRUSH_MODE)[keyof typeof OUTLINE_BRUSH_MODE]
-
-/**
- * What a stroke covers (Application Constants.StrokeShape): a round brush along the path, the rectangle between a
- * box's two corners, or the inside of a lasso drawn around an area.
- */
-export const STROKE_SHAPE = { Brush: "Brush", Box: "Box", Lasso: "Lasso" } as const
-
-export type StrokeShape = (typeof STROKE_SHAPE)[keyof typeof STROKE_SHAPE]
 
 /** The kinds of room the builder makes (Domain Constants.RoomType), each with its own common objects. */
 export const ROOM_TYPE = {
@@ -764,21 +644,8 @@ export const BUILDER = {
   sectionCm: 100,
   /** How thick the walls are drawn on the floor plan, in centimetres. */
   planWallCm: 14,
-  /**
-   * Measuring a generated photo against its plan (`features/builder/photo-accuracy.ts`): the smallest share of the
-   * picture an outline must cover to count; the overlap of a clear one-to-one pair; the share of a plan object a photo
-   * object must cover to take it in (several plan objects seen as one); the least overlap of any pair; the share of an
-   * unmatched photo object that must lie on a plan object for it to be a decoration rather than an extra; and the words
-   * that make a photo object the room's trim.
-   */
-  accuracy: {
-    minShare: 0.001,
-    clearOverlap: 0.3,
-    coveredShare: 0.5,
-    minOverlap: 0.1,
-    decorationShare: 0.5,
-    trimWords: ["skirting", "baseboard", "molding", "moulding", "cornice", "trim"],
-  },
+  /** The smallest share of a 3D view an object must cover for its box to be sent with the view (smaller ones are hidden). */
+  minBoxShare: 0.001,
   ceiling: { min: 2, max: 6 },
   item: { min: 1, max: 3000 },
   maxItems: 60,
@@ -1076,38 +943,6 @@ export const SWATCHES = [
   "#2E4057", "#6E5A7E", "#8A8580", "#2F2C2A",
 ] as const
 
-/** Strength a newly recolored object starts with. */
-export const DEFAULT_STRENGTH = 0.8
-
-/**
- * Splitting an object by color into tones (bricks and mortar), each recolored on its own (Domain Constants.Tones).
- * The tones come from k-means in OKLab over up to `sample` of the object's pixels; tones closer than `mergeDistance`
- * are one. On the photo a pixel belongs to the tones by its distance to their centers, blended over `softness`.
- */
-export const TONES = { min: 2, max: 4, sample: 60000, iterations: 12, mergeDistance: 0.04, softness: 0.05 } as const
-
-/**
- * Paint amounts. Litres = area × coats × (1 + spare) ÷ coverage; tins are the common sizes. A wall's height starts
- * at a usual ceiling height. Sizes mirror the API's Domain Constants.Surfaces.
- */
-export const PAINT = {
-  coats: 2,
-  maxCoats: 4,
-  /** Square metres one litre covers, for one coat. */
-  coverage: 10,
-  minCoverage: 4,
-  maxCoverage: 20,
-  /** Extra paint for touch-ups and losses. */
-  spare: 0.1,
-  /** Tin sizes in litres, all multiples of half a litre. */
-  tins: [1, 2.5, 5, 10],
-  wallHeight: 2.5,
-  minMetres: 0.1,
-  maxMetres: 50,
-  /** Separates a paint reference's palette from the paint (mirrors Domain Constants.Colors.PaintSeparator). */
-  separator: "/",
-} as const
-
 /** The names of the RAL Classic families, by the first digit of the code. */
 export const RAL_FAMILIES: Record<string, string> = {
   "1": "Yellows and beiges",
@@ -1132,14 +967,7 @@ export const MESSAGES = {
   uploadCancelled: "The upload was cancelled.",
   wrongFileType: "Use a JPG, PNG or WebP photo.",
   fileTooLarge: `That photo is over ${LIMITS.photoMegabytes} MB. Try a smaller one.`,
-  labelMapFailed: (status: number) => `The label map couldn't be loaded (${status}).`,
-  labelMapUnreadable: "This browser can't read the label map.",
-  editorFailed: "The editor couldn't start.",
-  outlinesFailed: "The outlines couldn't be loaded.",
-  analysisFailedHint: "Try uploading it again.",
   signedOut: "Signed out",
-  designSaved: "Design saved",
-  addedTo: (name: string) => `Added to ${name}`,
   photoChanged: "The changed photo is ready.",
   photosFailed: (count: number, why: string) => `${count === 1 ? "One photo" : `${count} photos`} couldn't be made: ${why}`,
   savedToPlanDesign: "Saved to the room's design.",
@@ -1147,11 +975,9 @@ export const MESSAGES = {
   panoramaViewSaved: "Saved as one of the room's photos.",
   /** A room's 360° photo that can't be shown. */
   panoramaLoadFailed: "Couldn't show the 360° photo. Reload the page to try again.",
+  /** A photo was made the room's photo. */
+  roomPhotoChosen: "This is now the room's photo.",
   photoPlanLeftOut: (names: string[]) => `Left out, as they didn't fit the room: ${names.join(", ")}. Add them from the left if you want them.`,
-  replaceAnalysis: "Analyze this photo instead? The outlines and colors made for the other photo are replaced.",
-  colorsSaved: "Colors saved",
-  tonesFailed: "Couldn't read this object's colors. Try again.",
-  oneMainColor: (label: string) => `The ${label} has one main color, so there is nothing to split.`,
   planLoadFailed: "Couldn't open this room. It may have been deleted.",
   planSaveFailed: "Couldn't save the room. It is tried again every few seconds; leave the page open until it says Saved.",
   planGone: "This room was deleted, in another tab or on another device, so changes to it can't be saved.",
@@ -1163,14 +989,9 @@ export const MESSAGES = {
   guideFailed: "Couldn't draw the 3D view of the room.",
   objectDescribed: (label: string) => `Added the ${label}. Drag it where it belongs.`,
   wallItemAdded: (label: string, wall: string) => `Added the ${label} to the ${wall.toLowerCase()}. Drag it into place.`,
-  partsFound: (count: number, label: string) => `Found ${count === 1 ? "1 part" : `${count} parts`} of the ${label}.`,
-  partMerged: (label: string, parent: string) => `Merged the ${label} into the ${parent}. Undo brings it back.`,
-  objectRemoved: (label: string, more: number) =>
-    `Removed the ${label}${more === 0 ? "" : more === 1 ? " and 1 more object" : ` and ${more} more objects`}. Undo brings it back.`,
   designUpdated: "Design updated",
   designDeleted: "Design deleted",
   roomRemoved: "Room removed",
-  designOpenFailed: "We couldn't open that design. It may have been deleted.",
   lastRoom: "A design needs at least one room. Delete the design instead.",
   removeRoomTitle: (label: string) => `Remove ${label.toLowerCase()}?`,
   removeRoomText: "The room, its photo and its colors are deleted. The rest of the design stays.",
@@ -1191,15 +1012,9 @@ export const MESSAGES = {
   designMaybeDeleted: "It may have been deleted.",
   designsLoadFailed: "We couldn't load your designs",
   noDesigns: "No designs yet",
-  noDesignsHint: "Upload a room, try some colors, then press Save design.",
+  noDesignsHint: "Build a room or start from a photo: its photos are saved to a design.",
   roomNotFound: "We couldn't find that room",
-  roomLoadFailed: "We couldn't load this room",
-  roomMaybeRemoved: "It may have been removed. Upload a photo to start a new design.",
+  roomMaybeRemoved: "It may have been removed. Build a room to start a new design.",
   libraryLoadFailed: "We couldn't load the sample houses",
-  libraryHouseSaved: (name: string) => `${name} saved to your designs`,
-  librarySignIn: "Sign in to save the whole house",
   palettesLoadFailed: "The paint colors couldn't be loaded.",
-  paintListCopied: "Paint list copied",
-  paintListCopyFailed: "The list couldn't be copied. Select the text and copy it instead.",
-  paintApproximate: "Screen colors are approximate. Check a physical sample before you buy.",
 } as const

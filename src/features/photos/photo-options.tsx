@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react"
-import { LoaderCircleIcon, PaletteIcon, WandSparklesIcon, type LucideIcon } from "lucide-react"
+import { CheckIcon, ImageIcon, LoaderCircleIcon, WandSparklesIcon, type LucideIcon } from "lucide-react"
 import { toast } from "sonner"
 import { cn } from "cn"
 
@@ -9,7 +9,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { useChangeTake } from "@/features/rooms/api"
 import type { PhotoTake, Room } from "@/features/rooms/types"
 import { errorMessage } from "@/lib/api"
-import { AI_MODE, BUILDER, MESSAGES, ROOM_STATUS } from "@/lib/constants"
+import { AI_MODE, BUILDER, MESSAGES } from "@/lib/constants"
 import { isRepeatClick } from "@/lib/utils"
 
 /**
@@ -19,7 +19,8 @@ import { isRepeatClick } from "@/lib/utils"
  * @param props.title - What it does.
  * @param props.text - A short description.
  * @param props.open - Whether what it opens is shown (it then looks pressed).
- * @param props.busy - Whether its action is running.
+ * @param props.busy - Whether its action is running: it shows a spinner and can't be pressed.
+ * @param props.disabled - Whether it can't be pressed, without a spinner.
  * @param props.onClick - Runs it, or opens it.
  * @param props.children - What it opens, if anything.
  * @param props.name - Its name, for tests.
@@ -30,6 +31,7 @@ function OptionButton({
   text,
   open = false,
   busy = false,
+  disabled = false,
   onClick,
   children,
   name,
@@ -39,6 +41,7 @@ function OptionButton({
   text: string
   open?: boolean
   busy?: boolean
+  disabled?: boolean
   onClick: () => void
   children?: ReactNode
   name: string
@@ -48,7 +51,8 @@ function OptionButton({
       <button
         type="button"
         aria-expanded={children === undefined ? undefined : open}
-        disabled={busy}
+        aria-busy={busy}
+        disabled={busy || disabled}
         onClick={(event) => !isRepeatClick(event) && onClick()}
         className="flex w-full items-start gap-3 rounded-2xl p-4 text-left outline-none transition-colors hover:bg-muted/60 focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-60"
       >
@@ -98,6 +102,7 @@ export function ChangeOption({ room, take, onChanged }: { room: Room; take: Phot
       title="Change with AI"
       text="Describe what to change; the AI makes a new version of this photo."
       open={open}
+      busy={change.isPending}
       onClick={() => setOpen(!open)}
       name="change"
     >
@@ -119,36 +124,32 @@ export function ChangeOption({ room, take, onChanged }: { room: Room; take: Phot
       </p>
       <Button className="w-full" once disabled={words.trim().length === 0 || change.isPending} onClick={submit} data-make-change>
         {change.isPending && <LoaderCircleIcon data-icon="inline-start" className="animate-spin motion-reduce:animate-none" />}
-        Make the change
+        {change.isPending ? "Making the change…" : "Make the change"}
       </Button>
     </OptionButton>
   )
 }
 
 /**
- * "Analyze this photo": the AI finds the walls, furniture and objects in the photo shown, so the editor can recolor them
- * and remove things. For the photo already analyzed (or being analyzed) it opens the editor straight away ("Restyle this
- * photo"); a photo whose analysis failed is analyzed again.
+ * "Use as the room's photo": the photo shown becomes the room's photo, the one its design and lists show. For the room's
+ * photo it says so instead.
  * @param props.room - The room.
  * @param props.take - The photo shown.
- * @param props.busy - Whether the analysis is being started.
- * @param props.onAnalyze - Analyzes the photo (or opens it in the editor).
+ * @param props.busy - Whether it is being made the room's photo.
+ * @param props.onChoose - Makes it the room's photo.
  */
-export function AnalyzeOption({ room, take, busy, onAnalyze }: { room: Room; take: PhotoTake; busy: boolean; onAnalyze: () => void }) {
-  const analyzed = take.id === room.chosenTakeId && room.status !== ROOM_STATUS.Waiting && room.status !== ROOM_STATUS.Failed
+export function ChooseOption({ room, take, busy, onChoose }: { room: Room; take: PhotoTake; busy: boolean; onChoose: () => void }) {
+  const chosen = take.id === room.chosenTakeId
 
   return (
     <OptionButton
-      icon={PaletteIcon}
-      title={analyzed ? "Restyle this photo" : "Analyze this photo"}
-      text={
-        analyzed
-          ? "Open it in the editor to change colors and remove objects."
-          : "Find the walls, furniture and objects, so you can change their colors or remove them."
-      }
+      icon={chosen ? CheckIcon : ImageIcon}
+      title={chosen ? "This is the room's photo" : "Use as the room's photo"}
+      text={chosen ? "Its design and lists show this photo." : "Show this photo for the room in its design and lists."}
       busy={busy}
-      onClick={onAnalyze}
-      name="analyze"
+      disabled={chosen}
+      onClick={onChoose}
+      name="choose"
     />
   )
 }

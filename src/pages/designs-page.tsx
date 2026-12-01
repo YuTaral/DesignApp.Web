@@ -72,8 +72,8 @@ export function DesignsPage() {
           text={MESSAGES.noDesignsHint}
           action={
             <Button size="lg" asChild>
-              <Link to={ROUTES.home} search={{}}>
-                Start a design
+              <Link to={ROUTES.build}>
+                Build a room
               </Link>
             </Button>
           }

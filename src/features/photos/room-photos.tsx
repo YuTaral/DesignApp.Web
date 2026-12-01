@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react"
 import { Link } from "@tanstack/react-router"
-import { PencilRulerIcon, WandSparklesIcon } from "lucide-react"
+import { WandSparklesIcon } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -13,21 +13,19 @@ import { RoomViewSwitch, type RoomView } from "./room-view-switch"
 
 /**
  * All the photos of a room made in the room builder, shown in its card on a design's page: at the top the room's name,
- * links to change or analyze the photos (the photo page) and to the editor, and the card's own buttons; then the room's
+ * Edit (the photo page, to change or choose the photos), and the card's own buttons; then the room's
  * photo first, large, with arrows to switch, and all of them as small pictures. A switch shows the room in 3D instead,
  * as it was last saved, with a way into the room builder to change it, or its 360° photo to look around and save views of.
  * @param props.room - The room.
  * @param props.takes - Its photos; at least one.
- * @param props.designId - The design it is shown in, for the editor link.
  * @param props.label - The room's name on the page, such as "Room 2".
  * @param props.canAdd - Whether the design has space for another room (Edit in 3D may make one).
- * @param props.actions - The card's own buttons (paint list, remove), after the links.
- * @param props.children - What the card says about the room (its name, colors and analysis), beside the links.
+ * @param props.actions - The card's own buttons (remove), after the links.
+ * @param props.children - What the card says about the room (its name), beside the links.
  */
 export function RoomPhotos({
   room,
   takes,
-  designId,
   label,
   canAdd,
   actions,
@@ -35,7 +33,6 @@ export function RoomPhotos({
 }: {
   room: Room
   takes: PhotoTake[]
-  designId: string
   label: string
   canAdd: boolean
   actions?: ReactNode
@@ -58,16 +55,11 @@ export function RoomPhotos({
         {actions && <div className="flex gap-2 sm:order-last">{actions}</div>}
         <div className="flex flex-wrap gap-2">
           {views.length > 1 && <RoomViewSwitch value={view} options={views} onPick={setView} />}
-          <Button variant="outline" size="sm" asChild>
+          {/* As tall as the view switch beside it. */}
+          <Button variant="outline" size="sm" className="h-[2.125rem] self-start rounded-xl px-3" asChild>
             <Link to={ROUTES.photos} params={{ roomId: room.id }} data-room-photos-page>
               <WandSparklesIcon data-icon="inline-start" />
-              Change or analyze
-            </Link>
-          </Button>
-          <Button size="sm" asChild>
-            <Link to={ROUTES.room} params={{ roomId: room.id }} search={{ design: designId }}>
-              <PencilRulerIcon data-icon="inline-start" />
-              Open in the editor
+              Edit
             </Link>
           </Button>
         </div>

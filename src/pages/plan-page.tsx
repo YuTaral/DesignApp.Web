@@ -32,8 +32,8 @@ type View = "plan" | "wall" | "ceiling" | "3d"
  * Route `/build/$planId`: step 3 of building a room. Windows, doors and common objects on the left; the floor plan, a
  * wall seen straight on (where windows and doors are placed) or the 3D view in the middle; the selected object or the
  * room on the right. Every change is saved shortly after it is made. Generate photo turns the 3D view into a realistic
- * photo and opens it in the editor as a new room; with `?replace=` (Edit in 3D on a design's page), the new room
- * replaces that room in its design.
+ * photo, kept as a room whose photos open on the photos page; with `?replace=` (Edit in 3D on a design's page), the new
+ * room replaces that room in its design.
  */
 export function PlanPage() {
   const { planId } = useParams({ from: "/build/$planId" })
