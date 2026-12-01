@@ -210,19 +210,21 @@ export async function renderGuide(plan: Plan): Promise<Blob> {
 /**
  * The room's 360° view from one spot, for the image model: an equirectangular PNG (its middle facing the back wall, its
  * ends meeting behind), with each object's box in it. It is drawn as the six faces of a cube camera at eye height,
- * every wall included, joined into one picture; the boxes come from the same faces drawn in flat object colors. The
- * joining runs in a worker, so the page keeps responding.
+ * every wall included, joined into one picture; the boxes come from the same faces drawn in flat object colors, and the
+ * object masks (by which the API brings the photo's colors back to the room as planned, as for a photo) from them drawn
+ * with a picture's art, screen or mirror left out. The joining runs in a worker, so the page keeps responding.
  * @param plan - The room.
  * @param spot - Where the camera stands, in cm on the plan.
- * @returns The PNG and the boxes.
+ * @returns The PNG, the masks' PNG and the boxes.
  * @throws Error when WebGL is missing or the picture can't be made.
  */
-export async function renderPanorama(plan: Plan, spot: OutlinePoint): Promise<{ guide: Blob; boxes: ItemBox[] }> {
+export async function renderPanorama(plan: Plan, spot: OutlinePoint): Promise<{ guide: Blob; masks: Blob; boxes: ItemBox[] }> {
   const { width, height, faceSize } = PANORAMA
   const at = new THREE.Vector3(spot.x / 100, eyeHeight(plan), spot.y / 100)
   const canvas = document.createElement("canvas")
   const view = new PlanScene(canvas)
   const ids: Uint8Array[] = []
+  const masks: Uint8Array[] = []
   let colors: Uint8ClampedArray[]
 
   try {
@@ -234,16 +236,17 @@ export async function renderPanorama(plan: Plan, spot: OutlinePoint): Promise<{ 
   // One face at a time, with a frame between, so the page keeps responding.
   for (const { forward, up } of CUBE_FACES) {
     ids.push(...drawIds(plan, [cubeCamera(at, forward, up)], faceSize, faceSize, true))
+    masks.push(...drawIds(plan, [cubeCamera(at, forward, up)], faceSize, faceSize, true, true))
     await nextFrame()
   }
 
-  const job: PanoramaJob = { colors, ids, size: faceSize, width, height, items: plan.items.length, minPixels: PANORAMA.minBoxPixels }
+  const job: PanoramaJob = { colors, ids, masks, size: faceSize, width, height, items: plan.items.length, minPixels: PANORAMA.minBoxPixels }
   // Started only once the faces are drawn, so a failed drawing leaves no worker behind.
   const worker = new Worker(new URL("./panorama.worker.ts", import.meta.url), { type: "module" })
 
   try {
-    return await new Promise<{ guide: Blob; boxes: ItemBox[] }>((resolve, reject) => {
-      worker.onmessage = (event: MessageEvent<{ guide: Blob; boxes: ItemBox[] } | { error: string }>) => {
+    return await new Promise<{ guide: Blob; masks: Blob; boxes: ItemBox[] }>((resolve, reject) => {
+      worker.onmessage = (event: MessageEvent<{ guide: Blob; masks: Blob; boxes: ItemBox[] } | { error: string }>) => {
         if ("error" in event.data) {
           reject(new Error(event.data.error))
 
@@ -253,7 +256,7 @@ export async function renderPanorama(plan: Plan, spot: OutlinePoint): Promise<{ 
         resolve(event.data)
       }
       worker.onerror = (event) => reject(new Error(event.message))
-      worker.postMessage(job, [...colors.map((face) => face.buffer), ...ids.map((face) => face.buffer)])
+      worker.postMessage(job, [...colors.map((face) => face.buffer), ...ids.map((face) => face.buffer), ...masks.map((face) => face.buffer)])
     })
   } finally {
     worker.terminate()

@@ -430,9 +430,9 @@ function usePanoramaMaker(plan: Plan, flush: () => Promise<void>, replaces?: str
     const startYaw = panoramaStartYaw(plan, spot)
 
     await flush()
-    const { guide, boxes } = await renderPanorama(plan, spot)
+    const { guide, masks, boxes } = await renderPanorama(plan, spot)
 
-    return generatePanorama(plan.id, guide, boxes, spot, startYaw, style, instructions, replaces)
+    return generatePanorama(plan.id, guide, masks, boxes, spot, startYaw, style, instructions, replaces)
   }
 }
 

@@ -409,6 +409,8 @@ export function buildPlanFromRoom(roomId: string, choice: DesignChoice = {}): Pr
  * of it are saved later without AI.
  * @param planId - The plan.
  * @param guide - The room's 360° 3D view as a PNG (`renderPanorama`).
+ * @param masks - Which object or surface each pixel of it shows (`renderPanorama`), by which the API brings the photo's
+ *   colors back to the room as planned, as for a photo.
  * @param boxes - Where each object is in it.
  * @param spot - Where the camera stands, in cm on the plan.
  * @param startYaw - Which way its views start, in degrees from its middle (`panoramaStartYaw`).
@@ -420,6 +422,7 @@ export function buildPlanFromRoom(roomId: string, choice: DesignChoice = {}): Pr
 export function generatePanorama(
   planId: string,
   guide: Blob,
+  masks: Blob,
   boxes: ItemBox[],
   spot: OutlinePoint,
   startYaw: number,
@@ -430,6 +433,7 @@ export function generatePanorama(
   const form = new FormData()
 
   form.append("guide", guide, "panorama.png")
+  form.append("masks", masks, "masks.png")
   form.append("boxes", JSON.stringify(boxes))
   form.append("spotX", String(Math.round(spot.x)))
   form.append("spotY", String(Math.round(spot.y)))
