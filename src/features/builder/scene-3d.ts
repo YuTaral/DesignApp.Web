@@ -99,7 +99,7 @@ export class PlanScene {
     const scene = buildScene(plan, this.renderer.capabilities.getMaxAnisotropy(), false, this.studio())
 
     if (sketch) {
-      flatten(scene)
+      flatten(scene, plan.floorColor)
     }
 
     this.last = { plan, scene, width, height, tilt }
@@ -156,7 +156,7 @@ export class PlanScene {
     }
 
     if (sketch) {
-      flatten(scene)
+      flatten(scene, plan.floorColor)
     }
 
     this.renderer.setPixelRatio(1)
@@ -305,13 +305,31 @@ export async function renderPanorama(plan: Plan, spot: OutlinePoint, sketch = fa
 }
 
 /**
+ * Whether an object stands within `BUILDER.scene.cameraClearance` of the camera (the camera would be inside or against
+ * it), like the API's PlanPrompt.AtCamera.
+ * @param item - The object standing on the floor.
+ * @param camera - Where the camera stands, in cm on the plan.
+ */
+function atCamera(item: PlanItem, camera: { x: number; y: number }) {
+  const turn = (item.rotation * Math.PI) / 180
+  const [dx, dy] = [camera.x - item.x, camera.y - item.y]
+  const along = Math.max(Math.abs(dx * Math.cos(turn) + dy * Math.sin(turn)) - item.width / 2, 0)
+  const across = Math.max(Math.abs(-dx * Math.sin(turn) + dy * Math.cos(turn)) - item.depth / 2, 0)
+
+  return Math.hypot(along, across) < BUILDER.scene.cameraClearance
+}
+
+/**
  * Turns a built room into a flat layout sketch: every surface in its own color and pattern, unlit, with no shadows and
  * no shading strips. A Realistic photo's guide is drawn so: the image model copied a lit 3D view's rendered look, but
- * took a sketch for the layout alone and painted real materials and light (December 2026 test).
+ * took a sketch for the layout alone and painted real materials and light (December 2026 test). The floor is its plain
+ * planned color, without its pattern: seen from the side, its planks' joints read as a grid and the photos made tiles
+ * of them; the prompt names the floor, and a run's later views copy it from the first.
  * @param scene - The room, built by `buildScene`; its materials are swapped, and the old ones freed (not their textures,
  *   which the new ones keep).
+ * @param floorColor - The floor's planned color (its pattern carried it).
  */
-function flatten(scene: THREE.Scene) {
+function flatten(scene: THREE.Scene, floorColor: string) {
   const flat = (material: THREE.Material) => {
     const { color, map } = material as THREE.MeshStandardMaterial
     const sketch = new THREE.MeshBasicMaterial({
@@ -339,6 +357,11 @@ function flatten(scene: THREE.Scene) {
     }
 
     object.material = Array.isArray(object.material) ? object.material.map(flat) : flat(object.material)
+
+    if (object.userData.surface === MASK_ID.floor) {
+      Object.assign(object.material as THREE.MeshBasicMaterial, { map: null, color: new THREE.Color(floorColor) })
+    }
+
     object.castShadow = false
     object.receiveShadow = false
   })
@@ -533,7 +556,8 @@ function buildScene(plan: Plan, anisotropy: number, allWalls = false, environmen
     new THREE.MeshStandardMaterial({ color: finish.ceilingColor, emissive: finish.ceilingColor, emissiveIntensity: 0.55, roughness: 0.9 })
   )
   // Every wall but the one behind the camera is drawn, with the windows and doors on them.
-  const behind = allWalls ? -1 : cameraStand(plan).behind
+  const stand = allWalls ? null : cameraStand(plan)
+  const behind = stand?.behind ?? -1
 
   scene.background = new THREE.Color(BUILDER.scene.background)
   scene.environment = environment
@@ -579,6 +603,11 @@ function buildScene(plan: Plan, anisotropy: number, allWalls = false, environmen
         scene.add(wallZone(plan, item, anisotropy))
       }
 
+      continue
+    }
+
+    // Furniture the camera would stand in is left out, as a photographer would stand clear of it (so is it in the prompt).
+    if (stand && !isWallItem(item) && !isCeilingLight(item.shape) && atCamera(item, stand)) {
       continue
     }
 
@@ -765,14 +794,18 @@ export function blockingItem(plan: Plan): PlanItem | null {
 }
 
 /**
- * Where each object shows in the guide (the 3D view sent for a photo): its bounding box as shares of the picture, from
- * the object mask render. Objects the camera doesn't see, or barely, are left out.
+ * Where each object is in the guide (the 3D view sent for a photo), as a box in shares of the picture. Which objects
+ * the camera sees comes from the object mask render (those it doesn't see, or barely, are left out); each box is then
+ * the object's whole outline in the view, from its 3D shape, kept inside the picture. A box of only the part that shows
+ * made the image model draw a chair half hidden behind a table, or a rail seen side-on, at the wrong size: it fills the
+ * box with the whole object, so a box of its visible part shrank it and the next view, seeing all of it, drew it bigger.
  * @param plan - The room.
  * @throws Error when the browser has no WebGL.
  */
 export function objectBoxes(plan: Plan): ItemBox[] {
   const { width, height } = BUILDER.guide
-  const { ids } = renderMasks(plan, width, height)
+  const { ids, camera: view } = renderMasks(plan, width, height)
+  const whole = outlines(plan, view)
   const boxes = new Map<number, { count: number; left: number; top: number; right: number; bottom: number }>()
 
   for (let p = 0; p < ids.length; p++) {
@@ -796,7 +829,58 @@ export function objectBoxes(plan: Plan): ItemBox[] {
   return [...boxes.entries()]
     .filter(([, box]) => box.count >= ids.length * BUILDER.minBoxShare)
     .sort(([a], [b]) => a - b)
-    .map(([item, box]) => ({ item, left: box.left / width, top: box.top / height, right: (box.right + 1) / width, bottom: (box.bottom + 1) / height }))
+    .map(([item, box]) => {
+      const seen = { left: box.left / width, top: box.top / height, right: (box.right + 1) / width, bottom: (box.bottom + 1) / height }
+      const all = whole.get(item)
+
+      // The whole outline, taking in the part that shows (it always should); the part that shows when it can't be had.
+      return all
+        ? { item, left: Math.min(all.left, seen.left), top: Math.min(all.top, seen.top), right: Math.max(all.right, seen.right), bottom: Math.max(all.bottom, seen.bottom) }
+        : { item, ...seen }
+    })
+}
+
+/**
+ * Each object's whole outline in a view, in shares of the picture and kept inside it: the corners of its 3D bounds
+ * seen by the camera. An object reaching behind the camera has none (its corners there can't be placed in the picture).
+ * @param plan - The room, seen from the view.
+ * @param view - The view's camera.
+ * @returns The outlines by the object's index in `plan.items`.
+ */
+function outlines(plan: Plan, view: THREE.Camera) {
+  const scene = buildScene(plan, 1)
+  const found = new Map<number, { left: number; top: number; right: number; bottom: number }>()
+  const clamp = (share: number) => Math.min(1, Math.max(0, share))
+
+  view.updateMatrixWorld()
+
+  for (const child of scene.children) {
+    const item = child.userData.item as number | undefined
+
+    if (item === undefined) {
+      continue
+    }
+
+    const bounds = new THREE.Box3().setFromObject(child)
+    const corners = [0, 1, 2, 3, 4, 5, 6, 7].map(
+      (n) => new THREE.Vector3(n & 1 ? bounds.max.x : bounds.min.x, n & 2 ? bounds.max.y : bounds.min.y, n & 4 ? bounds.max.z : bounds.min.z)
+    )
+
+    // A corner at or behind the camera would land on the wrong side of the picture.
+    if (bounds.isEmpty() || corners.some((corner) => corner.clone().applyMatrix4(view.matrixWorldInverse).z > -0.05)) {
+      continue
+    }
+
+    const points = corners.map((corner) => corner.project(view))
+    const xs = points.map((p) => (p.x + 1) / 2)
+    const ys = points.map((p) => (1 - p.y) / 2)
+
+    found.set(item, { left: clamp(Math.min(...xs)), top: clamp(Math.min(...ys)), right: clamp(Math.max(...xs)), bottom: clamp(Math.max(...ys)) })
+  }
+
+  dispose(scene)
+
+  return found
 }
 
 /**
@@ -1821,6 +1905,16 @@ function piece(
       soft(w, h, d, 0, h / 2, 0)
       break
     case ITEM_SHAPE.Cylinder: {
+      if (BUILDER.tableWords.test(item.label)) {
+        // A round table: its top on a pedestal with a wide foot, so it reads as a table rather than a drum.
+        const top = Math.min(0.04, h * 0.08)
+
+        round(w, top, d, h - top / 2)
+        round(0.1, h - top, 0.1, (h - top) / 2, 0.5, 0.5, darker)
+        round(w * 0.45, 0.03, d * 0.45, 0.015, 0.5, 0.5, darker)
+        break
+      }
+
       if (!item.label.toLowerCase().includes(BUILDER.stoolWord)) {
         // A darker rim marks its top, so its height reads (a plain cylinder came out taller in photos).
         const rim = Math.min(0.03, h * 0.08)
@@ -2048,7 +2142,7 @@ function piece(
 
       if (!fitted && BUILDER.shelfWords.test(item.label)) {
         // A bookcase: open shelves with books, not a closed box.
-        shelfModel(block, { width: w, height: h, depth: d }, paint, Math.round(item.width * 31 + item.height * 17 + item.depth))
+        shelfModel(block, { width: w, height: h, depth: d }, paint, Math.round(item.width * 31 + item.height * 17 + item.depth), BUILDER.bookWords.test(item.label))
 
         break
       }

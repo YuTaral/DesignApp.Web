@@ -143,7 +143,8 @@ export type AiMode = (typeof AI_MODE)[keyof typeof AI_MODE]
 /** The kinds of room the builder makes (Domain Constants.RoomType), each with its own common objects. */
 export const ROOM_TYPE = {
   LivingRoom: "LivingRoom", Bedroom: "Bedroom", Kitchen: "Kitchen", Bathroom: "Bathroom",
-  DiningRoom: "DiningRoom", HomeOffice: "HomeOffice", KidsRoom: "KidsRoom",
+  DiningRoom: "DiningRoom", HomeOffice: "HomeOffice", KidsRoom: "KidsRoom", OpenPlan: "OpenPlan", Hallway: "Hallway",
+  Laundry: "Laundry", WalkInCloset: "WalkInCloset", Studio: "Studio",
 } as const
 
 export type RoomType = (typeof ROOM_TYPE)[keyof typeof ROOM_TYPE]
@@ -151,7 +152,8 @@ export type RoomType = (typeof ROOM_TYPE)[keyof typeof ROOM_TYPE]
 /** How each room type is shown to the user. */
 export const ROOM_TYPE_NAMES: Record<RoomType, string> = {
   LivingRoom: "Living room", Bedroom: "Bedroom", Kitchen: "Kitchen", Bathroom: "Bathroom",
-  DiningRoom: "Dining room", HomeOffice: "Home office", KidsRoom: "Kids' room",
+  DiningRoom: "Dining room", HomeOffice: "Home office", KidsRoom: "Kids' room", OpenPlan: "Open-plan living", Hallway: "Hallway",
+  Laundry: "Laundry room", WalkInCloset: "Walk-in closet", Studio: "Studio",
 }
 
 /**
@@ -719,6 +721,8 @@ export const BUILDER = {
    * of a side table or bin (the image model turned solid cylinders into tree-stump stools).
    */
   stoolWord: "stool",
+  /** What names a round table (a cylinder drawn as a top on a pedestal rather than a solid drum). */
+  tableWords: /\btables?\b/i,
   /**
    * Words in a hung object's name that change its 3D model: a picture with "mirror" gets a mirror's glass, one with
    * "tv" a screen; a wall box with "hood" gets a cooker hood's canopy and chimney.
@@ -987,6 +991,11 @@ export const BUILDER = {
     sun: { out: 2.5, low: 0.9, high: 3.2, night: "#9DB4D6" },
     eyeHeight: 1.45, inset: 0.05, minFov: 80, maxFov: 100, fitDepthShare: 0.5, lensShift: 0.28,
     /**
+     * How near the camera (in cm) an object can stand and still be drawn: one nearer, such as a sideboard against the
+     * wall the camera stands by, is left out, as a photographer would stand clear of it (the API's Camera.Clearance).
+     */
+    cameraClearance: 30,
+    /**
      * A corner camera's fixed horizontal view and how far it is turned from looking straight at the wall in view, in
      * degrees (the API's Camera.CornerFov and CornerTurn): together they reach from the side wall it stands by to the
      * near wall.
@@ -1065,6 +1074,8 @@ export const BUILDER = {
   hobWords: /\b(hobs?|cooktops?)\b/i,
   /** What names an open bookcase (drawn with shelves and books rather than as a closed box). */
   shelfWords: /\b(bookshel(f|ves)|bookcases?|shelving|étagères?)\b/i,
+  /** What names open shelves that hold books; others (a closet's, shoe or laundry shelving) are drawn empty. */
+  bookWords: /\b(bookshel(f|ves)|bookcases?|room divider|étagères?)\b/i,
   /** What names an upholstered seat in a chair's material or name (drawn padded rather than wooden). */
   upholsteredWords: /\b(upholster\w*|velvet|linen|fabric|bouclé|leather|cotton|wool|chenille|tufted|padded|cushioned)\b/i,
   /** What names free-standing furniture with doors or drawers (drawn with fronts like fitted cabinets). */

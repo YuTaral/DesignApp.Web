@@ -690,7 +690,7 @@ try {
   const shower = withShower.items.find((i) => i.label === 'glass shower screen')
 
   step('Other lists every room type\u2019s objects by room in lists that open (the room\u2019s own open), with search, and adds a bathroom\u2019s glass shower with its choices',
-    groups.join() === 'Every room,LivingRoom+,Bedroom,Kitchen,Bathroom,DiningRoom,HomeOffice,KidsRoom' && bathroom > 5
+    groups.join() === 'Every room,LivingRoom+,Bedroom,Kitchen,Bathroom,DiningRoom,HomeOffice,KidsRoom,OpenPlan,Hallway,Laundry,WalkInCloset,Studio' && bathroom > 5
       && showerTypes.join() === 'screen,cubicle,large' && withShower.items.length === before + 1 && shower?.form === 'GlassScreen',
     `groups ${groups.join()}, bathroom ${bathroom}, types ${showerTypes.join()}, form ${shower?.form}`)
 
@@ -852,7 +852,7 @@ try {
     JSON.stringify({ picks, styleShut, confirmText, forms, roomId, thumbs }))
 
   // 11a. The Realistic photo look: picked, it is remembered; the room's own view is made first, as a flat layout sketch
-  //      with no masks, and the 360° view last, into the view's room, with each object's box in the view to copy it
+  //      with its masks (its colors brought back to the plan's), and the 360° view last, into the view's room, with each object's box in the view to copy it
   //      from. The photo page opens with both.
   await page.goto(builderUrl, { waitUntil: 'networkidle0' })
   await page.waitForSelector('[data-plan-canvas], [data-view-3d]')
@@ -897,10 +897,10 @@ try {
   const lookKept = await page.evaluate(() => localStorage.getItem('designapp.photo-look'))
 
   await page.evaluate(() => localStorage.removeItem('designapp.photo-look'))
-  step('A Realistic run makes its view first, as a sketch without masks, then the 360° view into its room, copying every object from the view',
+  step('A Realistic run makes its view first, as a sketch with its masks, then the 360° view into its room, copying every object from the view',
     lookFirst === 'Exact' && (waited === 'waiting' || waited === 'gone') && realisticSent.length === 2
-      && realisticSent[0].kind === 'generate' && realisticSent[0].look === 'Realistic' && !realisticSent[0].masks && realisticSent[0].roomId === null
-      && realisticSent[1].kind === 'panorama' && realisticSent[1].look === 'Realistic' && !realisticSent[1].masks
+      && realisticSent[0].kind === 'generate' && realisticSent[0].look === 'Realistic' && realisticSent[0].masks && realisticSent[0].roomId === null
+      && realisticSent[1].kind === 'panorama' && realisticSent[1].look === 'Realistic' && realisticSent[1].masks
       && realisticSent[1].roomId === realisticRoom && realisticSent[1].referenceBoxes > 0
       && realisticTakes === 2 && lookKept === 'Realistic',
     JSON.stringify({ lookFirst, waited, realisticSent, realisticRoom, realisticTakes, lookKept }))

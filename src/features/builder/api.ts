@@ -422,7 +422,8 @@ export function buildPlanFromRoom(roomId: string, choice: DesignChoice = {}): Pr
  * @param run - The photo's look; the room of the plan the new room replaces in its design (Edit in 3D), missing to add
  *   a room; or a run's room to go into instead, with where each object is in its first photo, from which the AI copies
  *   them (a Realistic run's 360° view, made after its views).
- * @param masks - Missing to keep the photo's colors as the AI made them (a Realistic photo).
+ * @param masks - Which object or surface each pixel of it shows (`renderPanorama`), by which the API brings the photo's
+ *   colors back to the room as planned; missing to keep them as the AI made them.
  * @returns The room.
  */
 export function generatePanorama(

@@ -78,13 +78,15 @@ export function cabinetFront(block: Block, face: CabinetFace, color: string, fit
 /**
  * An open bookcase in its own look: two sides, a top, a plinth, a back panel and shelves about every
  * `BUILDER.scene.fittings.shelf.every` metres, with rows of books on each shelf in muted colors, gaps left here and
- * there (the same every time for the same seed), so the guide shows a filled bookcase rather than a box.
+ * there (the same every time for the same seed), so the guide shows a filled bookcase rather than a box. Shelving that
+ * isn't for books (a closet's, shoes', a laundry's) has its shelves bare, for the photo to fill with what it holds.
  * @param block - Adds a box to the bookcase's model.
  * @param size - Its width, height and depth (metres).
  * @param look - Its material.
  * @param seed - Picks its books' pattern.
+ * @param books - Whether its shelves hold books.
  */
-export function shelfModel(block: Block, size: { width: number; height: number; depth: number }, look: THREE.Material, seed: number) {
+export function shelfModel(block: Block, size: { width: number; height: number; depth: number }, look: THREE.Material, seed: number, books = true) {
   const S = BUILDER.scene.fittings.shelf
   const { width, height, depth } = size
   const inner = width - 2 * S.board
@@ -122,7 +124,7 @@ export function shelfModel(block: Block, size: { width: number; height: number; 
       block(inner, S.board, depth - S.board / 2, 0, floor - S.board / 2, S.board / 4, look)
     }
 
-    while (x < inner / 2 - 0.01) {
+    while (books && x < inner / 2 - 0.01) {
       // Now and then a gap, as a real shelf has between its rows of books.
       if (random() > S.filled) {
         x += 0.06 + random() * 0.12
