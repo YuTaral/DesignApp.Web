@@ -759,6 +759,23 @@ export const BUILDER = {
       basin: { width: 0.45, depth: 0.35, vessel: 0.14 },
       glass: "#BFD3DC",
       bowl: "#F7F7F5",
+      /**
+       * A built-in appliance's front, in metres: how tall an oven, a microwave and a coffee machine are, how high a tall
+       * unit's lowest one starts, the smallest gap worth a door around them, an induction hob's size, and their steel, dark
+       * glass, the hob's zones' and a coffee machine's recess colors.
+       */
+      appliance: {
+        oven: 0.6,
+        microwave: 0.38,
+        coffee: 0.45,
+        tallStart: 0.82,
+        doorMin: 0.15,
+        hob: { width: 0.58, depth: 0.5, zone: 0.09 },
+        steel: "#B4B6B8",
+        glass: "#1B1C1F",
+        zone: "#3A3C40",
+        recess: "#0E0E10",
+      },
     },
     /**
      * The 3D view's light at each time of day, so the photo's guide already has its mood: the sun's color and strength,
@@ -900,6 +917,12 @@ export const BUILDER = {
   /** What names fitted cabinetry (not a mirror cabinet), a kitchen sink unit and a vanity in an object's name (Domain Constants.Plans). */
   cabinetWords: /^(?!.*\bmirror).*\b(cabinets?|units?|vanity|vanities|island|dishwasher|oven tower|drawers)\b/i,
   sinkWords: /\bsink\b/i,
+  /** What names a built-in appliance in a unit's name: an oven (two of them), a microwave, a coffee machine, a hob. */
+  ovenWords: /\bovens?\b/i,
+  twoOvensWords: /\b(two|double)\b[^,]*\bovens?\b/i,
+  microwaveWords: /\bmicrowaves?\b/i,
+  coffeeWords: /\bcoffee machines?\b/i,
+  hobWords: /\b(hobs?|cooktops?)\b/i,
   vanityWords: /\b(vanity|vanities)\b/i,
   spotSpacing: 120,
   trackHeadSpacing: 50,

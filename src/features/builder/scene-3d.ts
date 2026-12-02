@@ -24,7 +24,7 @@ import {
   type WallFinish,
 } from "@/lib/constants"
 import type { ItemBox, OutlinePoint, Plan, PlanItem, PlanShot, RoomFittings, WindowCovering, Worktop } from "./api"
-import { basinModel, cabinetFront, sinkModel } from "./cabinet-3d"
+import { applianceFront, basinModel, builtInAppliances, cabinetFront, hobModel, sinkModel } from "./cabinet-3d"
 import { isCurtains } from "./covering"
 import { isCabinet } from "./fittings"
 import { isCeilingLight, isLightOn, spotGrid, trackHeads } from "./lights"
@@ -1839,15 +1839,26 @@ function piece(
 
       block(w, body, d, 0, body / 2, 0)
 
-      // Fitted cabinetry gets its fronts and handles, a sink unit its sink and tap, a vanity its basin.
+      // Fitted cabinetry gets its fronts and handles (around its built-in oven or microwave), a sink unit its sink and
+      // tap, a unit with a hob its hob, a vanity its basin.
       if (options.fittings && isCabinet(item)) {
         const tall = !item.worktop && h > 1.2
+        const face = { width: w, bottom: Math.min(0.1, body * 0.15), top: body - 0.01, front: d / 2 }
+        const appliances = builtInAppliances(item.label)
 
-        cabinetFront(block, { width: w, bottom: Math.min(0.1, body * 0.15), top: body - 0.01, front: d / 2 }, item.color, options.fittings, tall ? "tall" : "base")
+        if (appliances.length > 0) {
+          applianceFront(block, face, item.color, options.fittings, appliances, tall)
+        } else {
+          cabinetFront(block, face, item.color, options.fittings, tall ? "tall" : "base")
+        }
       }
 
       if (options.fittings && item.worktop && BUILDER.sinkWords.test(item.label)) {
         sinkModel(block, { width: w, depth: d, top: h }, options.fittings)
+      }
+
+      if (options.fittings && item.worktop && isCabinet(item) && BUILDER.hobWords.test(item.label)) {
+        hobModel(block, { width: w, depth: d, top: h })
       }
 
       if (options.fittings && BUILDER.vanityWords.test(item.label)) {
