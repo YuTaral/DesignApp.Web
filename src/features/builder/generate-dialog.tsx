@@ -8,9 +8,11 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import type { Room } from "@/features/rooms/types"
 import { errorMessage } from "@/lib/api"
-import { AI_MODE, BUILDER, PHOTO_STYLE, PHOTO_STYLE_NAMES, type PhotoStyle } from "@/lib/constants"
+import { AI_MODE, BUILDER, PHOTO_LOOK, PHOTO_STYLE, PHOTO_STYLE_NAMES, type PhotoLook, type PhotoStyle } from "@/lib/constants"
 import type { Plan, PlanShot, RunPhoto } from "./api"
 import { keyOf, viewName, type Made, type Picture } from "./generate-views"
+import { PhotoLookChoice } from "./photo-look-choice"
+import { rememberedLook, rememberLook } from "./photo-look-storage"
 import { PhotoResults } from "./photo-results"
 import { PhotoStyleChoice } from "./photo-style-choice"
 import { cameraPlaces, cameraSpotOf, walls } from "./room-outline"
@@ -25,14 +27,17 @@ import { ViewPicker } from "./view-picker"
  * are added to it, a few at a time, each made with the first as its reference (the AI copies the objects from it, so
  * every view shows the same furniture and decorations) and with the run's one seed. The dialog stays open while they are
  * made, as each prompt is written from the room as saved; when they are all made, the photo page opens. The last choices
- * are kept while the page is open. The 360° view, when picked, is one photo of the whole room from its clearest spot,
- * made first: it makes the room, whose photo is the view straight ahead, and any views picked with it go into that room.
+ * are kept while the page is open. The 360° view, when picked, is one photo of the whole room from its clearest spot.
+ * With the Exact layout look it is made first: it makes the room, whose photo is the view straight ahead, and any views
+ * picked with it go into that room. With the Realistic photo look (remembered for the next time) the views are made
+ * first, and the 360° view last, into their room, copying every object from the first view, so all of them match.
  * @param props.open - Whether it is shown.
  * @param props.plan - The room.
  * @param props.onClose - Closes it.
  * @param props.make - Makes one photo of a view (saving the room first): the run's first makes the room, the others
  * (with its id, and the view of the first, their reference) are added to it.
- * @param props.makePanorama - Makes the room's 360° photo (saving the room first), as a new room.
+ * @param props.makePanorama - Makes the room's 360° photo (saving the room first), as a new room, or into a run's room
+ * (with its id and the view of its first photo, its reference).
  * @param props.onDone - Opens the photos' room, with why any photos couldn't be made.
  */
 export function GenerateDialog({
@@ -47,10 +52,11 @@ export function GenerateDialog({
   plan: Plan
   onClose: () => void
   make: (shot: PlanShot, style: PhotoStyle, instructions: string, photos: RunPhoto) => Promise<Room>
-  makePanorama: (style: PhotoStyle, instructions: string) => Promise<Room>
+  makePanorama: (style: PhotoStyle, instructions: string, look: PhotoLook, into?: { roomId: string; reference: PlanShot }) => Promise<Room>
   onDone: (roomId: string, failures: string[]) => void
 }) {
   const [style, setStyle] = useState<PhotoStyle>(PHOTO_STYLE.AsBuilt)
+  const [look, setLook] = useState<PhotoLook>(rememberedLook)
   const [instructions, setInstructions] = useState("")
   // The pictures drawn so far, whether they all are, and whether drawing them failed (no WebGL, say: then no photo can
   // be made either, as each is made from the same 3D view).
@@ -61,9 +67,9 @@ export function GenerateDialog({
   const [made, setMade] = useState<Made[] | null>(null)
   // The 360° view: picked or not, and while photos are made, how it is going.
   const [panorama, setPanorama] = useState(false)
-  const [panoramaState, setPanoramaState] = useState<"making" | "done" | "failed" | null>(null)
+  const [panoramaState, setPanoramaState] = useState<"waiting" | "making" | "done" | "failed" | null>(null)
   const [panoramaError, setPanoramaError] = useState("")
-  const making = (made?.some((m) => m.state === "making") ?? false) || panoramaState === "making"
+  const making = (made?.some((m) => m.state === "making") ?? false) || panoramaState === "making" || panoramaState === "waiting"
   const shots = walls(plan).flatMap((wall) => cameraPlaces(!!cameraSpotOf(plan)).map((corner) => ({ view: wall.index, corner })))
   const count = chosen.size + (panorama ? 1 : 0)
   const total = (made?.length ?? 0) + (panoramaState ? 1 : 0)
@@ -80,24 +86,28 @@ export function GenerateDialog({
 
   /**
    * Makes a photo of every picked view, as one room: the first that is made makes the room, then the others go into it,
-   * a few at a time. When at least one is made, the room's photo page opens.
+   * a few at a time. The 360° view comes first (Exact layout: it makes the room) or last (Realistic photo: into the
+   * views' room, copying from the first). When at least one is made, the room's photo page opens.
    */
   const start = async () => {
     const picked = pictures.filter((p) => chosen.has(keyOf(p.shot)))
     const failures: string[] = []
     const seed = Math.floor(Math.random() * BUILDER.maxRunSeed)
-    // With the 360° view, it makes the room; the views go into it, with its photo as their reference.
-    const withPanorama = panorama
+    const runLook = look
+    // Exact layout: the 360° view makes the room, and the views go into it, with its photo as their reference.
+    // Realistic photo: the first view does, and the 360° view copies from it too.
+    const panoramaFirst = panorama && runLook === PHOTO_LOOK.Exact
+    const panoramaLast = panorama && !panoramaFirst
     let roomId: string | undefined
     let reference: PlanShot | undefined
     let next = 0
     const show = (result: Made) => setMade((all) => all?.map((m) => (keyOf(m.picture.shot) === keyOf(result.picture.shot) ? result : m)) ?? null)
     const makeOne = async (picture: Picture) => {
       try {
-        const room = await make(picture.shot, style, instructions, { roomId, note: noteOf(picture), seed, reference })
+        const room = await make(picture.shot, style, instructions, { roomId, note: noteOf(picture), seed, reference, look: runLook })
 
         // The first photo made is the room's, and the reference of the others (unless the 360° view made the room).
-        if (!withPanorama) {
+        if (!panoramaFirst) {
           reference ??= picture.shot
         }
 
@@ -113,14 +123,15 @@ export function GenerateDialog({
         await makeOne(picked[next++])
       }
     }
+    const makeTheWholeRoom = async () => {
+      const into = roomId !== undefined && reference ? { roomId, reference } : undefined
 
-    setMade(picked.map((picture) => ({ picture, state: "making" })))
-
-    if (withPanorama) {
       setPanoramaState("making")
 
       try {
-        roomId = (await makePanorama(style, instructions)).id
+        const room = await makePanorama(style, instructions, runLook, into)
+
+        roomId ??= room.id
         setPanoramaState("done")
       } catch (error) {
         failures.push(errorMessage(error))
@@ -129,11 +140,26 @@ export function GenerateDialog({
       }
     }
 
+    rememberLook(runLook)
+    setMade(picked.map((picture) => ({ picture, state: "making" })))
+
+    if (panoramaFirst) {
+      await makeTheWholeRoom()
+    }
+
+    if (panoramaLast) {
+      setPanoramaState("waiting")
+    }
+
     while (roomId === undefined && next < picked.length) {
       await makeOne(picked[next++])
     }
 
     await Promise.all(Array.from({ length: Math.min(BUILDER.photosAtOnce, picked.length - next) }, worker))
+
+    if (panoramaLast) {
+      await makeTheWholeRoom()
+    }
 
     if (roomId !== undefined) {
       setMade(null)
@@ -182,7 +208,7 @@ export function GenerateDialog({
   return (
     <Dialog open={open} onOpenChange={(next) => !next && close()}>
       <DialogContent
-        className="max-h-[92dvh] overflow-y-auto sm:max-w-4xl"
+        className="max-h-[92dvh] scroll-pb-24 overflow-y-auto sm:max-w-4xl"
         data-generate-dialog
         closable={!making}
         onOpenAutoFocus={(event) => {
@@ -204,7 +230,14 @@ export function GenerateDialog({
             {panoramaState && (
               <p className="flex items-center gap-2 text-sm" role="status" data-panorama-state={panoramaState}>
                 <Rotate3dIcon className="size-4 text-primary" aria-hidden />
-                360° view: {panoramaState === "making" ? "making it…" : panoramaState === "done" ? "ready" : `couldn't be made. ${panoramaError}`}
+                360° view:{" "}
+                {panoramaState === "waiting"
+                  ? "made after the views, to match them"
+                  : panoramaState === "making"
+                    ? "making it…"
+                    : panoramaState === "done"
+                      ? "ready"
+                      : `couldn't be made. ${panoramaError}`}
               </p>
             )}
             {made.length > 0 && <PhotoResults plan={plan} made={made} />}
@@ -251,6 +284,7 @@ export function GenerateDialog({
                 </span>
               </span>
             </button>
+            <PhotoLookChoice value={look} onPick={setLook} />
             <ViewPicker plan={plan} shots={shots} pictures={pictures} drawn={drawn} failed={failed} chosen={chosen} onChoose={setChosen} />
             <PhotoStyleChoice value={style} onPick={setStyle} />
             <div className="space-y-1.5">
@@ -264,7 +298,8 @@ export function GenerateDialog({
                 onChange={(event) => setInstructions(event.target.value)}
               />
             </div>
-            <DialogFooter className="items-center gap-2 sm:justify-between">
+            {/* Pinned to the dialog's bottom, so Generate stays in reach however long the choices above it are. */}
+            <DialogFooter className="sticky -bottom-6 z-10 -mx-6 -mb-6 items-center gap-2 rounded-b-2xl border-t bg-popover px-6 py-3 sm:justify-between">
               <p className="text-xs text-muted-foreground" data-photo-cost>
                 {real
                   ? `Uses the real AI (FLUX 3 Image Klein on fal.ai): about ${cents === 1 ? "1 cent" : `${cents} cents`} and a few seconds each.`

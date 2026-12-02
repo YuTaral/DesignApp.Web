@@ -98,6 +98,8 @@ export const STORAGE_KEYS = {
   ai: "designapp.ai",
   /** The room builder's catalog sections the user collapsed, by name. */
   builderCollapsed: "designapp.builder.collapsed",
+  /** The photo look the user last picked in Generate photo (`PHOTO_LOOK`). */
+  photoLook: "designapp.photo-look",
 } as const
 
 /** Limits. The API's own limits are named next to each. */
@@ -268,6 +270,21 @@ export const PHOTO_STYLE = {
 } as const
 
 export type PhotoStyle = (typeof PHOTO_STYLE)[keyof typeof PHOTO_STYLE]
+
+/**
+ * How a built room's photo looks (Domain Constants.PhotoLook): Exact keeps the 3D view's look, its colors brought back
+ * to the plan; Realistic is a real photograph, the 3D view sent as a flat sketch for the layout only, a run's views and
+ * its 360° view copying every object from its first view.
+ */
+export const PHOTO_LOOK = { Exact: "Exact", Realistic: "Realistic" } as const
+
+export type PhotoLook = (typeof PHOTO_LOOK)[keyof typeof PHOTO_LOOK]
+
+/** The photo looks' names and what each gives, as the user reads them. */
+export const PHOTO_LOOK_NAMES: Record<PhotoLook, { name: string; gives: string }> = {
+  Exact: { name: "Exact layout", gives: "Follows the 3D view closely: every color and place as planned" },
+  Realistic: { name: "Realistic photo", gives: "Looks like a real photo; places as planned, colors and materials a little freer" },
+}
 
 /** The photo styles' names and what each looks like, as the user reads them. */
 export const PHOTO_STYLE_NAMES: Record<PhotoStyle, { name: string; looks: string }> = {
@@ -723,6 +740,8 @@ export const BUILDER = {
   scene: {
     background: "#FFFFFF", sky: "#FFFFFF", ground: "#9A8F80", pot: "#8C6A4A", glass: "#CFE3EE", metal: "#B9B9B9",
     linen: "#F2EFE8",
+    /** A surface with no color of its own in a Realistic photo's flat layout sketch. */
+    sketchBlank: "#FFFFFF",
     /** An office chair's base, wheels and arms, whatever its seat's color. */
     chairFrame: "#2A2A2C",
     /**

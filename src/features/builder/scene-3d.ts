@@ -89,13 +89,18 @@ export class PlanScene {
    * @param ratio - Device pixels per CSS pixel.
    * @param tilt - How far to tilt the photo's camera up, in degrees (the Ceiling tab looks up at it); 0 for the photo's view.
    * @param crop - The part of the picture shown, as shares of it (the 3D view zoomed in); the whole picture when missing.
+   * @param sketch - Whether to draw it as a flat layout sketch (see `flatten`), for a Realistic photo's guide.
    */
-  render(plan: Plan, width: number, height: number, ratio = window.devicePixelRatio || 1, tilt = 0, crop: Frame = WHOLE_PICTURE) {
+  render(plan: Plan, width: number, height: number, ratio = window.devicePixelRatio || 1, tilt = 0, crop: Frame = WHOLE_PICTURE, sketch = false) {
     const previous = this.last
 
     this.renderer.setPixelRatio(ratio)
     this.renderer.setSize(width, height, false)
     const scene = buildScene(plan, this.renderer.capabilities.getMaxAnisotropy(), false, this.studio())
+
+    if (sketch) {
+      flatten(scene)
+    }
 
     this.last = { plan, scene, width, height, tilt }
     this.reframe(crop)
@@ -136,10 +141,11 @@ export class PlanScene {
    * @param plan - The room.
    * @param at - Where the camera stands, in the scene's metres.
    * @param size - Each face's width and height, in pixels.
+   * @param sketch - Whether to draw it as a flat layout sketch (see `flatten`), for a Realistic photo's guide.
    * @returns Each face's pixels (RGBA, row by row from the top), in `CUBE_FACES` order; the page gets a frame between
    *   faces, so it keeps responding.
    */
-  async renderFaces(plan: Plan, at: THREE.Vector3, size: number): Promise<Uint8ClampedArray[]> {
+  async renderFaces(plan: Plan, at: THREE.Vector3, size: number, sketch = false): Promise<Uint8ClampedArray[]> {
     const copy = document.createElement("canvas")
     const context = copy.getContext("2d", { willReadFrequently: true })
     const scene = buildScene(plan, this.renderer.capabilities.getMaxAnisotropy(), true, this.studio())
@@ -147,6 +153,10 @@ export class PlanScene {
 
     if (!context) {
       throw new Error("No 2D canvas")
+    }
+
+    if (sketch) {
+      flatten(scene)
     }
 
     this.renderer.setPixelRatio(1)
@@ -220,15 +230,16 @@ export class PlanScene {
 /**
  * The room's 3D view at the guide's size, as a PNG for the image model.
  * @param plan - The room.
+ * @param sketch - Whether to draw it as a flat layout sketch (see `flatten`), for a Realistic photo.
  * @returns The PNG.
  * @throws Error when WebGL is missing or the picture can't be made.
  */
-export async function renderGuide(plan: Plan): Promise<Blob> {
+export async function renderGuide(plan: Plan, sketch = false): Promise<Blob> {
   const canvas = document.createElement("canvas")
   const view = new PlanScene(canvas)
 
   try {
-    view.render(plan, BUILDER.guide.width, BUILDER.guide.height, 1)
+    view.render(plan, BUILDER.guide.width, BUILDER.guide.height, 1, 0, WHOLE_PICTURE, sketch)
 
     return await new Promise<Blob>((resolve, reject) => canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("No picture"))), "image/png"))
   } finally {
@@ -244,10 +255,11 @@ export async function renderGuide(plan: Plan): Promise<Blob> {
  * with a picture's art, screen or mirror left out. The joining runs in a worker, so the page keeps responding.
  * @param plan - The room.
  * @param spot - Where the camera stands, in cm on the plan.
+ * @param sketch - Whether to draw it as a flat layout sketch (see `flatten`), for a Realistic photo.
  * @returns The PNG, the masks' PNG and the boxes.
  * @throws Error when WebGL is missing or the picture can't be made.
  */
-export async function renderPanorama(plan: Plan, spot: OutlinePoint): Promise<{ guide: Blob; masks: Blob; boxes: ItemBox[] }> {
+export async function renderPanorama(plan: Plan, spot: OutlinePoint, sketch = false): Promise<{ guide: Blob; masks: Blob; boxes: ItemBox[] }> {
   const { width, height, faceSize } = PANORAMA
   const at = new THREE.Vector3(spot.x / 100, eyeHeight(plan), spot.y / 100)
   const canvas = document.createElement("canvas")
@@ -257,7 +269,7 @@ export async function renderPanorama(plan: Plan, spot: OutlinePoint): Promise<{ 
   let colors: Uint8ClampedArray[]
 
   try {
-    colors = await view.renderFaces(plan, at, faceSize)
+    colors = await view.renderFaces(plan, at, faceSize, sketch)
   } finally {
     view.dispose(true)
   }
@@ -290,6 +302,46 @@ export async function renderPanorama(plan: Plan, spot: OutlinePoint): Promise<{ 
   } finally {
     worker.terminate()
   }
+}
+
+/**
+ * Turns a built room into a flat layout sketch: every surface in its own color and pattern, unlit, with no shadows and
+ * no shading strips. A Realistic photo's guide is drawn so: the image model copied a lit 3D view's rendered look, but
+ * took a sketch for the layout alone and painted real materials and light (December 2026 test).
+ * @param scene - The room, built by `buildScene`; its materials are swapped, and the old ones freed (not their textures,
+ *   which the new ones keep).
+ */
+function flatten(scene: THREE.Scene) {
+  const flat = (material: THREE.Material) => {
+    const { color, map } = material as THREE.MeshStandardMaterial
+    const sketch = new THREE.MeshBasicMaterial({
+      color: color ? color.clone() : new THREE.Color(BUILDER.scene.sketchBlank),
+      map: map ?? null,
+      side: material.side,
+      transparent: material.transparent,
+      opacity: material.opacity,
+    })
+
+    material.dispose()
+
+    return sketch
+  }
+
+  scene.traverse((object) => {
+    if (!(object instanceof THREE.Mesh)) {
+      return
+    }
+
+    if (object.userData.shading) {
+      object.visible = false
+
+      return
+    }
+
+    object.material = Array.isArray(object.material) ? object.material.map(flat) : flat(object.material)
+    object.castShadow = false
+    object.receiveShadow = false
+  })
 }
 
 /** Waits for the browser's next frame, so a long drawing lets the page respond between its parts. */

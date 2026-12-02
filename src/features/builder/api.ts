@@ -22,6 +22,7 @@ import {
   type LightTone,
   type Moulding,
   type PaintSheen,
+  type PhotoLook,
   type PhotoStyle,
   type PlanSide,
   type RoomType,
@@ -249,6 +250,8 @@ export type RunPhoto = {
   seed: number
   /** The view of the run's first photo, from which the others copy the objects; missing for the first. */
   reference?: PlanShot
+  /** The run's look, the same for all its photos. */
+  look: PhotoLook
 }
 
 /** An object the user can add, with its usual size and color (mirrors the API's CatalogObjectResponse). */
@@ -416,36 +419,51 @@ export function buildPlanFromRoom(roomId: string, choice: DesignChoice = {}): Pr
  * @param startYaw - Which way its views start, in degrees from its middle (`panoramaStartYaw`).
  * @param style - The photo's interior style.
  * @param instructions - The user's own extra instructions for the AI (may be empty).
- * @param replaces - The room of the plan the new room replaces in its design (Edit in 3D); missing to add a room.
+ * @param run - The photo's look; the room of the plan the new room replaces in its design (Edit in 3D), missing to add
+ *   a room; or a run's room to go into instead, with where each object is in its first photo, from which the AI copies
+ *   them (a Realistic run's 360° view, made after its views).
+ * @param masks - Missing to keep the photo's colors as the AI made them (a Realistic photo).
  * @returns The room.
  */
 export function generatePanorama(
   planId: string,
   guide: Blob,
-  masks: Blob,
   boxes: ItemBox[],
   spot: OutlinePoint,
   startYaw: number,
   style: PhotoStyle,
   instructions: string,
-  replaces?: string
+  run: { look: PhotoLook; replaces?: string; roomId?: string; referenceBoxes?: ItemBox[] },
+  masks?: Blob
 ): Promise<Room> {
   const form = new FormData()
 
   form.append("guide", guide, "panorama.png")
-  form.append("masks", masks, "masks.png")
   form.append("boxes", JSON.stringify(boxes))
   form.append("spotX", String(Math.round(spot.x)))
   form.append("spotY", String(Math.round(spot.y)))
   form.append("startYaw", String(startYaw))
   form.append("style", style)
+  form.append("look", run.look)
+
+  if (masks) {
+    form.append("masks", masks, "masks.png")
+  }
 
   if (instructions.trim()) {
     form.append("instructions", instructions.trim())
   }
 
-  if (replaces) {
-    form.append("replaces", replaces)
+  if (run.replaces) {
+    form.append("replaces", run.replaces)
+  }
+
+  if (run.roomId) {
+    form.append("roomId", run.roomId)
+  }
+
+  if (run.referenceBoxes) {
+    form.append("referenceBoxes", JSON.stringify(run.referenceBoxes))
   }
 
   return sendForm<Room>(API.planPanorama(planId), form)
@@ -487,7 +505,8 @@ export function describeObject(planId: string, description: string): Promise<Cat
  *   the plan's own view.
  * @param photos - The room of the run's earlier photos (missing for its first), what this photo is (its view's name),
  *   for the run's first, the room of the plan its new room replaces (missing to add a room), and for the others, where
- *   each object is in the run's first photo, from which the AI copies them (the same objects and decorations in every view).
+ *   each object is in the run's first photo, from which the AI copies them (the same objects and decorations in every view);
+ *   and the run's look (Exact when missing).
  * @param masks - Which object or surface each pixel of the 3D view shows (`renderMaskPng`), by which the API brings the
  *   photo's colors back to the room as planned; missing to keep them as the AI made them.
  * @returns The room of the run's photos.
@@ -500,7 +519,7 @@ export function generateRoom(
   seed?: number,
   boxes?: ItemBox[],
   shot?: PlanShot,
-  photos?: { roomId?: string; note?: string; replaces?: string; referenceBoxes?: ItemBox[] },
+  photos?: { roomId?: string; note?: string; replaces?: string; referenceBoxes?: ItemBox[]; look?: PhotoLook },
   masks?: Blob
 ): Promise<Room> {
   const form = new FormData()
@@ -520,6 +539,10 @@ export function generateRoom(
 
   if (photos?.referenceBoxes) {
     form.append("referenceBoxes", JSON.stringify(photos.referenceBoxes))
+  }
+
+  if (photos?.look) {
+    form.append("look", photos.look)
   }
 
   if (shot) {
