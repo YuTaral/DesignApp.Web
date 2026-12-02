@@ -43,8 +43,8 @@ const photoToPlan = async (file) => {
 // Makes a photo of the plan open in the builder (the fake AI), and returns its room's id from the photos page.
 const generate = async () => {
   await page.click('::-p-text(Generate photo)')
-  await page.waitForSelector('[data-generate-confirm]')
-  await sleep(800)
+  // The button is ready once every view's picture is drawn (the first time, after the furniture models load).
+  await page.waitForSelector('[data-generate-confirm]:not([disabled])', { timeout: 30000 })
   await page.click('[data-generate-confirm]')
   await until(page, () => location.pathname.endsWith('/photos'), { timeout: 60000, label: 'photo page' })
 
@@ -153,8 +153,8 @@ try {
   const builtPlan = await page.evaluate(async () => (await fetch(`/api/plans/${location.pathname.split('/').at(-1)}`)).json())
 
   await page.click('::-p-text(Generate photo)')
-  await page.waitForSelector('[data-generate-confirm]')
-  await sleep(800)
+  // The button is ready once every view's picture is drawn (the first time, after the furniture models load).
+  await page.waitForSelector('[data-generate-confirm]:not([disabled])', { timeout: 30000 })
   await page.click('[data-generate-confirm]')
   await until(page, () => location.pathname.endsWith('/photos'), { timeout: 60000, label: 'photo page' })
   const builtRoom = new URL(page.url()).pathname.split('/').at(-2)
@@ -189,8 +189,8 @@ try {
   await page.waitForSelector('[data-replace-banner]')
   await page.waitForSelector('[data-plan-canvas]')
   await page.click('::-p-text(Generate photo)')
-  await page.waitForSelector('[data-generate-confirm]')
-  await sleep(800)
+  // The button is ready once every view's picture is drawn (the first time, after the furniture models load).
+  await page.waitForSelector('[data-generate-confirm]:not([disabled])', { timeout: 30000 })
   await page.click('[data-generate-confirm]')
   await until(page, () => location.pathname.endsWith('/photos'), { timeout: 60000, label: 'photo page after replacing' })
   const replacedBy = new URL(page.url()).pathname.split('/').at(-2)

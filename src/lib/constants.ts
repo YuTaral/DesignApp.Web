@@ -559,6 +559,12 @@ export const MATERIAL_COLORS: Record<string, string> = {
   jute: "#C8AD7F", sisal: "#C9B48A", "polished concrete": "#A9A7A2", microcement: "#BDB8B0", "raw concrete": "#9A9893", concrete: "#A9A7A2",
 }
 
+/**
+ * The fine textures an object's material lays over its color in 3D: wood grain, leather's fine grain, a fabric weave,
+ * bouclé's loops, rattan's coarse weave, marble's veins and a stone's speckle.
+ */
+export type SurfaceTexture = "grain" | "grain-fine" | "weave" | "loops" | "rattan" | "veins" | "speckle"
+
 /** The trim around a built room's doors, windows and archways (Domain Constants.Casing). */
 export const CASING = { Plain: "Plain", Simple: "Simple", Wide: "Wide", Ornate: "Ornate" } as const
 
@@ -717,6 +723,37 @@ export const BUILDER = {
   scene: {
     background: "#FFFFFF", sky: "#FFFFFF", ground: "#9A8F80", pot: "#8C6A4A", glass: "#CFE3EE", metal: "#B9B9B9",
     linen: "#F2EFE8",
+    /** An office chair's base, wheels and arms, whatever its seat's color. */
+    chairFrame: "#2A2A2C",
+    /**
+     * A dining chair, in metres: its seat's height (at most), a wooden seat's thickness and an upholstered one's
+     * cushion, its legs' width and how far in from the corners, an upholstered back's depth and corners, how far the
+     * back leans (radians), how much a wooden back rest curves round (radians of a circle) and how much of the back's
+     * height it takes, and an upholstered chair's dark legs.
+     */
+    chair: { seat: 0.47, board: 0.035, cushion: 0.08, leg: 0.035, inset: 0.015, backDepth: 0.07, round: 0.03, lean: 0.12, curve: 1.2, rest: 0.45, legs: "#3A2E26" },
+    /**
+     * A potted plant, in metres: its pot's height (at most), the soil's and a tree's trunk color and width, from what
+     * height it is a tree, how many leaves a low plant's arching ones and a tree's crown have, a crown leaf's length (as a
+     * share of the plant's width or height), a leaf's width as a share of its length, how far a low plant's leaves lean
+     * out (radians), how much each is turned about itself, the turn between one leaf and the next (the golden angle, so
+     * they spread evenly), and the shades of the plant's color its leaves take.
+     */
+    plant: {
+      pot: 0.35,
+      soil: "#3B2E25",
+      trunk: "#6B5442",
+      trunkWidth: 0.03,
+      treeFrom: 1.1,
+      leaves: 28,
+      crownLeaves: 110,
+      crownLeaf: [0.18, 0.3],
+      leafWidth: 0.7,
+      tilt: [0.2, 1.15],
+      roll: 0.8,
+      golden: 2.39996,
+      shades: [0.8, 1, 1.15],
+    },
     /** The skirting boards along every wall's foot, in metres. */
     skirting: { height: 0.1, depth: 0.015 },
     /**
@@ -725,6 +762,65 @@ export const BUILDER = {
      */
     sheen: { plain: 0.85, Matte: 0.92, Satin: 0.55, Gloss: 0.2 },
     paintSheen: { Matte: 0.95, Eggshell: 0.8, Satin: 0.55, Gloss: 0.25 },
+    /**
+     * How an object's material looks in 3D, found by the first family whose words its material's name holds: how rough
+     * and how metallic it is, the fine texture laid over its color (repeated every `tile` metres), how deep that texture's
+     * relief is (`bump`, none for flat) and whether it also makes the surface a little shinier and duller in places
+     * (`rough`), a clear glossy coat over it (`coat`, 0 to 1), brushed metal's streaked shine (`brushed`), glass's
+     * see-through look, and velvet's soft sheen. A material in none of them, or none, is plain. The object's own sheen,
+     * when picked, sets its roughness, and a gloss one adds the coat.
+     */
+    looks: [
+      { words: ["chrome", "polished brass"], roughness: 0.18, metalness: 0.95, texture: null, tile: 1 },
+      { words: ["stainless"], roughness: 0.32, metalness: 0.6, texture: null, tile: 1, brushed: 0.5 },
+      { words: ["brass", "copper", "steel", "aluminium", "iron"], roughness: 0.38, metalness: 0.9, texture: null, tile: 1, brushed: 0.6 },
+      { words: ["powder-coated", "metal"], roughness: 0.55, metalness: 0.6, texture: null, tile: 1 },
+      { words: ["gloss", "lacquered"], roughness: 0.3, metalness: 0, texture: null, tile: 1, coat: 1 },
+      { words: ["painted", "lacquer", "laminate", "matt finish", "acrylic", "enamel", "uPVC"], roughness: 0.6, metalness: 0, texture: null, tile: 1 },
+      { words: ["velvet"], roughness: 0.85, metalness: 0, texture: "weave", tile: 0.08, bump: 0.25, velvet: true },
+      { words: ["bouclé", "chunky knit", "faux fur", "shaggy", "mohair"], roughness: 1, metalness: 0, texture: "loops", tile: 0.12, bump: 0.9 },
+      { words: ["leather"], roughness: 0.45, metalness: 0, texture: "grain-fine", tile: 0.25, bump: 0.25, coat: 0.3 },
+      { words: ["rattan", "wicker", "cane", "seagrass", "woven", "jute", "sisal", "rope"], roughness: 0.8, metalness: 0, texture: "rattan", tile: 0.1, bump: 0.9 },
+      { words: ["linen", "cotton", "wool", "chenille", "fabric", "upholstered", "viscose", "shade"], roughness: 0.95, metalness: 0, texture: "weave", tile: 0.05, bump: 0.45 },
+      { words: ["marble", "travertine", "limestone", "soapstone"], roughness: 0.25, metalness: 0, texture: "veins", tile: 0.9, rough: true },
+      { words: ["terrazzo", "granite", "stone", "slate", "concrete", "microcement", "resin"], roughness: 0.6, metalness: 0, texture: "speckle", tile: 0.4, bump: 0.35, rough: true },
+      { words: ["ceramic", "porcelain", "zellige", "glazed"], roughness: 0.3, metalness: 0, texture: null, tile: 1, coat: 0.6 },
+      { words: ["terracotta", "tadelakt", "plaster", "brick"], roughness: 0.7, metalness: 0, texture: null, tile: 1 },
+      { words: ["glass"], roughness: 0.08, metalness: 0.1, texture: null, tile: 1, glass: true },
+      { words: ["oak", "walnut", "ash", "pine", "maple", "teak", "cherry", "veneer", "wood", "bamboo"], roughness: 0.6, metalness: 0, texture: "grain", tile: 0.7, bump: 0.3, rough: true },
+    ] satisfies {
+      words: string[]
+      roughness: number
+      metalness: number
+      texture: SurfaceTexture | null
+      tile: number
+      bump?: number
+      rough?: boolean
+      coat?: number
+      brushed?: number
+      glass?: boolean
+      velvet?: boolean
+    }[],
+    /**
+     * The finishes laid over a material's look: how much a texture's relief tilts the light at full depth, how rough a
+     * clear coat is, how see-through glass is, velvet's sheen (how rough it is and how much white it mixes in), and how
+     * deep the floor's pattern (board edges, grout) and a finished wall's (brick, tiles, panels, plaster) lie, painted
+     * on a canvas of `tileCanvas` pixels a side.
+     */
+    finish: { relief: 6, coatRoughness: 0.08, glassOpacity: 0.35, velvetRoughness: 0.45, velvetLight: 0.35, floorRelief: 0.5, wallRelief: 0.8, tileCanvas: 512 },
+    /**
+     * The soft shading the room's light leaves where things meet: under each object on the floor (how far it reaches
+     * past the object, in metres, how dark it is at its darkest, and how much of that under one on legs) and along the
+     * foot of each wall and the ceiling's edge (how tall the band is and how dark).
+     */
+    contact: { reach: 0.12, darkness: 0.5, openShare: 0.5, band: 0.35, bandDarkness: 0.28 },
+    /**
+     * How bright the whole 3D picture is drawn (1 as lit): a little under, as the image model copies the guide's
+     * brightness and a fully lit guide made its photos look washed out.
+     */
+    exposure: 0.9,
+    /** How much the studio light around the room shows in shiny things (metals, gloss) and lights the room at midday. */
+    environment: 0.35,
     /**
      * The room's architecture, in metres: the crown's and the rails' height and depth, the wainscoting's panels (their
      * frame's width, how far a panel sits in, and beadboard's board width), each casing's width (none for plain), the
@@ -759,6 +855,23 @@ export const BUILDER = {
       basin: { width: 0.45, depth: 0.35, vessel: 0.14 },
       glass: "#BFD3DC",
       bowl: "#F7F7F5",
+      /** A fitted cabinet's plinth, in metres: its height (at most a share of the unit), how far it is set back, and how dark. */
+      plinth: { height: 0.1, inset: 0.05, shade: 0.75 },
+      /** A chest's drawers, in metres: about how tall each is, at most how many rows, and the gap between rows. */
+      drawers: { height: 0.2, most: 6, gap: 0.006 },
+      /**
+       * An open bookcase, in metres: its boards' thickness, its plinth, how far apart its shelves are, how much of each
+       * shelf holds books, the books' thickness and height (shares of the space above the shelf, at most `tallest`),
+       * and their muted colors.
+       */
+      shelf: {
+        board: 0.02,
+        kick: 0.06,
+        every: 0.36,
+        filled: 0.75,
+        book: { thin: 0.018, thick: 0.045, short: 0.6, tall: 0.92, tallest: 0.32 },
+        colors: ["#7A4A3A", "#3E5A6E", "#C9B79C", "#5E6B4E", "#8C8C8C", "#B05E3C", "#2F3A45", "#D8D2C4", "#6B2E2E"],
+      },
       /**
        * A built-in appliance's front, in metres: how tall an oven, a microwave and a coffee machine are, how high a tall
        * unit's lowest one starts, the smallest gap worth a door around them, an induction hob's size, and their steel, dark
@@ -779,13 +892,14 @@ export const BUILDER = {
     },
     /**
      * The 3D view's light at each time of day, so the photo's guide already has its mood: the sun's color and strength,
-     * and the sky's and the room's soft light. Midday is the view as it always was.
+     * and the sky's and the room's soft light (the studio light around the room, `environment`, follows the sky's).
+     * The sun carries more of the light than the sky, so shapes read by their shading.
      */
     moods: {
-      Morning: { sun: "#EAF2FF", sunPower: 1.2, sky: 1.8, ambient: 0.5 },
-      Midday: { sun: "#FFFFFF", sunPower: 1.3, sky: 1.9, ambient: 0.5 },
-      GoldenHour: { sun: "#FFC48A", sunPower: 1.6, sky: 1.5, ambient: 0.45 },
-      Evening: { sun: "#9DB4D6", sunPower: 0.15, sky: 0.45, ambient: 0.22 },
+      Morning: { sun: "#EAF2FF", sunPower: 1.8, sky: 1.3, ambient: 0.2 },
+      Midday: { sun: "#FFFFFF", sunPower: 2.0, sky: 1.35, ambient: 0.2 },
+      GoldenHour: { sun: "#FFC48A", sunPower: 2.3, sky: 1.1, ambient: 0.18 },
+      Evening: { sun: "#9DB4D6", sunPower: 0.15, sky: 0.4, ambient: 0.12 },
     } satisfies Record<TimeOfDay, { sun: string; sunPower: number; sky: number; ambient: number }>,
     /**
      * A painting's stand-in face: one plain mid tone, so the painting stands out from the wall without giving the image
@@ -800,17 +914,23 @@ export const BUILDER = {
     /**
      * A window's curtains and blinds in 3D, in metres: curtains hang from a rod above the window (reaching past its
      * sides, but no closer than `rodGap` to a corner) to the sill or the floor, each side's panel a share of the window's width with folds; sheers are seen
-     * through; blinds cover the window's top half, venetian and vertical ones in slats.
+     * through; blinds cover the window's top half, venetian and vertical ones in slats. A covering with no fabric named
+     * looks like `fabric`.
      */
     coverings: {
       rodAbove: 0.12, rodPast: 0.22, rodGap: 0.02, rodRadius: 0.012, out: 0.1, panelShare: 0.3, minPanel: 0.3, folds: 7, foldDepth: 0.03,
-      belowSill: 0.1, sheer: "#F7F5F0", sheerOpacity: 0.55, blindShare: 0.5, slat: 0.05, verticalSlat: 0.09,
+      belowSill: 0.1, sheer: "#F7F5F0", sheerOpacity: 0.55, blindShare: 0.5, slat: 0.05, verticalSlat: 0.09, fabric: "fabric",
     },
     /**
      * A kitchen worktop in 3D, in metres: its slab and its overhang at the front, how high an upstand and a full backsplash
      * reach, the gap a backsplash keeps below a window's sill, how far behind a unit a window counts as over it, and how
      * near a wall a unit's back must be to have a backsplash.
      */
+    /**
+     * How a box's edges are eased, in metres: the radius as a share of its thinnest side, at least `least` and at most
+     * `most`, on boxes whose thinnest side is at least `thinnest` (thinner parts stay sharp), in `segments` steps.
+     */
+    bevel: { share: 0.15, least: 0.002, most: 0.006, thinnest: 0.012, segments: 2 },
     worktop: { thickness: 0.04, overhang: 0.02, upstand: 0.1, splash: 0.6, belowSill: 0.02, behind: 0.25, against: 0.1 },
     /** How far the Ceiling tab tilts the 3D view up from the photo's, in degrees, so the ceiling and its light show. */
     ceilingTilt: 32,
@@ -923,6 +1043,14 @@ export const BUILDER = {
   microwaveWords: /\bmicrowaves?\b/i,
   coffeeWords: /\bcoffee machines?\b/i,
   hobWords: /\b(hobs?|cooktops?)\b/i,
+  /** What names an open bookcase (drawn with shelves and books rather than as a closed box). */
+  shelfWords: /\b(bookshel(f|ves)|bookcases?|shelving|étagères?)\b/i,
+  /** What names an upholstered seat in a chair's material or name (drawn padded rather than wooden). */
+  upholsteredWords: /\b(upholster\w*|velvet|linen|fabric|bouclé|leather|cotton|wool|chenille|tufted|padded|cushioned)\b/i,
+  /** What names free-standing furniture with doors or drawers (drawn with fronts like fitted cabinets). */
+  frontedWords: /\b(wardrobes?|armoires?|nightstands?|bedside (tables?|cabinets?)|sideboards?|dressers?)\b/i,
+  /** What names a unit whose front is rows of drawers rather than doors. */
+  drawerWords: /\b(drawers?|nightstands?|bedside|dressers?)\b/i,
   vanityWords: /\b(vanity|vanities)\b/i,
   spotSpacing: 120,
   trackHeadSpacing: 50,

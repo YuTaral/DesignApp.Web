@@ -2,7 +2,7 @@ import * as THREE from "three"
 
 import { BASIN, BUILDER, CABINET_FRONTS, HANDLE_STYLE, HARDWARE, HARDWARE_NAMES, KITCHEN_SINK, KITCHEN_TAP } from "@/lib/constants"
 import type { RoomFittings } from "./api"
-import { shade } from "./floor-texture"
+import { seeded, shade } from "./floor-texture"
 
 /** Adds a box (or another shape in its place) to a model: its width, height and depth, its middle, and its look. */
 export type Block = (bw: number, bh: number, bd: number, x: number, y: number, z: number, look?: THREE.Material, geometry?: THREE.BufferGeometry) => THREE.Mesh
@@ -75,6 +75,73 @@ export function cabinetFront(block: Block, face: CabinetFace, color: string, fit
   }
 }
 
+/**
+ * An open bookcase in its own look: two sides, a top, a plinth, a back panel and shelves about every
+ * `BUILDER.scene.fittings.shelf.every` metres, with rows of books on each shelf in muted colors, gaps left here and
+ * there (the same every time for the same seed), so the guide shows a filled bookcase rather than a box.
+ * @param block - Adds a box to the bookcase's model.
+ * @param size - Its width, height and depth (metres).
+ * @param look - Its material.
+ * @param seed - Picks its books' pattern.
+ */
+export function shelfModel(block: Block, size: { width: number; height: number; depth: number }, look: THREE.Material, seed: number) {
+  const S = BUILDER.scene.fittings.shelf
+  const { width, height, depth } = size
+  const inner = width - 2 * S.board
+  const levels = Math.max(1, Math.round((height - S.kick - S.board) / S.every))
+  const step = (height - S.kick - S.board) / levels
+  const random = seeded(seed)
+  const covers = new Map<string, THREE.Material>()
+  const cover = (color: string) => {
+    const known = covers.get(color) ?? new THREE.MeshStandardMaterial({ color, roughness: 0.8 })
+
+    covers.set(color, known)
+
+    return known
+  }
+
+  if (inner <= 0.05 || step <= 0.1) {
+    block(width, height, depth, 0, height / 2, 0, look)
+
+    return
+  }
+
+  block(S.board, height, depth, -width / 2 + S.board / 2, height / 2, 0, look)
+  block(S.board, height, depth, width / 2 - S.board / 2, height / 2, 0, look)
+  block(inner, S.board, depth, 0, height - S.board / 2, 0, look)
+  block(inner, S.kick, depth - 0.02, 0, S.kick / 2, -0.01, look)
+  block(inner, height - S.kick - S.board, S.board / 2, 0, S.kick + (height - S.kick - S.board) / 2, -depth / 2 + S.board / 4, look)
+
+  for (let level = 0; level < levels; level++) {
+    const floor = S.kick + step * level
+    const room = step - (level > 0 ? S.board : 0) - 0.02
+    const tallest = Math.min(S.book.tallest, room)
+    let x = -inner / 2 + 0.01
+
+    if (level > 0) {
+      block(inner, S.board, depth - S.board / 2, 0, floor - S.board / 2, S.board / 4, look)
+    }
+
+    while (x < inner / 2 - 0.01) {
+      // Now and then a gap, as a real shelf has between its rows of books.
+      if (random() > S.filled) {
+        x += 0.06 + random() * 0.12
+        continue
+      }
+
+      const thick = S.book.thin + random() * (S.book.thick - S.book.thin)
+      const tall = tallest * (S.book.short + random() * (S.book.tall - S.book.short))
+
+      if (x + thick > inner / 2 - 0.01) {
+        break
+      }
+
+      block(thick, tall, depth * 0.7, x + thick / 2, floor + tall / 2, depth * 0.1, cover(S.colors[Math.floor(random() * S.colors.length)]))
+      x += thick + 0.002
+    }
+  }
+}
+
 /** A built-in appliance in a unit's front. */
 type Appliance = "oven" | "microwave" | "coffee"
 
@@ -88,6 +155,32 @@ export function builtInAppliances(label: string) {
   const above: Appliance[] = [...(BUILDER.microwaveWords.test(label) ? (["microwave"] as const) : []), ...(BUILDER.coffeeWords.test(label) ? (["coffee"] as const) : [])]
 
   return [...ovens, ...above]
+}
+
+/**
+ * A front of drawers in rows (about `BUILDER.scene.fittings.drawers.height` each), each row in the room's front style
+ * with its handles near its top (a wide chest's rows split in two or more, as a real one's top drawers are), with a
+ * dark gap between the rows.
+ * @param block - Adds a box to the unit's model.
+ * @param face - Where the front is.
+ * @param color - The unit's color.
+ * @param fittings - How the room is fitted.
+ */
+export function drawerFront(block: Block, face: CabinetFace, color: string, fittings: RoomFittings) {
+  const sizes = BUILDER.scene.fittings.drawers
+  const rows = Math.max(1, Math.min(sizes.most, Math.round((face.top - face.bottom) / sizes.height)))
+  const each = (face.top - face.bottom) / rows
+  const gap = new THREE.MeshStandardMaterial({ color: shade(color, 0.5), roughness: 0.9 })
+
+  for (let row = 0; row < rows; row++) {
+    const bottom = face.bottom + each * row
+
+    cabinetFront(block, { ...face, bottom: bottom + sizes.gap / 2, top: bottom + each - sizes.gap / 2 }, color, fittings, "base")
+
+    if (row > 0) {
+      block(face.width, sizes.gap, 0.004, 0, bottom, face.front + 0.002, gap)
+    }
+  }
 }
 
 /**

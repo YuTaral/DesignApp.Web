@@ -1,5 +1,6 @@
 import * as THREE from "three"
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js"
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js"
 
 import {
   BACKSPLASH,
@@ -14,7 +15,6 @@ import {
   PANORAMA,
   PLAN_SIDE,
   TILE_PATTERN,
-  type Sheen,
   TIME_OF_DAY,
   WAINSCOT,
   WALL_FINISH,
@@ -24,10 +24,12 @@ import {
   type WallFinish,
 } from "@/lib/constants"
 import type { ItemBox, OutlinePoint, Plan, PlanItem, PlanShot, RoomFittings, WindowCovering, Worktop } from "./api"
-import { applianceFront, basinModel, builtInAppliances, cabinetFront, hobModel, sinkModel } from "./cabinet-3d"
+import { applianceFront, basinModel, builtInAppliances, cabinetFront, drawerFront, hobModel, shelfModel, sinkModel } from "./cabinet-3d"
 import { isCurtains } from "./covering"
 import { isCabinet } from "./fittings"
+import { plantModel } from "./plant-3d"
 import { isCeilingLight, isLightOn, spotGrid, trackHeads } from "./lights"
+import { contactShadow, cornerShading, isShared, metricUvs, surface, toRelief } from "./look-3d"
 import { CUBE_FACES, type Vec3 } from "./panorama"
 import type { PanoramaJob } from "./panorama.worker"
 import { hasParts, isMountedShape, isWallItem, legSide, partsOf } from "./builder-store"
@@ -49,6 +51,8 @@ export class PlanScene {
   private camera: THREE.PerspectiveCamera | null = null
   // The last room drawn, kept so a zoom only draws it again (building it is the slow part).
   private last: { plan: Plan; scene: THREE.Scene; width: number; height: number; tilt: number } | null = null
+  // The soft studio light around the room, made once (see `studio`).
+  private environment: THREE.Texture | null = null
 
   /**
    * @param canvas - The canvas to draw on.
@@ -59,6 +63,22 @@ export class PlanScene {
     this.renderer.shadowMap.enabled = true
     this.renderer.shadowMap.type = THREE.PCFShadowMap
     this.renderer.outputColorSpace = THREE.SRGBColorSpace
+    // Bright light rolls off softly instead of clipping, keeping colors as they are below it.
+    this.renderer.toneMapping = THREE.NeutralToneMapping
+    // The whole picture a little darker, so the photo made from it is as bright as a real room's.
+    this.renderer.toneMappingExposure = BUILDER.scene.exposure
+  }
+
+  /** The soft studio light around the room, which shiny things reflect: made on first use and kept. */
+  private studio() {
+    if (!this.environment) {
+      const generator = new THREE.PMREMGenerator(this.renderer)
+
+      this.environment = generator.fromScene(new RoomEnvironment(), 0.04).texture
+      generator.dispose()
+    }
+
+    return this.environment
   }
 
   /**
@@ -74,7 +94,7 @@ export class PlanScene {
     this.renderer.setPixelRatio(ratio)
     this.renderer.setSize(width, height, false)
     this.forget()
-    const scene = buildScene(plan, this.renderer.capabilities.getMaxAnisotropy())
+    const scene = buildScene(plan, this.renderer.capabilities.getMaxAnisotropy(), false, this.studio())
 
     this.last = { plan, scene, width, height, tilt }
     this.reframe(crop)
@@ -115,7 +135,7 @@ export class PlanScene {
   async renderFaces(plan: Plan, at: THREE.Vector3, size: number): Promise<Uint8ClampedArray[]> {
     const copy = document.createElement("canvas")
     const context = copy.getContext("2d", { willReadFrequently: true })
-    const scene = buildScene(plan, this.renderer.capabilities.getMaxAnisotropy(), true)
+    const scene = buildScene(plan, this.renderer.capabilities.getMaxAnisotropy(), true, this.studio())
     const faces: Uint8ClampedArray[] = []
 
     if (!context) {
@@ -180,6 +200,8 @@ export class PlanScene {
    */
   dispose(release = false) {
     this.forget()
+    this.environment?.dispose()
+    this.environment = null
     this.renderer.dispose()
 
     if (release) {
@@ -432,8 +454,9 @@ function ceilingFixture(plan: Plan, item: PlanItem, on: boolean) {
  * @param plan - The room.
  * @param anisotropy - The sharpest texture filtering the GPU offers.
  * @param allWalls - Whether to draw the wall behind the camera too (for a 360° view, which has no behind).
+ * @param environment - The soft studio light around the room, which shiny things reflect; none for the masks.
  */
-function buildScene(plan: Plan, anisotropy: number, allWalls = false) {
+function buildScene(plan: Plan, anisotropy: number, allWalls = false, environment: THREE.Texture | null = null) {
   const { width, length, height, finish } = plan
   const mood = BUILDER.scene.moods[finish.timeOfDay]
   const scene = new THREE.Scene()
@@ -454,11 +477,18 @@ function buildScene(plan: Plan, anisotropy: number, allWalls = false) {
   const behind = allWalls ? -1 : cameraStand(plan).behind
 
   scene.background = new THREE.Color(BUILDER.scene.background)
+  scene.environment = environment
+  // The studio light dims with the sky: an evening room stays dark.
+  scene.environmentIntensity = BUILDER.scene.environment * (mood.sky / BUILDER.scene.moods.Midday.sky)
   scene.add(new THREE.HemisphereLight(BUILDER.scene.sky, BUILDER.scene.ground, mood.sky), new THREE.AmbientLight(BUILDER.scene.sky, mood.ambient))
   sun.position.copy(sunAt(plan))
   sun.target.position.set(width / 2, 0, length / 2)
   sun.castShadow = true
   sun.shadow.mapSize.set(2048, 2048)
+  // Soft shadow edges; and flat faces free of shadow speckle without lifting shadows off what casts them.
+  sun.shadow.radius = 4
+  sun.shadow.bias = -0.0004
+  sun.shadow.normalBias = 0.02
   Object.assign(sun.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 0.1, far: reach * 4 })
   scene.add(sun, sun.target)
 
@@ -475,7 +505,7 @@ function buildScene(plan: Plan, anisotropy: number, allWalls = false) {
 
     mesh.userData.surface = MASK_ID.wall
     mesh.receiveShadow = true
-    scene.add(mesh, trim(plan, wall))
+    scene.add(mesh, trim(plan, wall), ...wallShading(plan, wall))
   }
 
   for (const [index, item] of plan.items.entries()) {
@@ -806,9 +836,11 @@ function drawIds(plan: Plan, cameras: THREE.Camera[], width: number, height: num
     const id = framesOnly && object.userData.content ? 0 : owned
 
     for (const m of [object.material].flat() as THREE.MeshStandardMaterial[]) {
-      m.map?.dispose()
-      m.dispose()
+      release(m)
     }
+
+    // The soft shading belongs to no object or surface.
+    object.visible = !object.userData.shading
 
     object.material = look(id)
   })
@@ -841,6 +873,26 @@ function drawIds(plan: Plan, cameras: THREE.Camera[], width: number, height: num
   renderer.forceContextLoss()
 
   return pictures
+}
+
+/**
+ * The soft shading along a wall's foot and along its top where it meets the ceiling, just in front of it.
+ * @param plan - The room.
+ * @param wall - The wall.
+ */
+function wallShading(plan: Plan, wall: OutlineWall) {
+  const turn = wallTurn(wall)
+  const inward = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Object3D().up, turn).multiplyScalar(0.003)
+  const { band } = BUILDER.scene.contact
+
+  return [true, false].map((foot) => {
+    const strip = cornerShading(wall.length / 100, foot)
+
+    strip.position.set((wall.start.x + wall.end.x) / 200, foot ? band / 2 : plan.height - band / 2, (wall.start.y + wall.end.y) / 200).add(inward)
+    strip.rotation.y = turn
+
+    return strip
+  })
 }
 
 /**
@@ -921,7 +973,7 @@ function wallPaint(plan: Plan, wall: OutlineWall, anisotropy: number) {
     return material(color, BUILDER.scene.paintSheen[plan.finish.wallSheen])
   }
 
-  return tileMaterial((context, size) => paintWall(context, kind, color, size, plan.finish.fittings.tiles), wall.length / 100 / WALL_TILE_METRES, plan.height / WALL_TILE_METRES, anisotropy)
+  return tileMaterial((context, size) => paintWall(context, kind, color, size, plan.finish.fittings.tiles), wall.length / 100 / WALL_TILE_METRES, plan.height / WALL_TILE_METRES, anisotropy, undefined, BUILDER.scene.finish.wallRelief)
 }
 
 /**
@@ -1204,8 +1256,9 @@ function placer(group: THREE.Group) {
 function worktopModel(worktop: Worktop, w: number, d: number, h: number, behind: Behind, tiles: TilePattern) {
   const T = BUILDER.scene.worktop
   const group = new THREE.Group()
-  const top = new THREE.MeshStandardMaterial({ color: worktop.color, roughness: 0.35 })
-  const slab = new THREE.Mesh(new THREE.BoxGeometry(w, T.thickness, d + T.overhang), top)
+  // The worktop's own material: a stone's speckle or veins, wood's grain, with their relief (textured by `metricUvs`).
+  const top = surface(worktop.color, worktop.material, null)
+  const slab = new THREE.Mesh(bevelledBox(w, T.thickness, d + T.overhang), top)
   const own = new THREE.MeshStandardMaterial({
     color: worktop.backsplashColor,
     roughness: worktop.backsplash === BACKSPLASH.Glass ? 0.08 : 0.5,
@@ -1244,7 +1297,8 @@ function worktopModel(worktop: Worktop, w: number, d: number, h: number, behind:
 function windowCovering(covering: WindowCovering, w: number, h: number, bottom: number, room: { left: number; right: number }) {
   const C = BUILDER.scene.coverings
   const group = new THREE.Group()
-  const fabric = new THREE.MeshStandardMaterial({ color: covering.color, roughness: 0.95, side: THREE.DoubleSide })
+  // The fabric's own look (a linen's weave, velvet's sheen), textured by `metricUvs` below.
+  const fabric = surface(covering.color, covering.fabric || C.fabric, null)
   const sheerColor = covering.kind === COVERING_KIND.Sheers ? covering.color : C.sheer
   const sheer = new THREE.MeshStandardMaterial({ color: sheerColor, roughness: 1, side: THREE.DoubleSide, transparent: true, opacity: C.sheerOpacity })
   const top = bottom + h
@@ -1266,6 +1320,8 @@ function windowCovering(covering: WindowCovering, w: number, h: number, bottom: 
     return geometry
   }
 
+  fabric.side = THREE.DoubleSide
+
   if (isCurtains(covering.kind)) {
     const rod = top + C.rodAbove
     const end = covering.length === CURTAIN_LENGTH.Floor ? 0.02 : Math.max(0.02, bottom - C.belowSill)
@@ -1283,6 +1339,8 @@ function windowCovering(covering: WindowCovering, w: number, h: number, bottom: 
       put(panel(side, rod - end), fabric, left + side / 2, (rod + end) / 2, C.out)
       put(panel(side, rod - end), fabric, right - side / 2, (rod + end) / 2, C.out)
     }
+
+    metricUvs(group)
 
     return group
   }
@@ -1423,14 +1481,15 @@ function opening(plan: Plan, item: PlanItem & { wall: number }) {
 
 /**
  * A function that adds a box to a group, casting and receiving shadows: its width, height and depth, where its middle
- * is, its look (the group's paint when missing) and, in place of the box, another shape scaled afterwards.
+ * is, its look (the group's paint when missing) and, in place of the box, another shape scaled afterwards. A box's
+ * edges are eased (see `bevelledBox`), so they catch the light as a real board's do.
  * @param group - The group the boxes go in.
  * @param paint - Their usual look.
  * @returns The function, which returns the mesh it added.
  */
 function blockAdder(group: THREE.Group, paint: THREE.Material) {
   return (bw: number, bh: number, bd: number, x: number, y: number, z: number, look: THREE.Material = paint, geometry?: THREE.BufferGeometry) => {
-    const mesh = new THREE.Mesh(geometry ?? new THREE.BoxGeometry(bw, bh, bd), look)
+    const mesh = new THREE.Mesh(geometry ?? bevelledBox(bw, bh, bd), look)
 
     mesh.position.set(x, y, z)
     mesh.castShadow = mesh.receiveShadow = true
@@ -1438,6 +1497,24 @@ function blockAdder(group: THREE.Group, paint: THREE.Material) {
 
     return mesh
   }
+}
+
+/**
+ * A box with its edges eased by a few millimetres (a share of its thinnest side), so they catch a highlight; a part
+ * thinner than `BUILDER.scene.bevel.thinnest` (a seam, a pane, a rail) stays a plain box.
+ * @param bw - Its width, in metres.
+ * @param bh - Its height.
+ * @param bd - Its depth.
+ */
+function bevelledBox(bw: number, bh: number, bd: number) {
+  const { share, least, most, thinnest, segments } = BUILDER.scene.bevel
+  const thinnestSide = Math.min(bw, bh, bd)
+
+  if (thinnestSide < thinnest) {
+    return new THREE.BoxGeometry(bw, bh, bd)
+  }
+
+  return new RoundedBoxGeometry(bw, bh, bd, segments, Math.min(most, Math.max(least, thinnestSide * share)))
 }
 
 /**
@@ -1449,7 +1526,8 @@ function blockAdder(group: THREE.Group, paint: THREE.Material) {
  */
 function hung(plan: Plan, item: PlanItem & { wall: number }) {
   const [w, h, d, bottom] = [item.width / 100, item.height / 100, Math.max(item.depth, 1) / 100, item.elevation / 100]
-  const paint = material(item.color, sheenRoughness(item.sheen))
+  // Its own material's look (walnut's grain on wall cabinets, a shelf's oak), textured by `metricUvs` below.
+  const paint = surface(item.color, item.material, item.sheen)
   const group = new THREE.Group()
   const block = blockAdder(group, paint)
   const name = item.label.toLowerCase()
@@ -1493,6 +1571,7 @@ function hung(plan: Plan, item: PlanItem & { wall: number }) {
     }
   }
 
+  metricUvs(group, isCabinet(item))
   group.position.set(at.x / 100, 0, at.y / 100)
   group.rotation.y = wallTurn(wallOf(plan, item.wall))
 
@@ -1577,6 +1656,8 @@ function model(item: PlanItem, behind: Behind, fittings: RoomFittings) {
     group = piece(item, { behind, fittings })
   }
 
+  // Cabinet doors' grain runs up them.
+  metricUvs(group, isCabinet(item))
   group.position.set(item.x / 100, 0, item.y / 100)
   group.rotation.y = -THREE.MathUtils.degToRad(item.rotation)
 
@@ -1591,13 +1672,21 @@ function model(item: PlanItem, behind: Behind, fittings: RoomFittings) {
  * `behind` is what a worktop's backsplash meets; `fittings`, how the room is fitted (a cabinet's fronts and handles, a sink, a basin).
  */
 function piece(
-  item: Pick<PlanItem, "label" | "shape" | "width" | "depth" | "height" | "color" | "form" | "worktop" | "sheen">,
+  item: Pick<PlanItem, "label" | "shape" | "width" | "depth" | "height" | "color" | "form" | "worktop" | "sheen" | "material">,
   options: { openRight?: boolean; chaise?: boolean; behind?: Behind; fittings?: RoomFittings }
 ) {
   const [w, d, h] = [item.width / 100, item.depth / 100, Math.max(item.height, 1) / 100]
-  const paint = material(item.color, sheenRoughness(item.sheen))
+  const paint = surface(item.color, item.material, item.sheen)
   const darker = material(shade(item.color, 0.78))
   const group = new THREE.Group()
+
+  // Everything standing on the floor leaves a soft shade under it (a rug lies flat, and glass casts none).
+  if (item.shape !== ITEM_SHAPE.Rug && item.form !== ITEM_FORM.GlassScreen && item.form !== ITEM_FORM.GlassCubicle) {
+    const roundFoot = item.shape === ITEM_SHAPE.Cylinder || item.shape === ITEM_SHAPE.Plant || item.shape === ITEM_SHAPE.Lamp || item.form === ITEM_FORM.Round
+    const onLegs = item.shape === ITEM_SHAPE.Table || item.shape === ITEM_SHAPE.Chair || item.label.toLowerCase().includes(BUILDER.stoolWord)
+
+    group.add(contactShadow(w, d, roundFoot, onLegs))
+  }
 
   // A kitchen unit's worktop lies on it; a leg of an L has no wall behind it, so only the run has a backsplash.
   if (item.worktop) {
@@ -1617,9 +1706,17 @@ function piece(
 
     return mesh
   }
-  const legs = (legHeight: number, size: number, look: THREE.Material = paint) => {
+  /** Adds a padded block whose corners are rounded by a given radius (a cushion's, a mattress's). */
+  const padded = (bw: number, bh: number, bd: number, x: number, y: number, z: number, radius: number, look: THREE.Material = paint) =>
+    block(bw, bh, bd, x, y, z, look, new RoundedBoxGeometry(bw, bh, bd, 4, Math.min(radius, bw / 2, bh / 2, bd / 2)))
+  /** Adds four square legs narrowing towards the floor, `inset` in from the corners. */
+  const taperedLegs = (legHeight: number, size: number, inset: number, look: THREE.Material = paint) => {
     for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
-      block(size, legHeight, size, sx * (w / 2 - size / 2), legHeight / 2, sz * (d / 2 - size / 2), look)
+      const leg = block(1, 1, 1, sx * (w / 2 - inset - size / 2), legHeight / 2, sz * (d / 2 - inset - size / 2), look,
+        new THREE.CylinderGeometry(0.5 * Math.SQRT2, 0.32 * Math.SQRT2, 1, 4))
+
+      leg.rotation.y = Math.PI / 4
+      leg.scale.set(size, legHeight, size)
     }
   }
 
@@ -1696,26 +1793,47 @@ function piece(
       break
     }
     case ITEM_SHAPE.Sofa: {
-      // A seat at sitting height on short legs, a cushioned back and two arms.
+      // A plinth on short tapered legs, seat cushions side by side (one per seat), back cushions leaning on a low back
+      // frame, and rounded arms, so it reads as an upholstered sofa or armchair.
+      const foot = 0.08
       const seat = Math.min(0.45, h * 0.55)
-      const arm = Math.min(0.18, w * 0.12)
-      const back = Math.min(0.22, d * 0.25)
-      const armHeight = Math.min(h * 0.75, seat + 0.2)
+      const cushion = 0.13
+      const arm = Math.min(0.16, w * 0.12)
+      const back = Math.min(0.24, d * 0.28)
+      const frame = Math.min(0.1, back * 0.45)
+      const armHeight = Math.min(h * 0.78, seat + 0.2)
       const arms = options.openRight ? 1 : 2
-      const sideArm = (x: number) => soft(arm, armHeight - 0.06, d, x, 0.06 + (armHeight - 0.06) / 2, 0)
+      const plinth = seat - cushion - foot
+      const sideArm = (x: number) => padded(arm, armHeight - foot, d, x, foot + (armHeight - foot) / 2, 0, 0.06)
+      const gap = 0.012
 
-      legs(0.06, 0.05, darker)
-      block(w, seat - 0.16, d, 0, 0.06 + (seat - 0.16) / 2, 0)
+      taperedLegs(foot, 0.045, 0.04, darker)
+      padded(w, plinth, d, 0, foot + plinth / 2, 0, 0.02)
 
       if (options.chaise) {
-        // The leg of a corner sofa: a long seat with an arm on its outer side, its back being the run's seat.
-        soft(w - arm, 0.12, d, -arm / 2, seat - 0.06, 0)
+        // The leg of a corner sofa: one long seat cushion with an arm on its outer side, its back being the run's seat.
+        padded(w - arm - gap, cushion, d - gap, -arm / 2, seat - cushion / 2, 0, 0.05)
         sideArm(w / 2 - arm / 2)
         break
       }
 
-      soft(w - arms * arm, 0.12, d - back, options.openRight ? arm / 2 : 0, seat - 0.06, back / 2)
-      soft(w, h - 0.06, back, 0, 0.06 + (h - 0.06) / 2, -d / 2 + back / 2)
+      const inner = w - arms * arm
+      const seats = Math.max(1, Math.min(3, Math.round(inner / 0.7)))
+      const each = inner / seats
+      const left = -w / 2 + arm
+      const backHeight = h - seat
+
+      padded(w, h - foot - plinth - 0.06, frame, 0, foot + plinth + (h - foot - plinth - 0.06) / 2, -d / 2 + frame / 2, 0.03)
+
+      for (let n = 0; n < seats; n++) {
+        const x = left + each * (n + 0.5)
+
+        padded(each - gap, cushion, d - back + 0.04 - gap, x, seat - cushion / 2, (back - 0.04) / 2, 0.05)
+        const pillow = padded(each - gap, backHeight * 0.92, back - frame, x, seat + (backHeight * 0.92) / 2 - 0.02, -d / 2 + frame + (back - frame) / 2, 0.06)
+
+        pillow.rotation.x = -0.12
+      }
+
       sideArm(-w / 2 + arm / 2)
 
       if (!options.openRight) {
@@ -1725,30 +1843,55 @@ function piece(
       break
     }
     case ITEM_SHAPE.Bed: {
-      // A frame, a mattress with the bedding in the bed's color, two pillows and a headboard.
+      // A frame on low legs, a pale mattress, the bedding in the bed's color over two thirds of it with its top folded
+      // back, soft pillows against an upholstered headboard.
+      const foot = 0.07
       const frame = Math.min(0.3, h * 0.35)
       const mattress = Math.min(0.22, h * 0.25)
-      const head = Math.min(0.08, d * 0.05)
-      const pillow = material(BUILDER.scene.linen)
+      const head = Math.min(0.09, d * 0.05)
+      const sheet = material(BUILDER.scene.linen)
       const pillows = w > 1.2 ? 2 : 1
+      const length = d - head - 0.04
+      const duvet = length * 0.68
+      const top = frame + mattress
+      const lying = (d - head) / 2 - duvet / 2 + head / 2
 
-      block(w, frame, d - head, 0, frame / 2, head / 2, darker)
-      soft(w - 0.04, mattress, d - head - 0.04, 0, frame + mattress / 2, head / 2)
+      taperedLegs(foot, 0.05, 0.03, darker)
+      padded(w, frame - foot, d - head, 0, foot + (frame - foot) / 2, head / 2, 0.02, darker)
+      padded(w - 0.04, mattress, length, 0, frame + mattress / 2, head / 2, 0.06, sheet)
+      // The bedding hangs over the mattress's sides and foot, down to the frame.
+      padded(w - 0.01, mattress + 0.05, duvet, 0, frame + (mattress + 0.05) / 2, lying, 0.03)
+      padded(w - 0.01, 0.06, 0.22, 0, top + 0.04, lying - duvet / 2 + 0.11, 0.03)
 
       for (let i = 0; i < pillows; i++) {
         const pw = (w - 0.12) / pillows - 0.04
+        const plump = padded(pw, 0.14, 0.42, -w / 2 + 0.08 + (pw + 0.04) * (i + 0.5), top + 0.07, -d / 2 + head + 0.25, 0.07, sheet)
 
-        soft(pw, 0.12, 0.4, -w / 2 + 0.08 + (pw + 0.04) * (i + 0.5), frame + mattress + 0.05, -d / 2 + head + 0.25, pillow)
+        plump.rotation.x = 0.18
       }
 
-      block(w, h, head, 0, h / 2, -d / 2 + head / 2, darker)
+      padded(w, h - foot, head, 0, foot + (h - foot) / 2, -d / 2 + head / 2, 0.04, darker)
       break
     }
     case ITEM_SHAPE.Table: {
+      // A top with softened edges on an apron (a low table has none) and four legs narrowing to the floor.
       const top = Math.min(0.04, h * 0.08)
+      const leg = Math.min(0.055, w / 6, d / 6)
+      const inset = Math.min(0.04, w / 12, d / 12)
+      const apron = h > 0.6 ? Math.min(0.08, h * 0.1) : 0
 
-      block(w, top, d, 0, h - top / 2, 0)
-      legs(h - top, Math.min(0.05, w / 6, d / 6))
+      padded(w, top, d, 0, h - top / 2, 0, 0.008)
+      taperedLegs(h - top, leg, inset)
+
+      if (apron > 0) {
+        const [span, deep] = [w - 2 * inset - leg, d - 2 * inset - leg]
+
+        block(span, apron, 0.02, 0, h - top - apron / 2, -deep / 2)
+        block(span, apron, 0.02, 0, h - top - apron / 2, deep / 2)
+        block(0.02, apron, deep, -span / 2, h - top - apron / 2, 0)
+        block(0.02, apron, deep, span / 2, h - top - apron / 2, 0)
+      }
+
       break
     }
     case ITEM_SHAPE.Chair: {
@@ -1757,14 +1900,15 @@ function piece(
         // two armrests on posts, so the photo shows an office chair rather than a dining chair.
         const seat = Math.min(0.5, h * 0.42)
         const metal = new THREE.MeshStandardMaterial({ color: BUILDER.scene.metal, roughness: 0.35, metalness: 0.8 })
+        const frame = material(BUILDER.scene.chairFrame, 0.45)
         const reach = Math.min(w, d) / 2
         const pad = Math.min(0.08, (h - seat) * 0.2)
         const backHeight = h - seat - pad
 
         for (let i = 0; i < 5; i++) {
           const turn = (i * 2 * Math.PI) / 5
-          const spoke = block(reach, 0.03, 0.04, (Math.sin(turn) * reach) / 2, 0.07, (Math.cos(turn) * reach) / 2, darker)
-          const wheel = block(1, 1, 1, Math.sin(turn) * reach * 0.95, 0.03, Math.cos(turn) * reach * 0.95, darker, new THREE.SphereGeometry(0.5, 12, 8))
+          const spoke = block(reach, 0.03, 0.04, (Math.sin(turn) * reach) / 2, 0.07, (Math.cos(turn) * reach) / 2, frame)
+          const wheel = block(1, 1, 1, Math.sin(turn) * reach * 0.95, 0.03, Math.cos(turn) * reach * 0.95, frame, new THREE.SphereGeometry(0.5, 12, 8))
 
           spoke.rotation.y = turn - Math.PI / 2
           wheel.scale.set(0.05, 0.05, 0.05)
@@ -1773,58 +1917,60 @@ function piece(
         const column = block(1, 1, 1, 0, (0.08 + seat - pad) / 2, 0, metal, new THREE.CylinderGeometry(0.5, 0.5, 1, 16))
 
         column.scale.set(0.05, seat - pad - 0.08, 0.05)
-        soft(w * 0.9, pad, d * 0.85, 0, seat - pad / 2, d * 0.05)
-        const back = soft(w * 0.85, backHeight, 0.06, 0, seat + backHeight / 2, -d / 2 + 0.06)
+        padded(w * 0.9, pad, d * 0.85, 0, seat - pad / 2, d * 0.05, 0.035)
+        const back = padded(w * 0.85, backHeight, 0.08, 0, seat + backHeight / 2, -d / 2 + 0.06, 0.04)
 
         back.rotation.x = -0.1
+        block(w * 0.3, 0.04, 0.1, 0, seat - pad - 0.02, -d / 2 + 0.1, frame)
 
         for (const side of [-1, 1]) {
-          block(0.03, 0.2, 0.03, side * (w / 2 - 0.04), seat + 0.1, 0, darker)
-          block(0.06, 0.03, d * 0.45, side * (w / 2 - 0.04), seat + 0.21, 0, darker)
+          block(0.03, 0.2, 0.03, side * (w / 2 - 0.04), seat + 0.1, 0, frame)
+          padded(0.07, 0.035, d * 0.45, side * (w / 2 - 0.04), seat + 0.21, 0, 0.015, frame)
         }
 
         break
       }
 
-      // A seat on four legs and an open back (two posts, a top rail and a slat), so it reads as a chair from any side,
-      // even from behind (a solid back panel turned into a wooden block).
-      const seat = Math.min(0.46, h * 0.55)
-      const post = Math.min(0.035, w / 8, d / 8)
+      // A dining chair on four tapering legs, its back leaning back a little. Upholstered (its material a fabric or
+      // leather) it has a padded seat and a padded back on dark legs; otherwise a wooden seat with eased edges and a
+      // curved back rest on two posts rising from the back legs, so it reads as a chair from any side.
+      const C = BUILDER.scene.chair
+      const seat = Math.min(C.seat, h * 0.53)
+      const rise = h - seat
 
-      block(w, 0.05, d, 0, seat - 0.025, 0)
-      legs(seat - 0.05, post)
-      const back = -d / 2 + post / 2
+      if (BUILDER.upholsteredWords.test(`${item.material ?? ""} ${item.label}`)) {
+        const legLook = material(C.legs, 0.5)
 
-      for (const side of [-1, 1]) {
-        block(post, h - seat, post, side * (w / 2 - post / 2), seat + (h - seat) / 2, back)
+        taperedLegs(seat - C.cushion, C.leg, C.inset, legLook)
+        padded(w, C.cushion, d * 0.96, 0, seat - C.cushion / 2, d * 0.02, C.round)
+        padded(w * 0.96, rise, C.backDepth, 0, seat + rise / 2, -d / 2 + C.backDepth / 2, C.round).rotation.x = -C.lean
+        break
       }
 
-      block(w, (h - seat) * 0.28, 0.025, 0, h - ((h - seat) * 0.28) / 2, back)
-      block(w - 2 * post, 0.04, 0.02, 0, seat + (h - seat) * 0.45, back)
+      const post = Math.min(C.leg, w / 8, d / 8)
+      const back = -(d / 2 - C.inset - post / 2)
+
+      taperedLegs(seat - C.board, post, C.inset)
+      padded(w, C.board, d, 0, seat - C.board / 2, 0, C.board / 3)
+
+      for (const side of [-1, 1]) {
+        block(post, rise, post, side * (w / 2 - C.inset - post / 2), seat + rise / 2, back).rotation.x = -C.lean / 2
+      }
+
+      // The back rest: a strip of a circle round the sitter, its middle on the back posts and its ends on them too.
+      const radius = (w / 2 - C.inset) / Math.sin(C.curve / 2)
+      const bothSides = paint.clone()
+
+      bothSides.side = THREE.DoubleSide
+      block(1, 1, 1, 0, h - rise * C.rest / 2, back + radius, bothSides, new THREE.CylinderGeometry(1, 1, 1, 24, 1, true, Math.PI - C.curve / 2, C.curve)).scale.set(radius, rise * C.rest, radius)
       break
     }
     case ITEM_SHAPE.Rug:
       block(w, 0.01, d, 0, 0.005, 0)
       break
-    case ITEM_SHAPE.Plant: {
-      // Leaf clusters around a stem, filling its width and height, so it reads as a plant rather than a ball (photos
-      // drew the ball's plant wider).
-      const pot = Math.min(0.4, h * 0.3)
-
-      round(w * 0.55, pot, d * 0.55, pot / 2, 0.5, 0.4, material(BUILDER.scene.pot))
-      const top = h - pot
-
-      round(0.03, top * 0.6, 0.03, pot + top * 0.3, 0.5, 0.5, darker)
-
-      for (const [fx, fy, fz, size] of PLANT_CLUSTERS) {
-        const leaves = block(1, 1, 1, 0, 0, 0, paint, new THREE.SphereGeometry(0.5, 16, 12))
-
-        leaves.scale.set(w * size, top * size, d * size)
-        leaves.position.set(fx * (w / 2) * (1 - size), pot + top * (size / 2 + fy * (1 - size)), fz * (d / 2) * (1 - size))
-      }
-
+    case ITEM_SHAPE.Plant:
+      plantModel(block, { width: w, height: h, depth: d }, item.color, Math.round(item.width * 13 + item.height * 7 + item.depth))
       break
-    }
     case ITEM_SHAPE.Lamp: {
       const shadeHeight = Math.min(0.35, h * 0.25)
 
@@ -1836,18 +1982,37 @@ function piece(
     default: {
       // Under a worktop the unit stops at its underside, so the two never share a face (they would flicker).
       const body = item.worktop ? h - BUILDER.scene.worktop.thickness : h
+      // Fitted cabinetry, and furniture with doors or drawers (a wardrobe, a nightstand), gets its fronts.
+      const fitted = !!options.fittings && (isCabinet(item) || BUILDER.frontedWords.test(item.label))
+      // Fitted cabinetry stands on a plinth set back under its doors.
+      const plinth = fitted ? Math.min(BUILDER.scene.fittings.plinth.height, body * 0.15) : 0
 
-      block(w, body, d, 0, body / 2, 0)
+      if (!fitted && BUILDER.shelfWords.test(item.label)) {
+        // A bookcase: open shelves with books, not a closed box.
+        shelfModel(block, { width: w, height: h, depth: d }, paint, Math.round(item.width * 31 + item.height * 17 + item.depth))
+
+        break
+      }
+
+      block(w, body - plinth, d, 0, plinth + (body - plinth) / 2, 0)
+
+      if (plinth > 0) {
+        const { inset, shade: darker } = BUILDER.scene.fittings.plinth
+
+        block(w, plinth, d - inset, 0, plinth / 2, -inset / 2, material(shade(item.color, darker)))
+      }
 
       // Fitted cabinetry gets its fronts and handles (around its built-in oven or microwave), a sink unit its sink and
       // tap, a unit with a hob its hob, a vanity its basin.
-      if (options.fittings && isCabinet(item)) {
+      if (options.fittings && fitted) {
         const tall = !item.worktop && h > 1.2
-        const face = { width: w, bottom: Math.min(0.1, body * 0.15), top: body - 0.01, front: d / 2 }
+        const face = { width: w, bottom: plinth, top: body - 0.01, front: d / 2 }
         const appliances = builtInAppliances(item.label)
 
         if (appliances.length > 0) {
           applianceFront(block, face, item.color, options.fittings, appliances, tall)
+        } else if (BUILDER.drawerWords.test(item.label)) {
+          drawerFront(block, face, item.color, options.fittings)
         } else {
           cabinetFront(block, face, item.color, options.fittings, tall ? "tall" : "base")
         }
@@ -1871,27 +2036,13 @@ function piece(
 }
 
 /**
- * A plant's leaf clusters: where each sits, from -1 to 1 across and deep and 0 (low) to 1 (high), and its size as a
- * share of the plant's width, depth and leafy height. Together they reach every side of the plant's box.
- */
-const PLANT_CLUSTERS = [
-  [0, 0.45, 0, 0.62],
-  [-1, 0.35, 0.3, 0.45],
-  [1, 0.4, -0.3, 0.45],
-  [0.3, 1, 0.4, 0.42],
-  [-0.4, 0.85, -0.5, 0.42],
-  [0.2, 0, 1, 0.4],
-  [-0.2, 0.1, -1, 0.4],
-] as const
-
-/**
  * The floor's material: its pattern painted in its color, repeated every `FLOOR_TILE_METRES` (the floor's texture
  * coordinates are in metres).
  * @param plan - The room.
  * @param anisotropy - The sharpest texture filtering the GPU offers.
  */
 function floorMaterial(plan: Plan, anisotropy: number) {
-  return tileMaterial((context, size) => paintFloor(context, plan.floorType, plan.floorColor, size, plan.finish.fittings.tiles), 1 / FLOOR_TILE_METRES, 1 / FLOOR_TILE_METRES, anisotropy, 0.7)
+  return tileMaterial((context, size) => paintFloor(context, plan.floorType, plan.floorColor, size, plan.finish.fittings.tiles), 1 / FLOOR_TILE_METRES, 1 / FLOOR_TILE_METRES, anisotropy, 0.7, BUILDER.scene.finish.floorRelief)
 }
 
 /**
@@ -1902,19 +2053,38 @@ function floorMaterial(plan: Plan, anisotropy: number) {
  * @param anisotropy - The sharpest texture filtering the GPU offers.
  * @param roughness - How rough it looks.
  */
-function tileMaterial(paint: (context: CanvasRenderingContext2D, size: number) => void, repeatX: number, repeatY: number, anisotropy: number, roughness = 0.85) {
+function tileMaterial(paint: (context: CanvasRenderingContext2D, size: number) => void, repeatX: number, repeatY: number, anisotropy: number, roughness = 0.85, relief = 0) {
+  const side = BUILDER.scene.finish.tileCanvas
   const canvas = document.createElement("canvas")
+  const tiled = (source: HTMLCanvasElement, colorSpace: THREE.ColorSpace) => {
+    const made = new THREE.CanvasTexture(source)
 
-  canvas.width = canvas.height = 512
-  paint(canvas.getContext("2d")!, 512)
-  const texture = new THREE.CanvasTexture(canvas)
+    made.colorSpace = colorSpace
+    made.wrapS = made.wrapT = THREE.RepeatWrapping
+    made.repeat.set(repeatX, repeatY)
+    made.anisotropy = anisotropy
 
-  texture.colorSpace = THREE.SRGBColorSpace
-  texture.wrapS = texture.wrapT = THREE.RepeatWrapping
-  texture.repeat.set(repeatX, repeatY)
-  texture.anisotropy = anisotropy
+    return made
+  }
 
-  return new THREE.MeshStandardMaterial({ map: texture, roughness, metalness: 0 })
+  canvas.width = canvas.height = side
+  paint(canvas.getContext("2d")!, side)
+  const texture = tiled(canvas, THREE.SRGBColorSpace)
+
+  if (relief <= 0) {
+    return new THREE.MeshStandardMaterial({ map: texture, roughness, metalness: 0 })
+  }
+
+  // The same pattern as relief: its darker lines (board edges, grout, mortar) lie lower and catch the light.
+  const bumps = document.createElement("canvas")
+
+  bumps.width = bumps.height = side
+  const context = bumps.getContext("2d", { willReadFrequently: true })!
+
+  context.drawImage(canvas, 0, 0)
+  toRelief(context, side)
+
+  return new THREE.MeshStandardMaterial({ map: texture, roughness, metalness: 0, normalMap: tiled(bumps, THREE.NoColorSpace), normalScale: new THREE.Vector2(relief, relief) })
 }
 
 /**
@@ -1927,15 +2097,21 @@ function material(color: string, roughness: number = BUILDER.scene.sheen.plain) 
 }
 
 /**
- * How rough (unshiny) an object's surface is for its sheen: matte rough, gloss smooth; an object without one is plain.
- * @param sheen - Its sheen, if any.
+ * Frees a material and its own textures (its color, relief, roughness and fade); shared ones stay (see `isShared`).
+ * @param m - The material.
  */
-function sheenRoughness(sheen: Sheen | null | undefined) {
-  return sheen ? BUILDER.scene.sheen[sheen] : BUILDER.scene.sheen.plain
+function release(m: THREE.MeshStandardMaterial) {
+  for (const map of [m.map, m.normalMap, m.roughnessMap, m.alphaMap]) {
+    if (!isShared(map)) {
+      map?.dispose()
+    }
+  }
+
+  m.dispose()
 }
 
 /**
- * Frees a scene's geometries, materials and textures.
+ * Frees a scene's GPU memory: its meshes' geometry, materials and their own textures (shared ones stay, see `isShared`).
  * @param scene - The scene.
  */
 function dispose(scene: THREE.Scene) {
@@ -1947,8 +2123,7 @@ function dispose(scene: THREE.Scene) {
     object.geometry.dispose()
 
     for (const m of [object.material].flat() as THREE.MeshStandardMaterial[]) {
-      m.map?.dispose()
-      m.dispose()
+      release(m)
     }
   })
 }
