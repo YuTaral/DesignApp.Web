@@ -12,6 +12,7 @@ import { isWallItem, useBuilderStore } from "@/features/builder/builder-store"
 import { CatalogPanel } from "@/features/builder/catalog-panel"
 import { GenerateDialog } from "@/features/builder/generate-dialog"
 import { Inspector } from "@/features/builder/inspector"
+import { loadModels } from "@/features/builder/models-3d"
 import { PlanCanvas } from "@/features/builder/plan-canvas"
 import { ReplaceBanner } from "@/features/builder/replace-banner"
 import { UndoButtons } from "@/features/builder/undo-buttons"
@@ -47,6 +48,11 @@ export function PlanPage() {
       load(query.data)
     }
   }, [query.data, load])
+
+  // The furniture models start loading as the builder opens, so the 3D view and Generate photo don't wait for them.
+  useEffect(() => {
+    void loadModels()
+  }, [])
 
   if (query.isError) {
     return <p className="mx-auto max-w-md px-4 py-16 text-center text-muted-foreground">{MESSAGES.planLoadFailed}</p>

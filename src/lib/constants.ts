@@ -725,6 +725,21 @@ export const BUILDER = {
     linen: "#F2EFE8",
     /** An office chair's base, wheels and arms, whatever its seat's color. */
     chairFrame: "#2A2A2C",
+    /**
+     * Real 3D models (free CC0 ones from Poly Haven, in public/models) drawn in place of the simple ones, for objects
+     * with these names: each is stretched to the object's size, and its parts whose material name holds `body` (all of
+     * them when empty) take the object's color over their texture's detail. `turn` turns the model so its front faces
+     * the object's front. An object renamed, or of another shape, keeps its simple model.
+     */
+    models: [
+      { labels: ["armchair", "club chair", "reading armchair", "accent lounge chair", "lounge chair"], shape: "Sofa", path: "/models/modern_arm_chair_01/modern_arm_chair_01_1k.gltf", body: "pillow", turn: 0 },
+      { labels: ["dining chair", "chair", "guest chair"], shape: "Chair", path: "/models/dining_chair_02/dining_chair_02_1k.gltf", body: "", turn: 0 },
+      { labels: ["side table", "square side table"], shape: null, path: "/models/side_table_01/side_table_01_1k.gltf", body: "", turn: 0 },
+      { labels: ["coffee table"], shape: "Table", path: "/models/modern_coffee_table_01/modern_coffee_table_01_1k.gltf", body: "", turn: 0 },
+      { labels: ["potted plant", "medium potted plant", "small potted plant", "tall potted plant"], shape: "Plant", path: "/models/potted_plant_02/potted_plant_02_1k.gltf", body: "leaves", turn: 0 },
+    ] satisfies { labels: string[]; shape: string | null; path: string; body: string; turn: number }[],
+    /** How bright a recolored model part's texture is on average, so its color reads as the object's (1 = the color itself). */
+    modelBrightness: 0.88,
     /** The skirting boards along every wall's foot, in metres. */
     skirting: { height: 0.1, depth: 0.015 },
     /**
@@ -796,6 +811,23 @@ export const BUILDER = {
       basin: { width: 0.45, depth: 0.35, vessel: 0.14 },
       glass: "#BFD3DC",
       bowl: "#F7F7F5",
+      /**
+       * A built-in appliance's front, in metres: how tall an oven, a microwave and a coffee machine are, how high a tall
+       * unit's lowest one starts, the smallest gap worth a door around them, an induction hob's size, and their steel, dark
+       * glass, the hob's zones' and a coffee machine's recess colors.
+       */
+      appliance: {
+        oven: 0.6,
+        microwave: 0.38,
+        coffee: 0.45,
+        tallStart: 0.82,
+        doorMin: 0.15,
+        hob: { width: 0.58, depth: 0.5, zone: 0.09 },
+        steel: "#B4B6B8",
+        glass: "#1B1C1F",
+        zone: "#3A3C40",
+        recess: "#0E0E10",
+      },
     },
     /**
      * The 3D view's light at each time of day, so the photo's guide already has its mood: the sun's color and strength,
@@ -938,6 +970,12 @@ export const BUILDER = {
   /** What names fitted cabinetry (not a mirror cabinet), a kitchen sink unit and a vanity in an object's name (Domain Constants.Plans). */
   cabinetWords: /^(?!.*\bmirror).*\b(cabinets?|units?|vanity|vanities|island|dishwasher|oven tower|drawers)\b/i,
   sinkWords: /\bsink\b/i,
+  /** What names a built-in appliance in a unit's name: an oven (two of them), a microwave, a coffee machine, a hob. */
+  ovenWords: /\bovens?\b/i,
+  twoOvensWords: /\b(two|double)\b[^,]*\bovens?\b/i,
+  microwaveWords: /\bmicrowaves?\b/i,
+  coffeeWords: /\bcoffee machines?\b/i,
+  hobWords: /\b(hobs?|cooktops?)\b/i,
   vanityWords: /\b(vanity|vanities)\b/i,
   spotSpacing: 120,
   trackHeadSpacing: 50,

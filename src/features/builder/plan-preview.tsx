@@ -21,7 +21,7 @@ import { usePlanScene } from "./use-plan-scene"
 export function PlanPreview({ planId, roomId, label, canAdd }: { planId: string; roomId: string; label: string; canAdd: boolean }) {
   const plan = usePlan(planId).data
   const [asking, setAsking] = useState(false)
-  const { canvasRef, sceneRef, failed } = usePlanScene()
+  const { canvasRef, sceneRef, failed, modelsReady } = usePlanScene()
   const boxRef = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ width: 0, height: 0 })
   const facing = plan ? `, looking at the ${wallName(plan, plan.view).toLowerCase()}` : ""
@@ -49,7 +49,7 @@ export function PlanPreview({ planId, roomId, label, canAdd }: { planId: string;
     if (plan && sceneRef.current && size.width > 0) {
       sceneRef.current.render(plan, size.width, size.height)
     }
-  }, [plan, size, sceneRef])
+  }, [plan, size, sceneRef, modelsReady])
 
   return (
     <figure className="flex min-w-0 flex-col gap-2" data-plan-preview>

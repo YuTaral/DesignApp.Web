@@ -24,7 +24,7 @@ export function View3d({ plan, tilt = 0 }: { plan: Plan; tilt?: number }) {
   const setRoom = useBuilderStore((state) => state.setRoom)
   const containerRef = useRef<HTMLDivElement>(null)
   const controlsRef = useRef<HTMLDivElement>(null)
-  const { canvasRef, sceneRef, failed } = usePlanScene()
+  const { canvasRef, sceneRef, failed, modelsReady } = usePlanScene()
   const [size, setSize] = useState({ width: 0, height: 0 })
   const [hover, setHover] = useState(false)
   const pictureRef = useRef<HTMLCanvasElement | null>(null)
@@ -46,7 +46,7 @@ export function View3d({ plan, tilt = 0 }: { plan: Plan; tilt?: number }) {
     [frame.x, frame.y, frame.width, frame.height, size]
   )
   // What was last built, so a zoom alone only frames the picture again.
-  const drawn = useRef<{ plan: Plan; size: typeof size; tilt: number } | null>(null)
+  const drawn = useRef<{ plan: Plan; size: typeof size; tilt: number; modelsReady: boolean } | null>(null)
 
   // Measured before the first paint, so the room shows at once rather than a frame later, then again on every resize.
   useLayoutEffect(() => {
@@ -86,15 +86,15 @@ export function View3d({ plan, tilt = 0 }: { plan: Plan; tilt?: number }) {
       return
     }
 
-    if (last && last.plan === plan && last.size === size && last.tilt === tilt) {
+    if (last && last.plan === plan && last.size === size && last.tilt === tilt && last.modelsReady === modelsReady) {
       scene.reframe(crop)
 
       return
     }
 
     scene.render(plan, size.width, size.height, undefined, tilt, crop)
-    drawn.current = { plan, size, tilt }
-  }, [plan, size, sceneRef, tilt, crop])
+    drawn.current = { plan, size, tilt, modelsReady }
+  }, [plan, size, sceneRef, tilt, crop, modelsReady])
 
   // Whether something blocks the view (a cabinet in the corner the photo is taken from), checked once the room stops
   // changing, as each check draws the room again.

@@ -25,11 +25,12 @@ import {
   type WallFinish,
 } from "@/lib/constants"
 import type { ItemBox, OutlinePoint, Plan, PlanItem, PlanShot, RoomFittings, WindowCovering, Worktop } from "./api"
-import { basinModel, cabinetFront, sinkModel } from "./cabinet-3d"
+import { applianceFront, basinModel, builtInAppliances, cabinetFront, hobModel, sinkModel } from "./cabinet-3d"
 import { isCurtains } from "./covering"
 import { isCabinet } from "./fittings"
 import { isCeilingLight, isLightOn, spotGrid, trackHeads } from "./lights"
 import { contactShadow, cornerShading, isShared, metricUvs, surface } from "./look-3d"
+import { loadModels, realModel } from "./models-3d"
 import { CUBE_FACES, type Vec3 } from "./panorama"
 import type { PanoramaJob } from "./panorama.worker"
 import { hasParts, isMountedShape, isWallItem, legSide, partsOf } from "./builder-store"
@@ -215,6 +216,7 @@ export class PlanScene {
  * @throws Error when WebGL is missing or the picture can't be made.
  */
 export async function renderGuide(plan: Plan): Promise<Blob> {
+  await loadModels()
   const canvas = document.createElement("canvas")
   const view = new PlanScene(canvas)
 
@@ -239,6 +241,7 @@ export async function renderGuide(plan: Plan): Promise<Blob> {
  * @throws Error when WebGL is missing or the picture can't be made.
  */
 export async function renderPanorama(plan: Plan, spot: OutlinePoint): Promise<{ guide: Blob; masks: Blob; boxes: ItemBox[] }> {
+  await loadModels()
   const { width, height, faceSize } = PANORAMA
   const at = new THREE.Vector3(spot.x / 100, eyeHeight(plan), spot.y / 100)
   const canvas = document.createElement("canvas")
@@ -657,6 +660,7 @@ export async function drawViewPictures(
   onPicture: (picture: { shot: PlanShot; url: string; blocking: PlanItem | null }) => void,
   stopped: () => boolean
 ) {
+  await loadModels()
   const height = Math.round((width * BUILDER.guide.height) / BUILDER.guide.width)
   const canvas = document.createElement("canvas")
   const view = new PlanScene(canvas)
@@ -1628,7 +1632,9 @@ function model(item: PlanItem, behind: Behind, fittings: RoomFittings) {
     // A leg on the left: the whole model mirrored across its middle (three.js turns the faces round for it).
     group.scale.x = legSide(item)
   } else {
-    group = piece(item, { behind, fittings })
+    const real = realModel(item)
+
+    group = real ? new THREE.Group().add(real, footShade(item)) : piece(item, { behind, fittings })
   }
 
   metricUvs(group)
@@ -1656,10 +1662,7 @@ function piece(
 
   // Everything standing on the floor leaves a soft shade under it (a rug lies flat, and glass casts none).
   if (item.shape !== ITEM_SHAPE.Rug && item.form !== ITEM_FORM.GlassScreen && item.form !== ITEM_FORM.GlassCubicle) {
-    const roundFoot = item.shape === ITEM_SHAPE.Cylinder || item.shape === ITEM_SHAPE.Plant || item.shape === ITEM_SHAPE.Lamp || item.form === ITEM_FORM.Round
-    const onLegs = item.shape === ITEM_SHAPE.Table || item.shape === ITEM_SHAPE.Chair || item.label.toLowerCase().includes(BUILDER.stoolWord)
-
-    group.add(contactShadow(w, d, roundFoot, onLegs))
+    group.add(footShade(item))
   }
 
   // A kitchen unit's worktop lies on it; a leg of an L has no wall behind it, so only the run has a backsplash.
@@ -1963,15 +1966,26 @@ function piece(
 
       block(w, body, d, 0, body / 2, 0)
 
-      // Fitted cabinetry gets its fronts and handles, a sink unit its sink and tap, a vanity its basin.
+      // Fitted cabinetry gets its fronts and handles (around its built-in oven or microwave), a sink unit its sink and
+      // tap, a unit with a hob its hob, a vanity its basin.
       if (options.fittings && isCabinet(item)) {
         const tall = !item.worktop && h > 1.2
+        const face = { width: w, bottom: Math.min(0.1, body * 0.15), top: body - 0.01, front: d / 2 }
+        const appliances = builtInAppliances(item.label)
 
-        cabinetFront(block, { width: w, bottom: Math.min(0.1, body * 0.15), top: body - 0.01, front: d / 2 }, item.color, options.fittings, tall ? "tall" : "base")
+        if (appliances.length > 0) {
+          applianceFront(block, face, item.color, options.fittings, appliances, tall)
+        } else {
+          cabinetFront(block, face, item.color, options.fittings, tall ? "tall" : "base")
+        }
       }
 
       if (options.fittings && item.worktop && BUILDER.sinkWords.test(item.label)) {
         sinkModel(block, { width: w, depth: d, top: h }, options.fittings)
+      }
+
+      if (options.fittings && item.worktop && isCabinet(item) && BUILDER.hobWords.test(item.label)) {
+        hobModel(block, { width: w, depth: d, top: h })
       }
 
       if (options.fittings && BUILDER.vanityWords.test(item.label)) {
@@ -1981,6 +1995,17 @@ function piece(
   }
 
   return group
+}
+
+/**
+ * The soft shade under an object on the floor: round under a round one, lighter under one on legs.
+ * @param item - The object.
+ */
+function footShade(item: Pick<PlanItem, "label" | "shape" | "form" | "width" | "depth">) {
+  const roundFoot = item.shape === ITEM_SHAPE.Cylinder || item.shape === ITEM_SHAPE.Plant || item.shape === ITEM_SHAPE.Lamp || item.form === ITEM_FORM.Round
+  const onLegs = item.shape === ITEM_SHAPE.Table || item.shape === ITEM_SHAPE.Chair || item.label.toLowerCase().includes(BUILDER.stoolWord)
+
+  return contactShadow(item.width / 100, item.depth / 100, roundFoot, onLegs)
 }
 
 /**
@@ -2057,7 +2082,10 @@ function dispose(scene: THREE.Scene) {
       return
     }
 
-    object.geometry.dispose()
+    // A real model's geometry is shared by every copy of it (see `realModel`).
+    if (!object.geometry.userData.shared) {
+      object.geometry.dispose()
+    }
 
     for (const m of [object.material].flat() as THREE.MeshStandardMaterial[]) {
       if (!isShared(m.map)) {
