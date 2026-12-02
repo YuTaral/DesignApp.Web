@@ -805,9 +805,10 @@ export const BUILDER = {
      * The finishes laid over a material's look: how much a texture's relief tilts the light at full depth, how rough a
      * clear coat is, how see-through glass is, velvet's sheen (how rough it is and how much white it mixes in), and how
      * deep the floor's pattern (board edges, grout) and a finished wall's (brick, tiles, panels, plaster) lie, painted
-     * on a canvas of `tileCanvas` pixels a side.
+     * on a canvas of `tileCanvas` pixels a side. The floor lies flat: with relief, the photo copied a dark floor's boards
+     * as stripes.
      */
-    finish: { relief: 6, coatRoughness: 0.08, glassOpacity: 0.35, velvetRoughness: 0.45, velvetLight: 0.35, floorRelief: 0.5, wallRelief: 0.8, tileCanvas: 512 },
+    finish: { relief: 6, coatRoughness: 0.08, glassOpacity: 0.35, velvetRoughness: 0.45, velvetLight: 0.35, floorRelief: 0, wallRelief: 0.8, tileCanvas: 512 },
     /**
      * The soft shading the room's light leaves where things meet: under each object on the floor (how far it reaches
      * past the object, in metres, how dark it is at its darkest, and how much of that under one on legs) and along the

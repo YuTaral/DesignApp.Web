@@ -91,13 +91,20 @@ export class PlanScene {
    * @param crop - The part of the picture shown, as shares of it (the 3D view zoomed in); the whole picture when missing.
    */
   render(plan: Plan, width: number, height: number, ratio = window.devicePixelRatio || 1, tilt = 0, crop: Frame = WHOLE_PICTURE) {
+    const previous = this.last
+
     this.renderer.setPixelRatio(ratio)
     this.renderer.setSize(width, height, false)
-    this.forget()
     const scene = buildScene(plan, this.renderer.capabilities.getMaxAnisotropy(), false, this.studio())
 
     this.last = { plan, scene, width, height, tilt }
     this.reframe(crop)
+
+    // The room drawn before is freed only now: its materials keep their shaders compiled until the new room has used
+    // them, so drawing view after view doesn't compile them all again (slow in Firefox).
+    if (previous) {
+      dispose(previous.scene)
+    }
   }
 
   /**

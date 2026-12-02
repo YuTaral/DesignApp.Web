@@ -72,7 +72,7 @@ export function paintFloor(context: CanvasRenderingContext2D, type: FloorType, c
 
   switch (type) {
     case FLOOR_TYPE.Wood:
-      planks(0.2, 1.0, 0.16)
+      planks(0.2, 1.0, 0.08)
       grain(context, color, size, random)
       break
     case FLOOR_TYPE.Vinyl:
