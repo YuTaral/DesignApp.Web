@@ -15,7 +15,6 @@ import {
   PANORAMA,
   PLAN_SIDE,
   TILE_PATTERN,
-  type Sheen,
   TIME_OF_DAY,
   WAINSCOT,
   WALL_FINISH,
@@ -25,11 +24,12 @@ import {
   type WallFinish,
 } from "@/lib/constants"
 import type { ItemBox, OutlinePoint, Plan, PlanItem, PlanShot, RoomFittings, WindowCovering, Worktop } from "./api"
-import { basinModel, cabinetFront, sinkModel } from "./cabinet-3d"
+import { applianceFront, basinModel, builtInAppliances, cabinetFront, drawerFront, hobModel, shelfModel, sinkModel } from "./cabinet-3d"
 import { isCurtains } from "./covering"
 import { isCabinet } from "./fittings"
+import { plantModel } from "./plant-3d"
 import { isCeilingLight, isLightOn, spotGrid, trackHeads } from "./lights"
-import { contactShadow, cornerShading, isShared, metricUvs, surface } from "./look-3d"
+import { contactShadow, cornerShading, isShared, metricUvs, surface, toRelief } from "./look-3d"
 import { CUBE_FACES, type Vec3 } from "./panorama"
 import type { PanoramaJob } from "./panorama.worker"
 import { hasParts, isMountedShape, isWallItem, legSide, partsOf } from "./builder-store"
@@ -65,6 +65,8 @@ export class PlanScene {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace
     // Bright light rolls off softly instead of clipping, keeping colors as they are below it.
     this.renderer.toneMapping = THREE.NeutralToneMapping
+    // The whole picture a little darker, so the photo made from it is as bright as a real room's.
+    this.renderer.toneMappingExposure = BUILDER.scene.exposure
   }
 
   /** The soft studio light around the room, which shiny things reflect: made on first use and kept. */
@@ -834,11 +836,7 @@ function drawIds(plan: Plan, cameras: THREE.Camera[], width: number, height: num
     const id = framesOnly && object.userData.content ? 0 : owned
 
     for (const m of [object.material].flat() as THREE.MeshStandardMaterial[]) {
-      if (!isShared(m.map)) {
-        m.map?.dispose()
-      }
-
-      m.dispose()
+      release(m)
     }
 
     // The soft shading belongs to no object or surface.
@@ -975,7 +973,7 @@ function wallPaint(plan: Plan, wall: OutlineWall, anisotropy: number) {
     return material(color, BUILDER.scene.paintSheen[plan.finish.wallSheen])
   }
 
-  return tileMaterial((context, size) => paintWall(context, kind, color, size, plan.finish.fittings.tiles), wall.length / 100 / WALL_TILE_METRES, plan.height / WALL_TILE_METRES, anisotropy)
+  return tileMaterial((context, size) => paintWall(context, kind, color, size, plan.finish.fittings.tiles), wall.length / 100 / WALL_TILE_METRES, plan.height / WALL_TILE_METRES, anisotropy, undefined, BUILDER.scene.finish.wallRelief)
 }
 
 /**
@@ -1258,8 +1256,9 @@ function placer(group: THREE.Group) {
 function worktopModel(worktop: Worktop, w: number, d: number, h: number, behind: Behind, tiles: TilePattern) {
   const T = BUILDER.scene.worktop
   const group = new THREE.Group()
-  const top = new THREE.MeshStandardMaterial({ color: worktop.color, roughness: 0.35 })
-  const slab = new THREE.Mesh(new THREE.BoxGeometry(w, T.thickness, d + T.overhang), top)
+  // The worktop's own material: a stone's speckle or veins, wood's grain, with their relief (textured by `metricUvs`).
+  const top = surface(worktop.color, worktop.material, null)
+  const slab = new THREE.Mesh(bevelledBox(w, T.thickness, d + T.overhang), top)
   const own = new THREE.MeshStandardMaterial({
     color: worktop.backsplashColor,
     roughness: worktop.backsplash === BACKSPLASH.Glass ? 0.08 : 0.5,
@@ -1298,7 +1297,8 @@ function worktopModel(worktop: Worktop, w: number, d: number, h: number, behind:
 function windowCovering(covering: WindowCovering, w: number, h: number, bottom: number, room: { left: number; right: number }) {
   const C = BUILDER.scene.coverings
   const group = new THREE.Group()
-  const fabric = new THREE.MeshStandardMaterial({ color: covering.color, roughness: 0.95, side: THREE.DoubleSide })
+  // The fabric's own look (a linen's weave, velvet's sheen), textured by `metricUvs` below.
+  const fabric = surface(covering.color, covering.fabric || C.fabric, null)
   const sheerColor = covering.kind === COVERING_KIND.Sheers ? covering.color : C.sheer
   const sheer = new THREE.MeshStandardMaterial({ color: sheerColor, roughness: 1, side: THREE.DoubleSide, transparent: true, opacity: C.sheerOpacity })
   const top = bottom + h
@@ -1320,6 +1320,8 @@ function windowCovering(covering: WindowCovering, w: number, h: number, bottom: 
     return geometry
   }
 
+  fabric.side = THREE.DoubleSide
+
   if (isCurtains(covering.kind)) {
     const rod = top + C.rodAbove
     const end = covering.length === CURTAIN_LENGTH.Floor ? 0.02 : Math.max(0.02, bottom - C.belowSill)
@@ -1337,6 +1339,8 @@ function windowCovering(covering: WindowCovering, w: number, h: number, bottom: 
       put(panel(side, rod - end), fabric, left + side / 2, (rod + end) / 2, C.out)
       put(panel(side, rod - end), fabric, right - side / 2, (rod + end) / 2, C.out)
     }
+
+    metricUvs(group)
 
     return group
   }
@@ -1477,14 +1481,15 @@ function opening(plan: Plan, item: PlanItem & { wall: number }) {
 
 /**
  * A function that adds a box to a group, casting and receiving shadows: its width, height and depth, where its middle
- * is, its look (the group's paint when missing) and, in place of the box, another shape scaled afterwards.
+ * is, its look (the group's paint when missing) and, in place of the box, another shape scaled afterwards. A box's
+ * edges are eased (see `bevelledBox`), so they catch the light as a real board's do.
  * @param group - The group the boxes go in.
  * @param paint - Their usual look.
  * @returns The function, which returns the mesh it added.
  */
 function blockAdder(group: THREE.Group, paint: THREE.Material) {
   return (bw: number, bh: number, bd: number, x: number, y: number, z: number, look: THREE.Material = paint, geometry?: THREE.BufferGeometry) => {
-    const mesh = new THREE.Mesh(geometry ?? new THREE.BoxGeometry(bw, bh, bd), look)
+    const mesh = new THREE.Mesh(geometry ?? bevelledBox(bw, bh, bd), look)
 
     mesh.position.set(x, y, z)
     mesh.castShadow = mesh.receiveShadow = true
@@ -1492,6 +1497,24 @@ function blockAdder(group: THREE.Group, paint: THREE.Material) {
 
     return mesh
   }
+}
+
+/**
+ * A box with its edges eased by a few millimetres (a share of its thinnest side), so they catch a highlight; a part
+ * thinner than `BUILDER.scene.bevel.thinnest` (a seam, a pane, a rail) stays a plain box.
+ * @param bw - Its width, in metres.
+ * @param bh - Its height.
+ * @param bd - Its depth.
+ */
+function bevelledBox(bw: number, bh: number, bd: number) {
+  const { share, least, most, thinnest, segments } = BUILDER.scene.bevel
+  const thinnestSide = Math.min(bw, bh, bd)
+
+  if (thinnestSide < thinnest) {
+    return new THREE.BoxGeometry(bw, bh, bd)
+  }
+
+  return new RoundedBoxGeometry(bw, bh, bd, segments, Math.min(most, Math.max(least, thinnestSide * share)))
 }
 
 /**
@@ -1503,7 +1526,8 @@ function blockAdder(group: THREE.Group, paint: THREE.Material) {
  */
 function hung(plan: Plan, item: PlanItem & { wall: number }) {
   const [w, h, d, bottom] = [item.width / 100, item.height / 100, Math.max(item.depth, 1) / 100, item.elevation / 100]
-  const paint = material(item.color, sheenRoughness(item.sheen))
+  // Its own material's look (walnut's grain on wall cabinets, a shelf's oak), textured by `metricUvs` below.
+  const paint = surface(item.color, item.material, item.sheen)
   const group = new THREE.Group()
   const block = blockAdder(group, paint)
   const name = item.label.toLowerCase()
@@ -1547,6 +1571,7 @@ function hung(plan: Plan, item: PlanItem & { wall: number }) {
     }
   }
 
+  metricUvs(group, isCabinet(item))
   group.position.set(at.x / 100, 0, at.y / 100)
   group.rotation.y = wallTurn(wallOf(plan, item.wall))
 
@@ -1631,7 +1656,8 @@ function model(item: PlanItem, behind: Behind, fittings: RoomFittings) {
     group = piece(item, { behind, fittings })
   }
 
-  metricUvs(group)
+  // Cabinet doors' grain runs up them.
+  metricUvs(group, isCabinet(item))
   group.position.set(item.x / 100, 0, item.y / 100)
   group.rotation.y = -THREE.MathUtils.degToRad(item.rotation)
 
@@ -1679,11 +1705,6 @@ function piece(
     mesh.scale.set(bw, bh, bd)
 
     return mesh
-  }
-  const legs = (legHeight: number, size: number, look: THREE.Material = paint) => {
-    for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
-      block(size, legHeight, size, sx * (w / 2 - size / 2), legHeight / 2, sz * (d / 2 - size / 2), look)
-    }
   }
   /** Adds a padded block whose corners are rounded by a given radius (a cushion's, a mattress's). */
   const padded = (bw: number, bh: number, bd: number, x: number, y: number, z: number, radius: number, look: THREE.Material = paint) =>
@@ -1910,45 +1931,46 @@ function piece(
         break
       }
 
-      // A seat on four legs and an open back (two posts, a top rail and a slat), so it reads as a chair from any side,
-      // even from behind (a solid back panel turned into a wooden block).
-      const seat = Math.min(0.46, h * 0.55)
-      const post = Math.min(0.035, w / 8, d / 8)
+      // A dining chair on four tapering legs, its back leaning back a little. Upholstered (its material a fabric or
+      // leather) it has a padded seat and a padded back on dark legs; otherwise a wooden seat with eased edges and a
+      // curved back rest on two posts rising from the back legs, so it reads as a chair from any side.
+      const C = BUILDER.scene.chair
+      const seat = Math.min(C.seat, h * 0.53)
+      const rise = h - seat
 
-      block(w, 0.05, d, 0, seat - 0.025, 0)
-      legs(seat - 0.05, post)
-      const back = -d / 2 + post / 2
+      if (BUILDER.upholsteredWords.test(`${item.material ?? ""} ${item.label}`)) {
+        const legLook = material(C.legs, 0.5)
 
-      for (const side of [-1, 1]) {
-        block(post, h - seat, post, side * (w / 2 - post / 2), seat + (h - seat) / 2, back)
+        taperedLegs(seat - C.cushion, C.leg, C.inset, legLook)
+        padded(w, C.cushion, d * 0.96, 0, seat - C.cushion / 2, d * 0.02, C.round)
+        padded(w * 0.96, rise, C.backDepth, 0, seat + rise / 2, -d / 2 + C.backDepth / 2, C.round).rotation.x = -C.lean
+        break
       }
 
-      block(w, (h - seat) * 0.28, 0.025, 0, h - ((h - seat) * 0.28) / 2, back)
-      block(w - 2 * post, 0.04, 0.02, 0, seat + (h - seat) * 0.45, back)
+      const post = Math.min(C.leg, w / 8, d / 8)
+      const back = -(d / 2 - C.inset - post / 2)
+
+      taperedLegs(seat - C.board, post, C.inset)
+      padded(w, C.board, d, 0, seat - C.board / 2, 0, C.board / 3)
+
+      for (const side of [-1, 1]) {
+        block(post, rise, post, side * (w / 2 - C.inset - post / 2), seat + rise / 2, back).rotation.x = -C.lean / 2
+      }
+
+      // The back rest: a strip of a circle round the sitter, its middle on the back posts and its ends on them too.
+      const radius = (w / 2 - C.inset) / Math.sin(C.curve / 2)
+      const bothSides = paint.clone()
+
+      bothSides.side = THREE.DoubleSide
+      block(1, 1, 1, 0, h - rise * C.rest / 2, back + radius, bothSides, new THREE.CylinderGeometry(1, 1, 1, 24, 1, true, Math.PI - C.curve / 2, C.curve)).scale.set(radius, rise * C.rest, radius)
       break
     }
     case ITEM_SHAPE.Rug:
       block(w, 0.01, d, 0, 0.005, 0)
       break
-    case ITEM_SHAPE.Plant: {
-      // Leaf clusters around a stem, filling its width and height, so it reads as a plant rather than a ball (photos
-      // drew the ball's plant wider).
-      const pot = Math.min(0.4, h * 0.3)
-
-      round(w * 0.55, pot, d * 0.55, pot / 2, 0.5, 0.4, material(BUILDER.scene.pot))
-      const top = h - pot
-
-      round(0.03, top * 0.6, 0.03, pot + top * 0.3, 0.5, 0.5, darker)
-
-      for (const [fx, fy, fz, size] of PLANT_CLUSTERS) {
-        const leaves = block(1, 1, 1, 0, 0, 0, paint, new THREE.SphereGeometry(0.5, 16, 12))
-
-        leaves.scale.set(w * size, top * size, d * size)
-        leaves.position.set(fx * (w / 2) * (1 - size), pot + top * (size / 2 + fy * (1 - size)), fz * (d / 2) * (1 - size))
-      }
-
+    case ITEM_SHAPE.Plant:
+      plantModel(block, { width: w, height: h, depth: d }, item.color, Math.round(item.width * 13 + item.height * 7 + item.depth))
       break
-    }
     case ITEM_SHAPE.Lamp: {
       const shadeHeight = Math.min(0.35, h * 0.25)
 
@@ -1960,18 +1982,48 @@ function piece(
     default: {
       // Under a worktop the unit stops at its underside, so the two never share a face (they would flicker).
       const body = item.worktop ? h - BUILDER.scene.worktop.thickness : h
+      // Fitted cabinetry, and furniture with doors or drawers (a wardrobe, a nightstand), gets its fronts.
+      const fitted = !!options.fittings && (isCabinet(item) || BUILDER.frontedWords.test(item.label))
+      // Fitted cabinetry stands on a plinth set back under its doors.
+      const plinth = fitted ? Math.min(BUILDER.scene.fittings.plinth.height, body * 0.15) : 0
 
-      block(w, body, d, 0, body / 2, 0)
+      if (!fitted && BUILDER.shelfWords.test(item.label)) {
+        // A bookcase: open shelves with books, not a closed box.
+        shelfModel(block, { width: w, height: h, depth: d }, paint, Math.round(item.width * 31 + item.height * 17 + item.depth))
 
-      // Fitted cabinetry gets its fronts and handles, a sink unit its sink and tap, a vanity its basin.
-      if (options.fittings && isCabinet(item)) {
+        break
+      }
+
+      block(w, body - plinth, d, 0, plinth + (body - plinth) / 2, 0)
+
+      if (plinth > 0) {
+        const { inset, shade: darker } = BUILDER.scene.fittings.plinth
+
+        block(w, plinth, d - inset, 0, plinth / 2, -inset / 2, material(shade(item.color, darker)))
+      }
+
+      // Fitted cabinetry gets its fronts and handles (around its built-in oven or microwave), a sink unit its sink and
+      // tap, a unit with a hob its hob, a vanity its basin.
+      if (options.fittings && fitted) {
         const tall = !item.worktop && h > 1.2
+        const face = { width: w, bottom: plinth, top: body - 0.01, front: d / 2 }
+        const appliances = builtInAppliances(item.label)
 
-        cabinetFront(block, { width: w, bottom: Math.min(0.1, body * 0.15), top: body - 0.01, front: d / 2 }, item.color, options.fittings, tall ? "tall" : "base")
+        if (appliances.length > 0) {
+          applianceFront(block, face, item.color, options.fittings, appliances, tall)
+        } else if (BUILDER.drawerWords.test(item.label)) {
+          drawerFront(block, face, item.color, options.fittings)
+        } else {
+          cabinetFront(block, face, item.color, options.fittings, tall ? "tall" : "base")
+        }
       }
 
       if (options.fittings && item.worktop && BUILDER.sinkWords.test(item.label)) {
         sinkModel(block, { width: w, depth: d, top: h }, options.fittings)
+      }
+
+      if (options.fittings && item.worktop && isCabinet(item) && BUILDER.hobWords.test(item.label)) {
+        hobModel(block, { width: w, depth: d, top: h })
       }
 
       if (options.fittings && BUILDER.vanityWords.test(item.label)) {
@@ -1984,27 +2036,13 @@ function piece(
 }
 
 /**
- * A plant's leaf clusters: where each sits, from -1 to 1 across and deep and 0 (low) to 1 (high), and its size as a
- * share of the plant's width, depth and leafy height. Together they reach every side of the plant's box.
- */
-const PLANT_CLUSTERS = [
-  [0, 0.45, 0, 0.62],
-  [-1, 0.35, 0.3, 0.45],
-  [1, 0.4, -0.3, 0.45],
-  [0.3, 1, 0.4, 0.42],
-  [-0.4, 0.85, -0.5, 0.42],
-  [0.2, 0, 1, 0.4],
-  [-0.2, 0.1, -1, 0.4],
-] as const
-
-/**
  * The floor's material: its pattern painted in its color, repeated every `FLOOR_TILE_METRES` (the floor's texture
  * coordinates are in metres).
  * @param plan - The room.
  * @param anisotropy - The sharpest texture filtering the GPU offers.
  */
 function floorMaterial(plan: Plan, anisotropy: number) {
-  return tileMaterial((context, size) => paintFloor(context, plan.floorType, plan.floorColor, size, plan.finish.fittings.tiles), 1 / FLOOR_TILE_METRES, 1 / FLOOR_TILE_METRES, anisotropy, 0.7)
+  return tileMaterial((context, size) => paintFloor(context, plan.floorType, plan.floorColor, size, plan.finish.fittings.tiles), 1 / FLOOR_TILE_METRES, 1 / FLOOR_TILE_METRES, anisotropy, 0.7, BUILDER.scene.finish.floorRelief)
 }
 
 /**
@@ -2015,19 +2053,38 @@ function floorMaterial(plan: Plan, anisotropy: number) {
  * @param anisotropy - The sharpest texture filtering the GPU offers.
  * @param roughness - How rough it looks.
  */
-function tileMaterial(paint: (context: CanvasRenderingContext2D, size: number) => void, repeatX: number, repeatY: number, anisotropy: number, roughness = 0.85) {
+function tileMaterial(paint: (context: CanvasRenderingContext2D, size: number) => void, repeatX: number, repeatY: number, anisotropy: number, roughness = 0.85, relief = 0) {
+  const side = BUILDER.scene.finish.tileCanvas
   const canvas = document.createElement("canvas")
+  const tiled = (source: HTMLCanvasElement, colorSpace: THREE.ColorSpace) => {
+    const made = new THREE.CanvasTexture(source)
 
-  canvas.width = canvas.height = 512
-  paint(canvas.getContext("2d")!, 512)
-  const texture = new THREE.CanvasTexture(canvas)
+    made.colorSpace = colorSpace
+    made.wrapS = made.wrapT = THREE.RepeatWrapping
+    made.repeat.set(repeatX, repeatY)
+    made.anisotropy = anisotropy
 
-  texture.colorSpace = THREE.SRGBColorSpace
-  texture.wrapS = texture.wrapT = THREE.RepeatWrapping
-  texture.repeat.set(repeatX, repeatY)
-  texture.anisotropy = anisotropy
+    return made
+  }
 
-  return new THREE.MeshStandardMaterial({ map: texture, roughness, metalness: 0 })
+  canvas.width = canvas.height = side
+  paint(canvas.getContext("2d")!, side)
+  const texture = tiled(canvas, THREE.SRGBColorSpace)
+
+  if (relief <= 0) {
+    return new THREE.MeshStandardMaterial({ map: texture, roughness, metalness: 0 })
+  }
+
+  // The same pattern as relief: its darker lines (board edges, grout, mortar) lie lower and catch the light.
+  const bumps = document.createElement("canvas")
+
+  bumps.width = bumps.height = side
+  const context = bumps.getContext("2d", { willReadFrequently: true })!
+
+  context.drawImage(canvas, 0, 0)
+  toRelief(context, side)
+
+  return new THREE.MeshStandardMaterial({ map: texture, roughness, metalness: 0, normalMap: tiled(bumps, THREE.NoColorSpace), normalScale: new THREE.Vector2(relief, relief) })
 }
 
 /**
@@ -2040,15 +2097,21 @@ function material(color: string, roughness: number = BUILDER.scene.sheen.plain) 
 }
 
 /**
- * How rough (unshiny) an object's surface is for its sheen: matte rough, gloss smooth; an object without one is plain.
- * @param sheen - Its sheen, if any.
+ * Frees a material and its own textures (its color, relief, roughness and fade); shared ones stay (see `isShared`).
+ * @param m - The material.
  */
-function sheenRoughness(sheen: Sheen | null | undefined) {
-  return sheen ? BUILDER.scene.sheen[sheen] : BUILDER.scene.sheen.plain
+function release(m: THREE.MeshStandardMaterial) {
+  for (const map of [m.map, m.normalMap, m.roughnessMap, m.alphaMap]) {
+    if (!isShared(map)) {
+      map?.dispose()
+    }
+  }
+
+  m.dispose()
 }
 
 /**
- * Frees a scene's geometries, materials and textures.
+ * Frees a scene's GPU memory: its meshes' geometry, materials and their own textures (shared ones stay, see `isShared`).
  * @param scene - The scene.
  */
 function dispose(scene: THREE.Scene) {
@@ -2060,11 +2123,7 @@ function dispose(scene: THREE.Scene) {
     object.geometry.dispose()
 
     for (const m of [object.material].flat() as THREE.MeshStandardMaterial[]) {
-      if (!isShared(m.map)) {
-        m.map?.dispose()
-      }
-
-      m.dispose()
+      release(m)
     }
   })
 }

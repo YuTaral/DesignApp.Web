@@ -2,7 +2,7 @@ import * as THREE from "three"
 
 import { BASIN, BUILDER, CABINET_FRONTS, HANDLE_STYLE, HARDWARE, HARDWARE_NAMES, KITCHEN_SINK, KITCHEN_TAP } from "@/lib/constants"
 import type { RoomFittings } from "./api"
-import { shade } from "./floor-texture"
+import { seeded, shade } from "./floor-texture"
 
 /** Adds a box (or another shape in its place) to a model: its width, height and depth, its middle, and its look. */
 export type Block = (bw: number, bh: number, bd: number, x: number, y: number, z: number, look?: THREE.Material, geometry?: THREE.BufferGeometry) => THREE.Mesh
@@ -72,6 +72,210 @@ export function cabinetFront(block: Block, face: CabinetFace, color: string, fit
     }
 
     handle(block, metal, fittings, { x, side, each, bottom: face.bottom, top: face.top, z, kind })
+  }
+}
+
+/**
+ * An open bookcase in its own look: two sides, a top, a plinth, a back panel and shelves about every
+ * `BUILDER.scene.fittings.shelf.every` metres, with rows of books on each shelf in muted colors, gaps left here and
+ * there (the same every time for the same seed), so the guide shows a filled bookcase rather than a box.
+ * @param block - Adds a box to the bookcase's model.
+ * @param size - Its width, height and depth (metres).
+ * @param look - Its material.
+ * @param seed - Picks its books' pattern.
+ */
+export function shelfModel(block: Block, size: { width: number; height: number; depth: number }, look: THREE.Material, seed: number) {
+  const S = BUILDER.scene.fittings.shelf
+  const { width, height, depth } = size
+  const inner = width - 2 * S.board
+  const levels = Math.max(1, Math.round((height - S.kick - S.board) / S.every))
+  const step = (height - S.kick - S.board) / levels
+  const random = seeded(seed)
+  const covers = new Map<string, THREE.Material>()
+  const cover = (color: string) => {
+    const known = covers.get(color) ?? new THREE.MeshStandardMaterial({ color, roughness: 0.8 })
+
+    covers.set(color, known)
+
+    return known
+  }
+
+  if (inner <= 0.05 || step <= 0.1) {
+    block(width, height, depth, 0, height / 2, 0, look)
+
+    return
+  }
+
+  block(S.board, height, depth, -width / 2 + S.board / 2, height / 2, 0, look)
+  block(S.board, height, depth, width / 2 - S.board / 2, height / 2, 0, look)
+  block(inner, S.board, depth, 0, height - S.board / 2, 0, look)
+  block(inner, S.kick, depth - 0.02, 0, S.kick / 2, -0.01, look)
+  block(inner, height - S.kick - S.board, S.board / 2, 0, S.kick + (height - S.kick - S.board) / 2, -depth / 2 + S.board / 4, look)
+
+  for (let level = 0; level < levels; level++) {
+    const floor = S.kick + step * level
+    const room = step - (level > 0 ? S.board : 0) - 0.02
+    const tallest = Math.min(S.book.tallest, room)
+    let x = -inner / 2 + 0.01
+
+    if (level > 0) {
+      block(inner, S.board, depth - S.board / 2, 0, floor - S.board / 2, S.board / 4, look)
+    }
+
+    while (x < inner / 2 - 0.01) {
+      // Now and then a gap, as a real shelf has between its rows of books.
+      if (random() > S.filled) {
+        x += 0.06 + random() * 0.12
+        continue
+      }
+
+      const thick = S.book.thin + random() * (S.book.thick - S.book.thin)
+      const tall = tallest * (S.book.short + random() * (S.book.tall - S.book.short))
+
+      if (x + thick > inner / 2 - 0.01) {
+        break
+      }
+
+      block(thick, tall, depth * 0.7, x + thick / 2, floor + tall / 2, depth * 0.1, cover(S.colors[Math.floor(random() * S.colors.length)]))
+      x += thick + 0.002
+    }
+  }
+}
+
+/** A built-in appliance in a unit's front. */
+type Appliance = "oven" | "microwave" | "coffee"
+
+/**
+ * The built-in appliances a unit's name says it holds, from the bottom up: its oven (or two), then a microwave or a
+ * coffee machine. Empty for none.
+ * @param label - The unit's name.
+ */
+export function builtInAppliances(label: string) {
+  const ovens: Appliance[] = BUILDER.twoOvensWords.test(label) ? ["oven", "oven"] : BUILDER.ovenWords.test(label) ? ["oven"] : []
+  const above: Appliance[] = [...(BUILDER.microwaveWords.test(label) ? (["microwave"] as const) : []), ...(BUILDER.coffeeWords.test(label) ? (["coffee"] as const) : [])]
+
+  return [...ovens, ...above]
+}
+
+/**
+ * A front of drawers in rows (about `BUILDER.scene.fittings.drawers.height` each), each row in the room's front style
+ * with its handles near its top (a wide chest's rows split in two or more, as a real one's top drawers are), with a
+ * dark gap between the rows.
+ * @param block - Adds a box to the unit's model.
+ * @param face - Where the front is.
+ * @param color - The unit's color.
+ * @param fittings - How the room is fitted.
+ */
+export function drawerFront(block: Block, face: CabinetFace, color: string, fittings: RoomFittings) {
+  const sizes = BUILDER.scene.fittings.drawers
+  const rows = Math.max(1, Math.min(sizes.most, Math.round((face.top - face.bottom) / sizes.height)))
+  const each = (face.top - face.bottom) / rows
+  const gap = new THREE.MeshStandardMaterial({ color: shade(color, 0.5), roughness: 0.9 })
+
+  for (let row = 0; row < rows; row++) {
+    const bottom = face.bottom + each * row
+
+    cabinetFront(block, { ...face, bottom: bottom + sizes.gap / 2, top: bottom + each - sizes.gap / 2 }, color, fittings, "base")
+
+    if (row > 0) {
+      block(face.width, sizes.gap, 0.004, 0, bottom, face.front + 0.002, gap)
+    }
+  }
+}
+
+/**
+ * A cabinet's front holding built-in appliances, stacked from the bottom up (a tall unit's start at about eye level
+ * less an oven, a base unit's on its plinth), each in a steel frame with its dark glass, and the cabinet's doors in the
+ * room's style below and above them.
+ * @param block - Adds a box to the cabinet's model.
+ * @param face - Where the front is.
+ * @param color - The cabinet's color.
+ * @param fittings - How the room is fitted.
+ * @param appliances - Its appliances, from the bottom up (`builtInAppliances`).
+ * @param tall - Whether it is a tall unit rather than a base unit.
+ */
+export function applianceFront(block: Block, face: CabinetFace, color: string, fittings: RoomFittings, appliances: Appliance[], tall: boolean) {
+  const sizes = BUILDER.scene.fittings.appliance
+  const start = tall ? Math.max(face.bottom, Math.min(sizes.tallStart, face.top - sizes.oven)) : face.bottom
+  const steel = new THREE.MeshStandardMaterial({ color: sizes.steel, roughness: 0.35, metalness: 0.8 })
+  const glass = new THREE.MeshStandardMaterial({ color: sizes.glass, roughness: 0.08, metalness: 0.2 })
+  let at = start
+
+  for (const appliance of appliances) {
+    const height = sizes[appliance]
+
+    if (at + height > face.top) {
+      break
+    }
+
+    applianceModel(block, { width: face.width - 0.02, bottom: at, height, front: face.front }, appliance, steel, glass)
+    at += height
+  }
+
+  if (start - face.bottom >= sizes.doorMin) {
+    cabinetFront(block, { ...face, top: start - 0.005 }, color, fittings, "base")
+  }
+
+  if (face.top - at >= sizes.doorMin) {
+    cabinetFront(block, { ...face, bottom: at + 0.005 }, color, fittings, "upper")
+  }
+}
+
+/**
+ * One built-in appliance's front: a steel frame with an oven's control strip, handle and window, a microwave's window
+ * beside its controls, or a coffee machine's panel over its spout's dark recess.
+ * @param block - Adds a box to the cabinet's model.
+ * @param at - Its width, bottom, height and front (metres).
+ * @param appliance - Which appliance.
+ * @param steel - Its frame's steel.
+ * @param glass - Its dark glass.
+ */
+function applianceModel(block: Block, at: { width: number; bottom: number; height: number; front: number }, appliance: Appliance, steel: THREE.Material, glass: THREE.Material) {
+  const { width, bottom, height } = at
+  const z = at.front
+  const middle = bottom + height / 2
+
+  block(width, height - 0.006, 0.012, 0, middle, z + 0.006, steel)
+
+  if (appliance === "oven") {
+    block(width - 0.04, 0.06, 0.004, 0, bottom + height - 0.045, z + 0.013, glass)
+    block(width - 0.1, height - 0.2, 0.004, 0, bottom + (height - 0.14) / 2 + 0.02, z + 0.013, glass)
+    block(width * 0.75, 0.016, 0.02, 0, bottom + height - 0.105, z + 0.03, steel)
+
+    return
+  }
+
+  if (appliance === "microwave") {
+    block(width * 0.62, height - 0.08, 0.004, -width * 0.15, middle, z + 0.013, glass)
+    block(0.016, height * 0.6, 0.02, width * 0.2, middle, z + 0.03, steel)
+
+    return
+  }
+
+  block(width - 0.08, height * 0.35, 0.004, 0, bottom + height * 0.75, z + 0.013, glass)
+  block(width * 0.4, height * 0.4, 0.004, 0, bottom + height * 0.3, z + 0.013, new THREE.MeshStandardMaterial({ color: BUILDER.scene.fittings.appliance.recess, roughness: 0.9 }))
+}
+
+/**
+ * An induction hob set into a unit's worktop: a black glass panel with its four cooking zones.
+ * @param block - Adds a box to the unit's model.
+ * @param size - The unit's width and depth, and the worktop's top (metres).
+ */
+export function hobModel(block: Block, size: { width: number; depth: number; top: number }) {
+  const sizes = BUILDER.scene.fittings.appliance
+  const width = Math.min(sizes.hob.width, size.width - 0.04)
+  const depth = Math.min(sizes.hob.depth, size.depth - 0.08)
+  const glass = new THREE.MeshStandardMaterial({ color: sizes.glass, roughness: 0.08, metalness: 0.2 })
+  const zone = new THREE.MeshStandardMaterial({ color: sizes.zone, roughness: 0.3 })
+
+  if (width <= 0.2 || depth <= 0.2) {
+    return
+  }
+
+  block(width, 0.006, depth, 0, size.top + 0.003, 0.02, glass)
+
+  for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+    block(1, 1, 1, (x * width) / 4, size.top + 0.0065, 0.02 + (z * depth) / 4, zone, new THREE.CylinderGeometry(sizes.hob.zone, sizes.hob.zone, 0.001, 32))
   }
 }
 

@@ -1,6 +1,6 @@
 import * as THREE from "three"
 
-import { BUILDER, type Sheen, type SurfaceTexture } from "@/lib/constants"
+import { BUILDER, SHEEN, type Sheen, type SurfaceTexture } from "@/lib/constants"
 import { seeded } from "./floor-texture"
 
 /** A texture's side, in pixels. */
@@ -9,23 +9,48 @@ const TEXTURE_SIZE = 256
 /** The textures painted so far, by kind; painted once and shared by every scene (never freed, see `isShared`). */
 const painted = new Map<string, THREE.Texture>()
 
+/** A material family's look (see `BUILDER.scene.looks`), with the finishes it may have. */
+type Look = (typeof BUILDER.scene.looks)[number] & { bump?: number; rough?: boolean; coat?: number; brushed?: number; glass?: boolean; velvet?: boolean }
+
 /**
  * The look of an object's material in 3D: its color under the fine texture of its family (wood grain, a weave, marble's
- * veins), as rough and metallic as the family is (see `BUILDER.scene.looks`); velvet gets a soft sheen. Its own sheen,
- * when picked, sets how rough it is. A textured look's meshes need texture coordinates in metres (`metricUvs`).
+ * veins) with that texture's relief, so it catches the light, as rough and metallic as the family is (see
+ * `BUILDER.scene.looks`), wood and stone a little shinier and duller in places; then its finish: a clear glossy coat
+ * (gloss, lacquer, leather, glazed ceramic), brushed metal's streaked shine, glass's see-through look, velvet's soft
+ * sheen. Its own sheen, when picked, sets how rough it is, and a gloss one adds the coat. A textured look's meshes need
+ * texture coordinates in metres (`metricUvs`).
  * @param color - Its color.
  * @param made - What it is made of; empty for none (plain).
  * @param sheen - Its sheen, if picked.
  */
 export function surface(color: string, made: string | null | undefined, sheen: Sheen | null | undefined) {
   const name = (made ?? "").toLowerCase()
-  const family = name ? BUILDER.scene.looks.find((look) => look.words.some((word) => name.includes(word.toLowerCase()))) : undefined
+  const family: Look | undefined = name ? BUILDER.scene.looks.find((look) => look.words.some((word) => name.includes(word.toLowerCase()))) : undefined
+  const finish = BUILDER.scene.finish
   const roughness = sheen ? BUILDER.scene.sheen[sheen] : (family?.roughness ?? BUILDER.scene.sheen.plain)
-  const map = family?.texture ? texture(family.texture, family.tile) : null
-  const base = { color: new THREE.Color(color), roughness, metalness: family?.metalness ?? 0, map }
+  const kind = family?.texture ?? null
+  const relief = kind && family?.bump ? family.bump : 0
+  const base = {
+    color: new THREE.Color(color),
+    roughness,
+    metalness: family?.metalness ?? 0,
+    map: kind ? texture(kind, family!.tile) : null,
+    normalMap: kind && relief ? reliefMap(kind, family!.tile) : null,
+    normalScale: new THREE.Vector2(relief, relief),
+    roughnessMap: kind && family?.rough ? roughnessMap(kind, family.tile) : null,
+  }
+  const coat = sheen === SHEEN.Gloss ? 1 : (family?.coat ?? 0)
 
-  if (family && "velvet" in family && family.velvet) {
-    return new THREE.MeshPhysicalMaterial({ ...base, sheen: 1, sheenRoughness: 0.45, sheenColor: new THREE.Color(color).lerp(new THREE.Color("#FFFFFF"), 0.35) })
+  if (family?.glass) {
+    return new THREE.MeshStandardMaterial({ ...base, transparent: true, opacity: finish.glassOpacity, depthWrite: false })
+  }
+
+  if (family?.velvet) {
+    return new THREE.MeshPhysicalMaterial({ ...base, sheen: 1, sheenRoughness: finish.velvetRoughness, sheenColor: new THREE.Color(color).lerp(new THREE.Color("#FFFFFF"), finish.velvetLight) })
+  }
+
+  if (coat > 0 || family?.brushed) {
+    return new THREE.MeshPhysicalMaterial({ ...base, clearcoat: coat, clearcoatRoughness: finish.coatRoughness, anisotropy: family?.brushed ?? 0 })
   }
 
   return new THREE.MeshStandardMaterial(base)
@@ -36,8 +61,10 @@ export function surface(color: string, made: string | null | undefined, sheen: S
  * face looks to (a box's top from above, its front from the front), so a texture keeps its real size on every part
  * whatever its shape or size.
  * @param object - The object.
+ * @param upright - Whether its streaks (wood grain) run up its sides, as on cabinet doors, rather than along each face's
+ *   longer side.
  */
-export function metricUvs(object: THREE.Object3D) {
+export function metricUvs(object: THREE.Object3D, upright = false) {
   object.traverse((mesh) => {
     if (!(mesh instanceof THREE.Mesh) || !(mesh.material instanceof THREE.MeshStandardMaterial) || !mesh.material.map) {
       return
@@ -58,7 +85,8 @@ export function metricUvs(object: THREE.Object3D) {
     for (let i = 0; i < position.count; i++) {
       const [x, y, z] = [position.getX(i) * sx, position.getY(i) * sy, position.getZ(i) * sz]
       const [nx, ny, nz] = [Math.abs(normal.getX(i)), Math.abs(normal.getY(i)), Math.abs(normal.getZ(i))]
-      const [u, v] = nx >= ny && nx >= nz ? along(z, y, size.z, size.y) : ny >= nz ? along(x, z, size.x, size.z) : along(x, y, size.x, size.y)
+      const side = (first: number, firstSize: number) => (upright ? [y, first] : along(first, y, firstSize, size.y))
+      const [u, v] = nx >= ny && nx >= nz ? side(z, size.z) : ny >= nz ? along(x, z, size.x, size.z) : side(x, size.x)
 
       uv[i * 2] = u
       uv[i * 2 + 1] = v
@@ -160,7 +188,62 @@ function fade(kind: "patch" | "round" | "up" | "down") {
  * @param tile - How often it repeats, in metres.
  */
 function texture(kind: SurfaceTexture, tile: number) {
-  return shared(`${kind}-${tile}`, 1 / tile, (context, size) => paint(context, size, kind))
+  return shared(`${kind}-${tile}`, 1 / tile, (context, size) => paint(context, size, kind), THREE.SRGBColorSpace)
+}
+
+/**
+ * A material's fine texture as relief (a normal map): its darker detail lies lower, so grain, weave and chips catch the
+ * light from the side.
+ * @param kind - Which texture.
+ * @param tile - How often it repeats, in metres.
+ */
+function reliefMap(kind: SurfaceTexture, tile: number) {
+  return shared(`${kind}-${tile}-relief`, 1 / tile, (context, size) => {
+    paint(context, size, kind)
+    toRelief(context, size)
+  })
+}
+
+/**
+ * A material's fine texture as roughness: its darker detail a little shinier than around it.
+ * @param kind - Which texture.
+ * @param tile - How often it repeats, in metres.
+ */
+function roughnessMap(kind: SurfaceTexture, tile: number) {
+  return shared(`${kind}-${tile}-rough`, 1 / tile, (context, size) => paint(context, size, kind))
+}
+
+/**
+ * Turns a painted canvas into a normal map of it, its light parts high and its dark parts low, the edges
+ * wrapping round so it tiles.
+ * @param context - The canvas.
+ * @param size - Its side, in pixels.
+ */
+export function toRelief(context: CanvasRenderingContext2D, size: number) {
+  const image = context.getImageData(0, 0, size, size)
+  const height = new Float32Array(size * size)
+  const depth = BUILDER.scene.finish.relief
+
+  for (let i = 0; i < height.length; i++) {
+    height[i] = (0.2126 * image.data[i * 4] + 0.7152 * image.data[i * 4 + 1] + 0.0722 * image.data[i * 4 + 2]) / 255
+  }
+
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const at = (dx: number, dy: number) => height[((y + dy + size) % size) * size + ((x + dx + size) % size)]
+      // The canvas's rows run down while the texture's v runs up (it is flipped when uploaded), hence dy's sign.
+      const [nx, ny] = [-(at(1, 0) - at(-1, 0)) * depth, (at(0, 1) - at(0, -1)) * depth]
+      const length = Math.hypot(nx, ny, 1)
+      const pixel = (y * size + x) * 4
+
+      image.data[pixel] = Math.round((nx / length / 2 + 0.5) * 255)
+      image.data[pixel + 1] = Math.round((ny / length / 2 + 0.5) * 255)
+      image.data[pixel + 2] = Math.round((1 / length / 2 + 0.5) * 255)
+      image.data[pixel + 3] = 255
+    }
+  }
+
+  context.putImageData(image, 0, 0)
 }
 
 /**
@@ -168,8 +251,9 @@ function texture(kind: SurfaceTexture, tile: number) {
  * @param key - Which texture.
  * @param repeat - How many times it repeats per metre.
  * @param draw - Paints it.
+ * @param colorSpace - Its colors' space: sRGB for a color, none (the default) for data such as a fade, relief or roughness.
  */
-function shared(key: string, repeat: number, draw: (context: CanvasRenderingContext2D, size: number) => void) {
+function shared(key: string, repeat: number, draw: (context: CanvasRenderingContext2D, size: number) => void, colorSpace: THREE.ColorSpace = THREE.NoColorSpace) {
   const known = painted.get(key)
 
   if (known) {
@@ -179,13 +263,13 @@ function shared(key: string, repeat: number, draw: (context: CanvasRenderingCont
   const canvas = document.createElement("canvas")
 
   canvas.width = canvas.height = TEXTURE_SIZE
-  draw(canvas.getContext("2d")!, TEXTURE_SIZE)
+  draw(canvas.getContext("2d", { willReadFrequently: true })!, TEXTURE_SIZE)
   const made = new THREE.CanvasTexture(canvas)
 
   made.wrapS = made.wrapT = THREE.RepeatWrapping
   made.repeat.set(repeat, repeat)
   made.anisotropy = 8
-  made.colorSpace = key.startsWith("fade") ? THREE.NoColorSpace : THREE.SRGBColorSpace
+  made.colorSpace = colorSpace
   made.userData.shared = true
   painted.set(key, made)
 
