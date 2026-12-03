@@ -2,7 +2,7 @@ import * as THREE from "three"
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js"
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js"
 
-import { BUILDER } from "@/lib/constants"
+import { BUILDER, ITEM_SHAPE } from "@/lib/constants"
 import type { Plan, PlanItem } from "./api"
 import { dispose, objectModel } from "./scene-3d"
 
@@ -16,10 +16,16 @@ export class ObjectPreview {
   private readonly scene = new THREE.Scene()
   private readonly camera: THREE.PerspectiveCamera
   private readonly controls: OrbitControls
-  private readonly environment: THREE.Texture
+  private readonly sun: THREE.DirectionalLight
+  private readonly environment: THREE.WebGLRenderTarget
+  private readonly floor = new THREE.Mesh(
+    new THREE.PlaneGeometry(1, 1),
+    new THREE.ShadowMaterial({ opacity: 0.22, depthWrite: false })
+  )
   private readonly onTurn: (degrees: number) => void
   private shown: THREE.Object3D | null = null
   private fitted = false
+  private ceilingView = false
 
   /**
    * @param canvas - The canvas to draw on.
@@ -30,20 +36,36 @@ export class ObjectPreview {
     const P = BUILDER.preview
     const sun = new THREE.DirectionalLight(BUILDER.scene.sky, P.sun)
 
+    this.sun = sun
     this.onTurn = onTurn
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true })
+    this.renderer.shadowMap.enabled = true
+    this.renderer.shadowMap.type = THREE.PCFShadowMap
     this.renderer.outputColorSpace = THREE.SRGBColorSpace
     this.renderer.toneMapping = THREE.NeutralToneMapping
     this.renderer.toneMappingExposure = BUILDER.scene.exposure
     const generator = new THREE.PMREMGenerator(this.renderer)
 
-    this.environment = generator.fromScene(new RoomEnvironment(), 0.04).texture
+    const studio = new RoomEnvironment()
+
+    this.environment = generator.fromScene(studio, 0.04)
+    studio.dispose()
     generator.dispose()
-    this.scene.environment = this.environment
+    this.scene.environment = this.environment.texture
     this.scene.environmentIntensity = P.environment
     this.scene.add(new THREE.HemisphereLight(BUILDER.scene.sky, BUILDER.scene.ground, P.sky))
+    sun.castShadow = true
+    sun.shadow.mapSize.set(1024, 1024)
+    sun.shadow.normalBias = 0.002
     sun.position.set(...P.sunAt)
     this.scene.add(sun)
+    this.floor.rotation.x = -Math.PI / 2
+    this.floor.receiveShadow = true
+    this.scene.add(this.floor)
+    const rim = new THREE.DirectionalLight("#FFF0D7", 1.1)
+
+    rim.position.set(-2, 3, -3)
+    this.scene.add(rim)
     this.camera = new THREE.PerspectiveCamera(P.fov, 1, 0.01, 100)
     this.controls = new OrbitControls(this.camera, canvas)
     // All the way round, and over the top and underneath.
@@ -63,6 +85,42 @@ export class ObjectPreview {
    */
   show(plan: Plan, item: PlanItem) {
     const next = objectModel(plan, item)
+    const recessed = item.shape === ITEM_SHAPE.Spotlight
+
+    if (recessed !== this.ceilingView) {
+      this.ceilingView = recessed
+      this.fitted = false
+    }
+
+    if (recessed) {
+      const fixture = new THREE.Box3().setFromObject(next)
+      const size = fixture.getSize(new THREE.Vector3())
+      const rim = BUILDER.scene.lights.spot.radius
+      // Keep a broad ceiling surface behind a row so the patch does not read as a mounting track.
+      const ceilingSpan = Math.max(size.x, size.z) * 0.65
+      const ceiling = new THREE.Mesh(
+        new THREE.PlaneGeometry(Math.max(size.x, ceilingSpan) + rim * 1.8, Math.max(size.z, ceilingSpan) + rim * 1.8),
+        new THREE.MeshBasicMaterial({ color: plan.finish.ceilingColor })
+      )
+
+      ceiling.rotation.x = Math.PI / 2
+      ceiling.position.y = fixture.max.y + 0.002
+      next.add(ceiling)
+    }
+
+    const bounds = new THREE.Box3().setFromObject(next)
+    const radius = Math.max(0.1, bounds.getBoundingSphere(new THREE.Sphere()).radius)
+    const shadow = this.sun.shadow.camera
+
+    // Thin lamp stems and open shades cast recognizable silhouettes that can read as a second lamp.
+    this.floor.visible = !recessed && item.shape !== ITEM_SHAPE.Lamp
+    this.floor.position.y = bounds.min.y - 0.002
+    this.floor.scale.setScalar(radius * 6)
+
+    // Keep fine self-shadowing on small fittings as well as full-sized furniture.
+    this.sun.position.set(...BUILDER.preview.sunAt).normalize().multiplyScalar(radius * 3)
+    Object.assign(shadow, { left: -radius, right: radius, top: radius, bottom: -radius, near: radius, far: radius * 5 })
+    shadow.updateProjectionMatrix()
 
     if (this.shown) {
       this.scene.remove(this.shown)
@@ -94,6 +152,9 @@ export class ObjectPreview {
 
     this.controls.dispose()
     this.environment.dispose()
+    this.sun.shadow.dispose()
+    this.floor.geometry.dispose()
+    this.floor.material.dispose()
     this.renderer.dispose()
     this.renderer.forceContextLoss()
   }
@@ -112,12 +173,26 @@ export class ObjectPreview {
     }
 
     const size = new THREE.Box3().setFromObject(this.shown).getSize(new THREE.Vector3())
-    const across = Math.max(size.x, size.z, 0.1)
     const half = Math.tan(THREE.MathUtils.degToRad(P.fov) / 2)
-    const distance = (Math.max(size.y / 2 / half, across / 2 / (half * this.camera.aspect)) + across / 2) * P.margin
     const from = this.fitted
       ? this.camera.position.clone().sub(this.controls.target).normalize()
-      : new THREE.Vector3().setFromSphericalCoords(1, P.polar, P.azimuth)
+      : new THREE.Vector3().setFromSphericalCoords(1, this.ceilingView ? Math.PI - P.polar * 0.62 : P.polar, P.azimuth)
+
+    const right = new THREE.Vector3().crossVectors(this.camera.up, from).normalize()
+    const up = new THREE.Vector3().crossVectors(from, right)
+    let distance = 0.1
+
+    // Fit all eight corners in perspective, including the near corner of a long chaise.
+    for (const x of [-size.x / 2, size.x / 2]) {
+      for (const y of [-size.y / 2, size.y / 2]) {
+        for (const z of [-size.z / 2, size.z / 2]) {
+          const corner = new THREE.Vector3(x, y, z)
+          const extent = Math.max(Math.abs(corner.dot(right)) / this.camera.aspect, Math.abs(corner.dot(up)))
+
+          distance = Math.max(distance, corner.dot(from) + P.margin * extent / half)
+        }
+      }
+    }
 
     this.controls.target.set(0, 0, 0)
     this.controls.minDistance = distance * P.closest

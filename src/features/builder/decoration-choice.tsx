@@ -98,7 +98,7 @@ export function DecorationChoice({
             addOther()
           }}
         />
-        <Button type="button" variant="outline" disabled={full || !other.trim()} onClick={addOther} data-decoration-add>
+        <Button type="button" variant="outline" className="h-10" disabled={full || !other.trim()} onClick={addOther} data-decoration-add>
           <PlusIcon data-icon="inline-start" />
           Add
         </Button>

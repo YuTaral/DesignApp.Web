@@ -66,7 +66,7 @@ export function ObjectPreviewView({ plan, item }: { plan: Plan; item: PlanItem }
   }
 
   return (
-    <figure className="relative overflow-hidden rounded-xl border bg-gradient-to-b from-muted/30 to-muted/70" data-object-preview data-preview-angle={angle} ref={frame}>
+    <figure className="relative overflow-hidden rounded-xl border bg-gradient-to-b from-[#eeece8] via-[#f5f3ef] to-[#ddd9d2]" data-object-preview data-preview-angle={angle} ref={frame}>
       <figcaption className="pointer-events-none absolute top-2 right-2 flex items-center gap-1.5 rounded-full bg-background/80 px-2.5 py-1 text-xs text-muted-foreground backdrop-blur-sm">
         <Rotate3dIcon className="size-3.5" aria-hidden />
         Drag to turn · scroll to zoom

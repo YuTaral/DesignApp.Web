@@ -66,7 +66,7 @@ export function surface(color: string, made: string | null | undefined, sheen: S
  */
 export function metricUvs(object: THREE.Object3D, upright = false) {
   object.traverse((mesh) => {
-    if (!(mesh instanceof THREE.Mesh) || !(mesh.material instanceof THREE.MeshStandardMaterial) || !mesh.material.map) {
+    if (!(mesh instanceof THREE.Mesh) || !(mesh.material instanceof THREE.MeshStandardMaterial) || !mesh.material.map || mesh.userData.keepUvs) {
       return
     }
 

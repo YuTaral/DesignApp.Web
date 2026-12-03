@@ -6,11 +6,15 @@ import {
   BACKSPLASH,
   BUILDER,
   CASING,
+  CABINET_FRONTS,
+  HANDLE_STYLE,
+  HARDWARE,
   CEILING_STYLE,
   COVERING_KIND,
   CURTAIN_LENGTH,
   ITEM_FORM,
   ITEM_SHAPE,
+  STYLE_DETAILS,
   MOULDING,
   PANORAMA,
   PLAN_SIDE,
@@ -27,6 +31,11 @@ import type { ItemBox, OutlinePoint, Plan, PlanItem, PlanShot, RoomFittings, Win
 import { applianceFront, basinModel, builtInAppliances, cabinetFront, drawerFront, hobModel, shelfModel, sinkModel } from "./cabinet-3d"
 import { isCurtains } from "./covering"
 import { isCabinet } from "./fittings"
+import { catalogDesign } from "./living-room-designs"
+import { ceilingDesign, shadePreset } from "./living-room-light-models"
+import { livingFloorPreset } from "./living-room-models"
+import { livingWallPreset, openingPreset } from "./living-room-wall-models"
+import { coffeeTablePreset, mediaStandPreset } from "./product-models"
 import { plantModel } from "./plant-3d"
 import { isCeilingLight, isLightOn, spotGrid, trackHeads } from "./lights"
 import { contactShadow, cornerShading, isShared, metricUvs, surface, toRelief } from "./look-3d"
@@ -246,6 +255,12 @@ export function objectModel(plan: Plan, item: PlanItem) {
 
   group.position.set(0, 0, 0)
   group.rotation.set(0, 0, 0)
+  // The preview has its own ground shadows. Reusing the room's planar shadow cards can look like duplicate hardware.
+  group.traverse((part) => {
+    if (part.userData.shading) {
+      part.visible = false
+    }
+  })
   holder.add(group)
 
   const middle = new THREE.Box3().setFromObject(holder).getCenter(new THREE.Vector3())
@@ -352,21 +367,26 @@ function atCamera(item: PlanItem, camera: { x: number; y: number }) {
  * no shading strips. A Realistic photo's guide is drawn so: the image model copied a lit 3D view's rendered look, but
  * took a sketch for the layout alone and painted real materials and light (December 2026 test). The floor is its plain
  * planned color, without its pattern: seen from the side, its planks' joints read as a grid and the photos made tiles
- * of them; the prompt names the floor, and a run's later views copy it from the first.
+ * of them; the prompt names the floor, and a run's later views copy it from the first. Selected construction presets
+ * retain diffuse face shading so adjacent cushions, hardware and shelves stay separate in the sketch.
  * @param scene - The room, built by `buildScene`; its materials are swapped, and the old ones freed (not their textures,
  *   which the new ones keep).
  * @param floorColor - The floor's planned color (its pattern carried it).
  */
 function flatten(scene: THREE.Scene, floorColor: string) {
-  const flat = (material: THREE.Material) => {
+  const sketchMaterial = (material: THREE.Material, showConstruction: boolean) => {
     const { color, map } = material as THREE.MeshStandardMaterial
-    const sketch = new THREE.MeshBasicMaterial({
+    const options = {
       color: color ? color.clone() : new THREE.Color(BUILDER.scene.sketchBlank),
       map: map ?? null,
       side: material.side,
       transparent: material.transparent,
       opacity: material.opacity,
-    })
+      depthWrite: material.depthWrite,
+    }
+    const sketch = showConstruction
+      ? new THREE.MeshLambertMaterial({ ...options, emissive: options.color, emissiveIntensity: 0.13 })
+      : new THREE.MeshBasicMaterial(options)
 
     material.dispose()
 
@@ -384,7 +404,9 @@ function flatten(scene: THREE.Scene, floorColor: string) {
       return
     }
 
-    object.material = Array.isArray(object.material) ? object.material.map(flat) : flat(object.material)
+    const swap = (material: THREE.Material) => sketchMaterial(material, object.userData.showConstruction === true)
+
+    object.material = Array.isArray(object.material) ? object.material.map(swap) : swap(object.material)
 
     if (object.userData.surface === MASK_ID.floor) {
       Object.assign(object.material as THREE.MeshBasicMaterial, { map: null, color: new THREE.Color(floorColor) })
@@ -482,14 +504,23 @@ function ceilingFixture(plan: Plan, item: PlanItem, on: boolean) {
   const [w, d, drop] = [item.width / 100, item.depth / 100, Math.min(item.height / 100, plan.height - 0.1)]
   const tone = L.tones[plan.finish.tone]
   // A shade in its own material's look (linen, rattan, opal glass, chrome...), open below: seen from under it, its inside shows.
-  const shadeMaterial = surface(item.color, item.material, null)
+  const style = item.style && STYLE_DETAILS[item.style]
+  const shadeMaterial = surface(item.color, item.material, item.sheen)
   // Its frame (a lantern's cap and ring, a chandelier's ring) in the metal picked, else dark metal.
-  const metal = BUILDER.metalWords.test(item.material ?? "") ? surface(item.color, item.material, null) : material(L.metal)
+  const metal = BUILDER.metalWords.test(item.material ?? "") ? surface(item.color, item.material, null) : style ? surface(style.trim, style.finish, null) : material(L.metal)
 
   shadeMaterial.side = THREE.DoubleSide
   const glow = new THREE.MeshStandardMaterial({ color: on ? tone : item.color, emissive: tone, emissiveIntensity: on ? L.glow : L.off })
   const glass = new THREE.MeshStandardMaterial({ color: BUILDER.scene.glass, transparent: true, opacity: L.lantern.glass, roughness: 0.05, side: THREE.DoubleSide })
   const put = placer(group)
+
+  if (ceilingDesign(blockAdder(group, shadeMaterial), item, top, drop, shadeMaterial, metal, glow)) {
+    metricUvs(group)
+    group.position.set(item.x / 100, 0, item.y / 100)
+    group.rotation.y = -THREE.MathUtils.degToRad(item.rotation)
+
+    return group
+  }
 
   switch (item.shape) {
     case ITEM_SHAPE.PendantLight: {
@@ -515,7 +546,7 @@ function ceilingFixture(plan: Plan, item: PlanItem, on: boolean) {
       }
 
       put(new THREE.CylinderGeometry(L.pendant.cord, L.pendant.cord, Math.max(0.01, drop - height)), metal, 0, top - (drop - height) / 2, 0)
-      put(new THREE.CylinderGeometry(radius * 0.25, radius, height, 32, 1, true), shadeMaterial, 0, top - drop + height / 2, 0)
+      put(new THREE.CylinderGeometry(radius * 0.25 * (style?.profile ?? 1), radius, height, 32, 1, true), shadeMaterial, 0, top - drop + height / 2, 0)
       put(new THREE.SphereGeometry(radius * 0.3, 16, 12), glow, 0, top - drop + radius * 0.25, 0)
       break
     }
@@ -529,7 +560,7 @@ function ceilingFixture(plan: Plan, item: PlanItem, on: boolean) {
         const { rods, bulb } = L.starburst
         const reach = Math.max(w, d) / 2 - bulb
         const middle = top - drop + reach + bulb
-        const rodMaterial = material(item.color, 0.4)
+        const rodMaterial = style ? metal : material(item.color, 0.4)
 
         put(new THREE.CylinderGeometry(0.008, 0.008, top - middle), metal, 0, (top + middle) / 2, 0)
         put(new THREE.SphereGeometry(0.04, 16, 12), rodMaterial, 0, middle, 0)
@@ -581,6 +612,10 @@ function ceilingFixture(plan: Plan, item: PlanItem, on: boolean) {
       const geometry = /square/i.test(item.label) ? new THREE.BoxGeometry(w, drop, d) : new THREE.CylinderGeometry(w / 2, (w / 2) * 0.9, drop, 40)
 
       put(geometry, glow, 0, top - drop / 2, 0)
+
+      const rim = put(geometry.clone(), metal, 0, top - drop * 0.18, 0)
+
+      rim.scale.set(1.015, 0.36 * (style?.profile ?? 1), 1.015)
       break
     }
 
@@ -592,7 +627,8 @@ function ceilingFixture(plan: Plan, item: PlanItem, on: boolean) {
           const x = across === 1 ? 0 : -w / 2 + (c * w) / (across - 1)
           const z = deep === 1 ? 0 : -d / 2 + (r * d) / (deep - 1)
 
-          put(new THREE.CylinderGeometry(L.spot.radius, L.spot.radius, 0.01, 24), glow, x, top - 0.005, z)
+          put(new THREE.CylinderGeometry(L.spot.radius * 1.2, L.spot.radius * 1.2, 0.014, 32), metal, x, top - 0.005, z)
+          put(new THREE.CylinderGeometry(L.spot.radius, L.spot.radius, 0.01, 24), glow, x, top - 0.011, z)
         }
       }
 
@@ -721,6 +757,14 @@ function buildScene(plan: Plan, anisotropy: number, allWalls = false, environmen
     // A light that is on glows, and lights the room while there are lights left to spend.
     if (on) {
       lit = switchOn(plan, item, drawn, lit < BUILDER.scene.lights.cap) ? lit + 1 : lit
+    }
+
+    if (catalogDesign(item.label, item.style)) {
+      drawn.traverse((part) => {
+        if (part instanceof THREE.Mesh) {
+          part.userData.showConstruction = true
+        }
+      })
     }
 
     drawn.userData.item = index
@@ -1628,11 +1672,14 @@ function windowCovering(covering: WindowCovering, w: number, h: number, bottom: 
  */
 function opening(plan: Plan, item: PlanItem & { wall: number }) {
   const [w, h, bottom] = [item.width / 100, item.height / 100, item.elevation / 100]
-  const paint = material(item.color)
+  const paint = surface(item.color, item.material, item.sheen)
+  const style = item.style && STYLE_DETAILS[item.style]
   const group = new THREE.Group()
   const block = blockAdder(group, paint)
-  const frame = 0.06
+  const frame = Math.min(w / 8, h / 8, 0.06 * (style?.profile ?? 1))
   const at = wallPoint(plan, item.wall, item.x)
+
+  const design = catalogDesign(item.label, item.style)
 
   casing(plan, item, block)
 
@@ -1641,7 +1688,7 @@ function opening(plan: Plan, item: PlanItem & { wall: number }) {
     const arch = archRadius(item) / 100
     const sides = h - arch
     const beyond = new THREE.Mesh(new THREE.ShapeGeometry(archedShape(w, sides, arch), 32), material(BUILDER.scene.trim.beyond))
-    const reveal = 0.04
+    const reveal = 0.04 * (style?.profile ?? 1)
 
     beyond.position.set(0, 0, 0.002)
     group.add(beyond)
@@ -1685,8 +1732,12 @@ function opening(plan: Plan, item: PlanItem & { wall: number }) {
     block(frame, sides, frame, -w / 2 + frame / 2, bottom + sides / 2, frame / 2)
     block(frame, sides, frame, w / 2 - frame / 2, bottom + sides / 2, frame / 2)
 
-    if (w > 1.3) {
+    if (w > 1.3 && design?.family !== "window") {
       block(frame * 0.8, h, frame, 0, bottom + h / 2, frame / 2)
+    }
+
+    if (style && style.profile > 1) {
+      block(w - 2 * frame, frame * 0.55, frame, 0, bottom + sides * 0.65, frame / 2)
     }
 
     if (bottom > 0.05) {
@@ -1714,11 +1765,34 @@ function opening(plan: Plan, item: PlanItem & { wall: number }) {
       // The handle sits on the leaf's edge away from its hinge: the middle for a pair of leaves.
       const side = leaves === 2 ? (i === 0 ? 1 : -1) : 1
 
-      block(leaf - 0.006, h - frame, 0.04, middle, (h - frame) / 2, 0.02)
-      block(0.12, 0.02, 0.03, middle + side * (leaf / 2 - 0.12), 1.0, 0.06, metal)
+      if (item.style === "GlazedDoor") {
+        const lower = (h - frame) * 0.49
+        const panel = Math.min(leaf * 0.14, 0.10)
+
+        block(leaf - 0.006, lower, 0.04, middle, lower / 2, 0.02)
+        block(leaf - 0.006, frame, 0.04, middle, h - frame * 1.5, 0.02)
+        for (const jamb of [-1, 1]) {
+          block(panel, h - lower - frame, 0.04, middle + jamb * (leaf - panel) / 2, (h - frame + lower) / 2, 0.02)
+        }
+      } else {
+        block(leaf - 0.006, h - frame, 0.04, middle, (h - frame) / 2, 0.02)
+      }
+
+      if (style && style.profile > 0.9) {
+        for (const fraction of [0.28, 0.72]) {
+          block(leaf * 0.72, h * 0.34, 0.012, middle, h * fraction, 0.044, trim)
+          block(leaf * 0.65, h * 0.30, 0.012, middle, h * fraction, 0.051)
+        }
+      }
+
+      if (design?.family !== "door") {
+        block(0.12, 0.02, 0.03, middle + side * (leaf / 2 - 0.12), 1.0, 0.06, metal)
+      }
     }
   }
 
+  openingPreset(block, item, { w, h, bottom }, paint)
+  metricUvs(group)
   group.position.set(at.x / 100, 0, at.y / 100)
   group.rotation.y = wallTurn(wallOf(plan, item.wall))
 
@@ -1779,22 +1853,43 @@ function hung(plan: Plan, item: PlanItem & { wall: number }) {
   const name = item.label.toLowerCase()
   const at = wallPoint(plan, item.wall, item.x)
 
-  if (item.shape === ITEM_SHAPE.Niche) {
-    niche(item, group, block, paint)
+  const design = catalogDesign(item.label, item.style)
+  const wallSize = { w, d, h, bottom }
+
+  if (design?.family === "lamp") {
+    const locations = name.startsWith("pair of ") ? [-w * 0.30, w * 0.30] : [0]
+    const shadeWidth = Math.min(w * 0.82, h * 0.78)
+    const metal = material(BUILDER.scene.metal, 0.38)
+    const diffuser = material("#FFF1D5")
+
+    for (const x of locations) {
+      block(shadeWidth * 0.65, h * 0.46, d * 0.16, x, bottom + h * 0.39, d * 0.08, metal)
+      block(shadeWidth * 0.18, h * 0.10, d * 0.61, x, bottom + h * 0.43, d * 0.36, metal)
+      shadePreset(block, { width: shadeWidth, height: h * 0.66, depth: d * 0.64, x, y: bottom + h * 0.62, z: d * 0.66 },
+        design.index, paint, diffuser)
+    }
+  } else if (item.shape === ITEM_SHAPE.Niche) {
+    if (!livingWallPreset(block, item, wallSize, paint)) {
+      niche(item, group, block, paint)
+    }
   } else if (item.shape === ITEM_SHAPE.Picture) {
-    const frame = Math.min(0.05, w / 8, h / 8)
+    const frame = Math.min(0.05 * (item.style ? (STYLE_DETAILS[item.style]?.profile ?? 1) : 1), w / 8, h / 8)
     const face = name.includes(BUILDER.mirrorWord)
       ? new THREE.MeshStandardMaterial({ color: BUILDER.scene.glass, emissive: BUILDER.scene.glass, emissiveIntensity: 0.35, roughness: 0.05, metalness: 0.6 })
       : name.split(/\W+/).includes(BUILDER.screenWord)
         ? new THREE.MeshStandardMaterial({ color: "#1E1E1E", roughness: 0.25 })
         : material(BUILDER.scene.art)
-    const panel = new THREE.Mesh(new THREE.PlaneGeometry(w - 2 * frame, h - 2 * frame), face)
+    if (!livingWallPreset(block, item, wallSize, paint, face)) {
+      const panel = new THREE.Mesh(new THREE.PlaneGeometry(w - 2 * frame, h - 2 * frame), face)
 
-    // What the photo fills in (art, a screen, a mirror): not the plan's color, which is the frame's.
-    panel.userData.content = true
-    block(w, h, d, 0, bottom + h / 2, d / 2)
-    panel.position.set(0, bottom + h / 2, d + 0.002)
-    group.add(panel)
+      // The guide treats the picture surface as content rather than as the frame's paint.
+      panel.userData.content = true
+      block(w, h, d, 0, bottom + h / 2, d / 2)
+      panel.position.set(0, bottom + h / 2, d + 0.002)
+      group.add(panel)
+    }
+  } else if (livingWallPreset(block, item, wallSize, paint)) {
+    // The selected wall unit has its own construction.
   } else if (name.includes(BUILDER.rangeHoodWords)) {
     // A decorative range hood: a canopy tapering from its full width at the bottom up to the ceiling, with a band along
     // its bottom edge, so it reads as a plaster, wood-clad or metal hood rather than a steel chimney.
@@ -1826,7 +1921,7 @@ function hung(plan: Plan, item: PlanItem & { wall: number }) {
   } else if (isCabinet(item) && h > 0.2) {
     // Fitted cabinets: their doors in the room's fronts, handles near their bottom.
     block(w, h, d, 0, bottom + h / 2, d / 2)
-    cabinetFront(block, { width: w, bottom, top: bottom + h, front: d }, item.color, plan.finish.fittings, "upper")
+    cabinetFront(block, { width: w, bottom, top: bottom + h, front: d }, item.color, styledFittings(item, plan.finish.fittings), "upper")
   } else {
     // Cabinet doors: a dark seam every 60 cm or so.
     const doors = h > 0.2 ? Math.max(1, Math.round(w / 0.6)) : 1
@@ -1861,7 +1956,7 @@ function niche(item: PlanItem, group: THREE.Group, block: ReturnType<typeof bloc
   const recess = BUILDER.scene.trim.recessShade
   const inside = new THREE.Mesh(new THREE.ShapeGeometry(archedShape(w, sides, arch), 32), material(shade(item.color, recess)))
   const shadow = material(shade(item.color, recess * 0.8))
-  const edge = 0.025
+  const edge = 0.025 * (item.style ? (STYLE_DETAILS[item.style]?.profile ?? 1) : 1)
   const shelves = /shel/i.test(item.label) ? Math.max(1, Math.floor(h / 0.4)) : 0
 
   inside.position.set(0, bottom, 0.002)
@@ -1890,7 +1985,8 @@ function niche(item: PlanItem, group: THREE.Group, block: ReturnType<typeof bloc
  * adds a wider chaise at the leg's front end.
  * @param item - The object.
  */
-function model(item: PlanItem, behind: Behind, fittings: RoomFittings) {
+function model(item: PlanItem, behind: Behind, roomFittings: RoomFittings) {
+  const fittings = styledFittings(item, roomFittings)
   let group: THREE.Group
 
   if (hasParts(item)) {
@@ -1924,12 +2020,121 @@ function model(item: PlanItem, behind: Behind, fittings: RoomFittings) {
     group = piece(item, { behind, fittings })
   }
 
+  addDecorations(group, item)
+
   // Cabinet doors' grain runs up them.
   metricUvs(group, isCabinet(item))
   group.position.set(item.x / 100, 0, item.y / 100)
   group.rotation.y = -THREE.MathUtils.degToRad(item.rotation)
 
   return group
+}
+
+/**
+ * A sewn cushion with a crowned face and a piped perimeter. Rounding a unit sphere with signed powers
+ * preserves its broad upholstered faces and gives a continuous curve from the crown down to the seam.
+ */
+function sewnCushion(width: number, height: number, depth: number, paint: THREE.Material, upright = false) {
+  const shape = new THREE.SphereGeometry(1, 48, 28)
+  const positions = shape.getAttribute("position")
+  const group = new THREE.Group()
+  const half = [width, height, depth].map((side) => Math.max(0.001, side / 2))
+  const soften = (x: number) => Math.sign(x) * Math.pow(Math.abs(x), 0.42)
+  const seam: THREE.Vector3[] = []
+
+  for (let i = 0; i < positions.count; i++) {
+    positions.setXYZ(i, half[0] * soften(positions.getX(i)), half[1] * soften(positions.getY(i)), half[2] * soften(positions.getZ(i)))
+  }
+
+  shape.computeVertexNormals()
+  const body = new THREE.Mesh(shape, paint)
+
+  body.castShadow = body.receiveShadow = true
+  group.add(body)
+
+  for (let i = 0; i < 80; i++) {
+    const turn = 2 * Math.PI * i / 80
+    const a = soften(Math.cos(turn))
+    const b = soften(Math.sin(turn))
+
+    seam.push(upright ? new THREE.Vector3(a * half[0], b * half[1], 0) : new THREE.Vector3(a * half[0], 0, b * half[2]))
+  }
+
+  const cord = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(seam, true), 96, Math.min(0.0035, ...half.map((side) => side * 0.04)), 6, true)
+
+  group.add(new THREE.Mesh(cord, paint))
+
+  return group
+}
+
+/** Front profiles and hardware are local to the styled piece; other units keep the room defaults. */
+function styledFittings(item: PlanItem, room: RoomFittings): RoomFittings {
+  if (!item.style) {
+    return room
+  }
+
+  const profile = STYLE_DETAILS[item.style]
+  if (!profile) {
+    return room
+  }
+
+  const fronts = profile.profile >= 1.25 ? CABINET_FRONTS.Shaker : item.style === "Glam" || item.style === "MidCentury" ? CABINET_FRONTS.Fluted : CABINET_FRONTS.Slab
+  const handles = fronts === CABINET_FRONTS.Shaker ? HANDLE_STYLE.CupPull : item.style === "Modern" ? HANDLE_STYLE.EdgePull : HANDLE_STYLE.Bar
+  const hardware = item.style === "Industrial" ? HARDWARE.MatteBlack : profile.finish === "brass" || item.style === "Traditional" ? HARDWARE.BrushedBrass : room.hardware
+
+  return { ...room, fronts, handles, hardware }
+}
+
+/** Draw recognizable accessories on the supporting surface once, including on modular sofas. */
+function addDecorations(group: THREE.Group, item: PlanItem) {
+  const names = (item.decorations ?? []).filter((name) => /pillow|cushion|throw|blanket|bedspread|sheepskin|book|candle|vase|bowl|tray/i.test(name))
+
+  if (!names.length) {
+    return
+  }
+
+  const [w, d, h] = [item.width / 100, item.depth / 100, item.height / 100]
+  const upholstered = item.shape === ITEM_SHAPE.Sofa || item.shape === ITEM_SHAPE.Chair
+  const surfaceY = upholstered ? Math.min(0.45, h * 0.53) : item.shape === ITEM_SHAPE.Bed ? Math.min(0.3, h * 0.35) + Math.min(0.22, h * 0.25) + 0.035 : h
+  const accent = item.style ? STYLE_DETAILS[item.style]?.trim ?? "#C5AB8A" : "#C5AB8A"
+  const fabric = surface(accent, "linen", null)
+  const block = blockAdder(group, fabric)
+  const size = Math.min(0.35, w * 0.65 / names.length, d * 0.58)
+
+  for (const [index, name] of names.entries()) {
+    const x = w * ((index + 0.5) / names.length - 0.5) * 0.72
+    // Accessories sit on the back run of an L or P; the middle of its bounding box can be empty.
+    const run = partsOf(item)?.runDepth
+    const z = run ? (run - item.depth) / 200 : 0
+    const supportDepth = run ? run / 100 : d
+
+    if (/pillow|cushion/i.test(name)) {
+      const pillow = sewnCushion(size, size * 0.82, size * 0.38, fabric, true)
+
+      pillow.position.set(x, surfaceY + size * 0.34, z - supportDepth * 0.17)
+      group.add(pillow)
+      pillow.rotation.set(-0.25, 0, index % 2 ? 0.12 : -0.12)
+    } else if (/throw|blanket|bedspread|sheepskin/i.test(name)) {
+      const length = supportDepth * 0.48
+
+      for (let fold = 0; fold < 3; fold++) {
+        const cloth = block(size * 1.2, 0.015, length, x, surfaceY + 0.008 + fold * 0.012, z + supportDepth * 0.16 - fold * 0.008)
+
+        cloth.rotation.y = -0.09
+      }
+    } else if (/book|tray/i.test(name)) {
+      block(size, size * 0.09, size * 0.72, x, surfaceY + size * 0.045, z, material("#CEB791"))
+      block(size * 1.02, size * 0.012, size * 0.74, x, surfaceY + size * 0.096, z, material(accent))
+    } else {
+      const bowl = /bowl/i.test(name)
+      const tall = size * (bowl ? 0.30 : 0.78)
+      const profile = (bowl ? [[0.10, 0], [0.30, 0.32], [0.46, 1], [0.42, 0.98], [0.10, 0.15]] :
+        /vase/i.test(name) ? [[0.18, 0], [0.32, 0.28], [0.31, 0.55], [0.14, 0.82], [0.15, 1], [0.12, 1]] :
+          [[0.19, 0], [0.19, 0.96], [0.16, 1], [0, 0.98]]).map(([radius, y]) => new THREE.Vector2(radius * size, y * tall))
+
+      block(1, 1, 1, x, surfaceY, z, material("#E3D8C8"), new THREE.LatheGeometry(profile, 32))
+    }
+  }
 }
 
 /**
@@ -1940,12 +2145,13 @@ function model(item: PlanItem, behind: Behind, fittings: RoomFittings) {
  * `behind` is what a worktop's backsplash meets; `fittings`, how the room is fitted (a cabinet's fronts and handles, a sink, a basin).
  */
 function piece(
-  item: Pick<PlanItem, "label" | "shape" | "width" | "depth" | "height" | "color" | "form" | "worktop" | "sheen" | "material">,
+  item: Pick<PlanItem, "label" | "shape" | "width" | "depth" | "height" | "color" | "form" | "worktop" | "sheen" | "material" | "style" | "decorations">,
   options: { openRight?: boolean; chaise?: boolean; behind?: Behind; fittings?: RoomFittings }
 ) {
   const [w, d, h] = [item.width / 100, item.depth / 100, Math.max(item.height, 1) / 100]
   const paint = surface(item.color, item.material, item.sheen)
-  const darker = material(shade(item.color, 0.78))
+  const style = item.style && STYLE_DETAILS[item.style]
+  const darker = style ? surface(style.trim, style.finish, null) : material(shade(item.color, 0.78))
   const group = new THREE.Group()
 
   // Everything standing on the floor leaves a soft shade under it (a rug lies flat, and glass casts none).
@@ -1981,15 +2187,27 @@ function piece(
   const taperedLegs = (legHeight: number, size: number, inset: number, look: THREE.Material = paint) => {
     for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
       const leg = block(1, 1, 1, sx * (w / 2 - inset - size / 2), legHeight / 2, sz * (d / 2 - inset - size / 2), look,
-        new THREE.CylinderGeometry(0.5 * Math.SQRT2, 0.32 * Math.SQRT2, 1, 4))
+        new THREE.CylinderGeometry(0.5 * Math.SQRT2, (style?.taper ?? 0.64) * 0.5 * Math.SQRT2, 1, 4))
 
       leg.rotation.y = Math.PI / 4
-      leg.scale.set(size, legHeight, size)
+      leg.scale.set(size * (style?.profile ?? 1), legHeight, size * (style?.profile ?? 1))
     }
+  }
+
+  const dimensions = { w, d, h }
+
+  if (coffeeTablePreset(block, item, dimensions, paint) || mediaStandPreset(block, item, dimensions, paint)
+    || livingFloorPreset(block, item, dimensions, paint)) {
+    return group
   }
 
   if (item.form === ITEM_FORM.Round && item.shape === ITEM_SHAPE.Rug) {
     round(w, 0.01, d, 0.005)
+
+    if (style) {
+      round(w * 0.90, 0.002, d * 0.90, 0.011, 0.5, 0.5, darker)
+      round(w * 0.86, 0.002, d * 0.86, 0.013)
+    }
 
     return group
   }
@@ -2019,16 +2237,23 @@ function piece(
     const top = Math.min(0.04, h * 0.08)
 
     round(w, top, d, h - top / 2)
-    round(0.08, h - top, 0.08, (h - top) / 2)
+    round(0.08, h - top, 0.08, (h - top) / 2, 0.5, 0.5, style ? darker : paint)
     round(Math.min(w, d) * 0.5, 0.03, Math.min(w, d) * 0.5, 0.015)
 
     return group
   }
 
   switch (item.shape) {
-    case ITEM_SHAPE.Rounded:
-      soft(w, h, d, 0, h / 2, 0)
+    case ITEM_SHAPE.Rounded: {
+      // A low upholstered body, recessed base and a separate seat with a welt around its edge.
+      const base = h * 0.13
+      const pad = h * 0.24
+
+      padded(w * 0.86, base, d * 0.86, 0, base / 2, 0, base / 8, darker)
+      soft(w, h - base - pad, d, 0, (h + base - pad) / 2, 0)
+      padded(w, pad, d, 0, h - pad / 2, 0, pad * 0.38)
       break
+    }
     case ITEM_SHAPE.Cylinder: {
       if (BUILDER.tableWords.test(item.label)) {
         // A round table: its top on a pedestal with a wide foot, so it reads as a table rather than a drum.
@@ -2073,30 +2298,53 @@ function piece(
     case ITEM_SHAPE.Sofa: {
       // A plinth on short tapered legs, seat cushions side by side (one per seat), back cushions leaning on a low back
       // frame, and rounded arms, so it reads as an upholstered sofa or armchair.
-      const foot = 0.08
+      const foot = Math.min(h * 0.16, 0.08 / (style?.profile ?? 1))
       const seat = Math.min(0.45, h * 0.55)
       const cushion = 0.13
-      const arm = Math.min(0.16, w * 0.12)
+      const arm = Math.min(0.16 * (style?.profile ?? 1) * (item.style === "PillowBack" ? 1.45 : item.style === "BenchSeat" ? 0.65 : 1), w * 0.18)
       const back = Math.min(0.24, d * 0.28)
       const frame = Math.min(0.1, back * 0.45)
       const armHeight = Math.min(h * 0.78, seat + 0.2)
       const arms = options.openRight ? 1 : 2
       const plinth = seat - cushion - foot
-      const sideArm = (x: number) => padded(arm, armHeight - foot, d, x, foot + (armHeight - foot) / 2, 0, 0.06)
+      const rolled = item.style === "Traditional" || item.style === "Glam" || item.style === "RolledTufted"
+      const sideArm = (x: number) => {
+        padded(arm, armHeight - foot, d, x, foot + (armHeight - foot) / 2, 0, 0.06)
+
+        if (item.style === "TrackArms") {
+          padded(arm, h * 0.075, d * 0.96, x, armHeight, 0, h * 0.015)
+        }
+
+        if (rolled || item.style === "ChannelBack") {
+          const roll = block(1, 1, 1, x, armHeight, 0, paint, new THREE.CylinderGeometry(1, 1, 1, 32))
+
+          roll.rotation.x = Math.PI / 2
+          roll.scale.set(arm * 0.62, d * 0.98, arm * 0.62)
+        }
+      }
       const gap = 0.012
 
       taperedLegs(foot, 0.045, 0.04, darker)
       padded(w, plinth, d, 0, foot + plinth / 2, 0, 0.02)
 
+      if (style) {
+        const rail = Math.min(0.055, plinth * 0.25)
+
+        padded(w * 0.98, rail, d * 0.99, 0, foot + rail / 2, 0, rail / 4, darker)
+      }
+
       if (options.chaise) {
         // The leg of a corner sofa: one long seat cushion with an arm on its outer side, its back being the run's seat.
-        padded(w - arm - gap, cushion, d - gap, -arm / 2, seat - cushion / 2, 0, 0.05)
+        const chaise = sewnCushion(w - arm - gap, cushion, d - gap, paint)
+
+        chaise.position.set(-arm / 2, seat - cushion / 2, 0)
+        group.add(chaise)
         sideArm(w / 2 - arm / 2)
         break
       }
 
       const inner = w - arms * arm
-      const seats = Math.max(1, Math.min(3, Math.round(inner / 0.7)))
+      const seats = item.style === "Modern" || item.style === "BenchSeat" ? 1 : Math.max(1, Math.min(3, Math.round(inner / 0.7)))
       const each = inner / seats
       const left = -w / 2 + arm
       const backHeight = h - seat
@@ -2106,10 +2354,35 @@ function piece(
       for (let n = 0; n < seats; n++) {
         const x = left + each * (n + 0.5)
 
-        padded(each - gap, cushion, d - back + 0.04 - gap, x, seat - cushion / 2, (back - 0.04) / 2, 0.05)
-        const pillow = padded(each - gap, backHeight * 0.92, back - frame, x, seat + (backHeight * 0.92) / 2 - 0.02, -d / 2 + frame + (back - frame) / 2, 0.06)
+        const pad = sewnCushion(each - gap, cushion, d - back + 0.04 - gap, paint)
+        const loose = item.style === "PillowBack"
+        const pillow = sewnCushion(each - gap, backHeight * (loose ? 0.83 : 0.96), (back - frame) * (loose ? 1.5 : 1), paint, true)
 
-        pillow.rotation.x = -0.12
+        pad.position.set(x, seat - cushion / 2, (back - 0.04) / 2)
+        pillow.position.set(x, seat + backHeight * 0.46 - 0.02, -d / 2 + frame + (back - frame) / 2)
+        pillow.rotation.x = loose ? -0.25 : -0.12
+        pillow.rotation.z = loose ? (n % 2 ? 0.10 : -0.10) : 0
+
+        if (item.style === "ChannelBack") {
+          const channel = each / 5
+
+          for (let column = 0; column < 5; column++) {
+            padded(channel * 0.91, backHeight * 0.88, back * 0.35, x + (column - 2) * channel,
+              seat + backHeight * 0.46, -d / 2 + back * 0.94, channel * 0.40)
+          }
+        }
+
+        if (rolled || item.style === "MidCentury") {
+          for (const fraction of [-0.23, 0.23]) {
+            const button = new THREE.Mesh(new THREE.SphereGeometry(Math.min(0.012, each * 0.035), 10, 8), darker)
+
+            button.scale.z = 0.45
+            button.position.set(each * fraction, 0, (back - frame) * 0.49)
+            pillow.add(button)
+          }
+        }
+
+        group.add(pad, pillow)
       }
 
       sideArm(-w / 2 + arm / 2)
@@ -2159,7 +2432,7 @@ function piece(
       const apron = h > 0.6 ? Math.min(0.08, h * 0.1) : 0
 
       padded(w, top, d, 0, h - top / 2, 0, 0.008)
-      taperedLegs(h - top, leg, inset)
+      taperedLegs(h - top, leg, inset, style ? darker : paint)
 
       if (apron > 0) {
         const [span, deep] = [w - 2 * inset - leg, d - 2 * inset - leg]
@@ -2281,19 +2554,127 @@ function piece(
     }
     case ITEM_SHAPE.Rug:
       block(w, 0.01, d, 0, 0.005, 0)
+
+      if (style) {
+        const band = Math.min(w, d) * 0.018 * style.profile
+
+        for (const side of [-1, 1]) {
+          block(w * 0.90, 0.002, band, 0, 0.011, side * d * 0.45, darker)
+          block(band, 0.002, d * 0.90, side * w * 0.45, 0.011, 0, darker)
+        }
+      }
+
       break
     case ITEM_SHAPE.Plant:
-      plantModel(block, { width: w, height: h, depth: d }, item.color, Math.round(item.width * 13 + item.height * 7 + item.depth))
+      plantModel(block, { width: w, height: h, depth: d }, item.color, Math.round(item.width * 13 + item.height * 7 + item.depth), style ? darker : undefined, catalogDesign(item.label, item.style)?.index)
       break
     case ITEM_SHAPE.Lamp: {
       const shadeHeight = Math.min(0.35, h * 0.25)
 
-      round(w * 0.6, 0.03, d * 0.6, 0.015)
-      round(0.03, h - shadeHeight, 0.03, (h - shadeHeight) / 2)
-      round(w, shadeHeight, d, h - shadeHeight / 2, 0.35, 0.5)
+      const frame = style ? darker : paint
+      const shadeY = h - shadeHeight / 2
+      const arc = /arc/i.test(item.label)
+      const shadeX = arc ? w * 0.29 : 0
+      const shadeW = arc ? w * 0.42 : w
+      const baseX = arc ? -w * 0.32 : 0
+
+      if (/tripod/i.test(item.label)) {
+        for (let leg = 0; leg < 3; leg++) {
+          const turn = leg * Math.PI * 2 / 3
+          const foot = new THREE.Vector3(Math.cos(turn) * w * 0.46, 0, Math.sin(turn) * d * 0.46)
+          const apex = new THREE.Vector3(0, shadeY, 0)
+          const axis = apex.clone().sub(foot)
+          const middle = foot.clone().lerp(apex, 0.5)
+          const post = block(1, 1, 1, middle.x, middle.y, middle.z, frame, new THREE.CylinderGeometry(0.012, 0.022, axis.length(), 12))
+
+          post.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), axis.normalize())
+        }
+      } else {
+        const base = round(arc ? w * 0.32 : w * 0.6, 0.03, d * 0.6, 0.015, 0.5, 0.5, frame)
+        const stem = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(baseX, 0.03, 0), new THREE.Vector3(baseX, h * 0.55, 0),
+          new THREE.Vector3(arc ? (baseX + shadeX) / 2 : 0, arc ? h * 0.95 : h * 0.72, 0), new THREE.Vector3(shadeX, arc ? h - 0.015 : shadeY, 0),
+        ])
+
+        base.position.x = baseX
+        block(1, 1, 1, 0, 0, 0, frame, new THREE.TubeGeometry(stem, 32, 0.014, 10, false))
+      }
+
+      const design = catalogDesign(item.label, item.style)
+
+      if (design?.family === "lamp") {
+        shadePreset(block, { width: shadeW, height: shadeHeight, depth: d, x: shadeX, y: shadeY, z: 0 }, design.index, paint, material("#FFF1D5"))
+        break
+      }
+
+      const shadeLook = paint.clone()
+
+      shadeLook.side = THREE.DoubleSide
+      const shadeMesh = block(1, 1, 1, shadeX, shadeY, 0, shadeLook, new THREE.CylinderGeometry(0.35 * (style?.profile ?? 1), 0.5, 1, 48, 1, true))
+
+      shadeMesh.scale.set(shadeW, shadeHeight, d)
+      block(1, 1, 1, shadeX, shadeY - shadeHeight * 0.12, 0, material("#FFF1D5"), new THREE.SphereGeometry(Math.min(shadeW, d, shadeHeight) * 0.20, 16, 12))
       break
     }
     default: {
+      // Several catalog pieces share a rectangular plan footprint but have distinct silhouettes in elevation.
+      if (/bench|square side table/i.test(item.label)) {
+        const seat = Math.min(0.10, h * 0.18)
+
+        taperedLegs(h - seat, Math.min(0.055, w * 0.1, d * 0.1), Math.min(0.04, d * 0.08), darker)
+        padded(w, seat, d, 0, h - seat / 2, 0, seat * 0.18)
+        break
+      }
+
+      if (/hanging rail|coat stand|towel rail/i.test(item.label)) {
+        const upright = Math.min(w, d, h) * 0.06
+        const reach = w * 0.84
+
+        for (const side of [-1, 1]) {
+          block(upright, h, upright, side * reach / 2, h / 2, 0, darker)
+          padded(upright * 2, upright, d, side * reach / 2, upright / 2, 0, upright / 3)
+        }
+
+        block(reach, upright, upright, 0, h - upright, 0)
+        break
+      }
+
+      if (/fireplace/i.test(item.label)) {
+        const jamb = w * 0.15
+        const opening = h * 0.67
+
+        for (const side of [-1, 1]) {
+          block(jamb, opening, d, side * (w - jamb) / 2, opening / 2, 0)
+        }
+
+        block(w, h - opening, d, 0, (h + opening) / 2, 0)
+        block(w - 2 * jamb, opening, d * 0.12, 0, opening / 2, -d * 0.43, material("#302B28"))
+        padded(w, h * 0.06, d, 0, h * 0.03, 0, 0.01, darker)
+        break
+      }
+
+      if (/washing machine|washer|dishwasher|fridge|refrigerator|cooker/i.test(item.label)) {
+        const glass = new THREE.MeshStandardMaterial({ color: "#283136", metalness: 0.48, roughness: 0.19 })
+        const front = d / 2
+
+        padded(w, h, d, 0, h / 2, 0, 0.018)
+        block(w * 0.90, h * 0.09, 0.012, 0, h * 0.91, front, darker)
+
+        if (/wash(?:ing machine|er)/i.test(item.label) && !/dish/i.test(item.label)) {
+          const radius = Math.min(w * 0.34, h * 0.28)
+          const door = block(1, 1, 1, 0, h * 0.48, front + 0.012, glass, new THREE.CircleGeometry(radius, 48))
+          const rim = new THREE.Mesh(new THREE.TorusGeometry(radius, radius * 0.10, 12, 48), darker)
+
+          rim.position.copy(door.position)
+          group.add(rim)
+        } else {
+          block(w * 0.92, h * 0.74, 0.014, 0, h * 0.44, front, /cooker/i.test(item.label) ? glass : paint)
+          block(w * 0.52, h * 0.022, 0.035, 0, h * 0.78, front + 0.018, darker)
+        }
+
+        break
+      }
+
       // Under a worktop the unit stops at its underside, so the two never share a face (they would flicker).
       const body = item.worktop ? h - BUILDER.scene.worktop.thickness : h
       // Fitted cabinetry, and furniture with doors or drawers (a wardrobe, a nightstand), gets its fronts.
@@ -2308,7 +2689,7 @@ function piece(
         break
       }
 
-      block(w, body - plinth, d, 0, plinth + (body - plinth) / 2, 0)
+      padded(w, body - plinth, d, 0, plinth + (body - plinth) / 2, 0, 0.009 * (style?.profile ?? 1))
 
       if (plinth > 0) {
         const { inset, shade: darker } = BUILDER.scene.fittings.plinth

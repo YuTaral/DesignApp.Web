@@ -278,11 +278,13 @@ try {
   await page.waitForSelector('[data-add-object-dialog] [data-object-type]')
   const types = await page.evaluate(() => [...document.querySelectorAll('[data-add-object-dialog] [data-object-type]')].map((t) => t.dataset.objectType))
 
-  await clickInDialog('[data-object-type="p-shaped"]')
+  await page.select('[data-add-object-dialog] select[aria-label=Type]', 'p-shaped')
   await clickInDialog('[data-add-object-dialog] [aria-label="Color #4A6274"]')
-  const firstMaterial = await page.$eval('[data-add-object-dialog] [data-material][aria-checked=true]', (b) => b.dataset.material)
+  const firstMaterial = await page.$eval('[data-add-object-dialog] select[aria-label=Material]', (select) => select.value)
 
-  await clickInDialog('[data-add-object-dialog] [data-material=wool]')
+  await page.select('[data-add-object-dialog] select[aria-label=Material]', 'wool')
+  await page.select('[data-add-object-dialog] select[aria-label=Style]', 'RolledTufted')
+  await clickInDialog('[data-add-object-dialog] details > summary')
   const offered = await page.evaluate(() => [...document.querySelectorAll('[data-add-object-dialog] [data-decoration]')].map((d) => d.dataset.decoration))
 
   await clickInDialog('[data-add-object-dialog] [data-decoration="cushions"]')
@@ -303,7 +305,7 @@ try {
 
   step('The room’s objects collapse; clicking an object offers its types, a color, a material and a size, and adds the chosen one',
     collapsed && types.join() === 'standard,corner,p-shaped' && corner.form === 'PShaped' && corner.width === 300 && corner.color === '#4A6274' && drawnP && !!corner.parts
-      && firstMaterial === 'linen' && corner.material === 'wool',
+      && firstMaterial === 'linen' && corner.material === 'wool' && corner.style === 'RolledTufted',
     `collapsed ${collapsed}; types ${types}; ${corner.label} ${corner.width}×${corner.depth} ${corner.color} ${firstMaterial} → ${corner.material} ${JSON.stringify(corner.parts)}`)
   const inInspector = await page.evaluate(() => [...document.querySelectorAll('[data-inspector-item] [data-decoration][aria-checked=true]')].map((d) => d.dataset.decoration))
 
@@ -707,7 +709,7 @@ try {
   const drawnFirst = await page.$eval('[data-object-preview]', (f) => Number(f.dataset.previewVersion))
   const startAngle = await page.$eval('[data-object-preview]', (f) => Number(f.dataset.previewAngle))
 
-  await clickInDialog('[data-add-object-dialog] [data-object-type=p-shaped]')
+  await page.select('[data-add-object-dialog] select[aria-label=Type]', 'p-shaped')
   await clickInDialog('[data-add-object-dialog] [aria-label="Color #8C3B2E"]')
   const drawnAfter = await page.$eval('[data-object-preview]', (f) => Number(f.dataset.previewVersion))
   const box = await page.$eval('[data-object-preview] canvas', (c) => {

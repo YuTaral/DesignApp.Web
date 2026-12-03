@@ -9,6 +9,7 @@ import { useCatalog, type Plan } from "./api"
 import { ChoiceChips, type Chip } from "./choice-chips"
 import { CoveringFields } from "./covering-fields"
 import { CeilingLightList } from "./ceiling-lights"
+import { ObjectStyleChoice } from "./object-style"
 import { isCeilingLight } from "./lights"
 import { LightSwitch } from "./light-switch"
 import { WorktopFields } from "./worktop-fields"
@@ -353,6 +354,7 @@ function MaterialChoice({ plan, index }: { plan: Plan; index: number }) {
 
   return (
     <>
+      <ObjectStyleChoice shape={item.shape} label={item.label} value={item.style} onPick={(style) => update(index, { style })} />
       <MaterialChips materials={names} value={current} onPick={(material) => update(index, pickedMaterial(material))} />
       <SheenChips value={item.sheen} onPick={(sheen) => update(index, { sheen })} />
     </>

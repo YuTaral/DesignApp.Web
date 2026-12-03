@@ -70,7 +70,7 @@ export function OtherObjects({ plan, full, wall }: { plan: Plan; full: boolean; 
       <p className="text-xs text-muted-foreground">Every room type's objects, with search, or describe your own for the AI.</p>
       <Dialog open={open} onOpenChange={show}>
         <DialogContent
-          className={chosen ? "max-h-[90dvh] overflow-y-auto sm:max-w-2xl" : "flex h-[min(90dvh,44rem)] flex-col gap-4 sm:max-w-lg"}
+          className={chosen ? "max-h-[90dvh] grid-cols-1 overflow-y-auto p-3 sm:max-w-2xl sm:p-6" : "flex h-[min(90dvh,44rem)] flex-col gap-4 sm:max-w-lg"}
           data-other-objects-dialog
         >
           {chosen ? (

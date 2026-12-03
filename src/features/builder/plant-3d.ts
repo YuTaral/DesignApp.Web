@@ -12,17 +12,19 @@ import { seeded, shade } from "./floor-texture"
  * @param block - Adds a part to the plant's model.
  * @param size - Its width, height and depth (metres).
  * @param color - Its leaves' color.
+ * @param planter - The styled planter finish, if chosen.
  * @param seed - Picks its leaves' layout.
+ * @param design - A catalog planter construction, if chosen.
  */
-export function plantModel(block: Block, size: { width: number; height: number; depth: number }, color: string, seed: number) {
+export function plantModel(block: Block, size: { width: number; height: number; depth: number }, color: string, seed: number, planter?: THREE.Material, design?: number) {
   const P = BUILDER.scene.plant
   const { width, height, depth } = size
-  const pot = Math.min(P.pot, height * 0.28)
+  const pot = Math.min(P.pot, height * 0.28) * (design === 2 ? 0.72 : design === 3 ? 1.22 : 1)
   const foliage = height - pot
   const random = seeded(seed)
   const leaf = leafShape()
   const looks = P.shades.map((factor) => new THREE.MeshStandardMaterial({ color: shade(color, factor), roughness: 0.6, side: THREE.DoubleSide }))
-  const potLook = new THREE.MeshStandardMaterial({ color: BUILDER.scene.pot, roughness: 0.8 })
+  const potLook = planter ?? new THREE.MeshStandardMaterial({ color: BUILDER.scene.pot, roughness: 0.8 })
   const add = (x: number, y: number, z: number, length: number, tilt: number, turn: number) => {
     const blade = block(1, 1, 1, x, y, z, looks[Math.floor(random() * looks.length)], leaf)
 
@@ -30,8 +32,29 @@ export function plantModel(block: Block, size: { width: number; height: number; 
     blade.scale.set(length * P.leafWidth, length, 1)
   }
 
-  block(1, 1, 1, 0, pot / 2, 0, potLook, new THREE.CylinderGeometry(0.5, 0.4, 1, 32)).scale.set(width * 0.55, pot, depth * 0.55)
-  block(1, 1, 1, 0, pot - 0.01, 0, new THREE.MeshStandardMaterial({ color: P.soil, roughness: 1 }), new THREE.CylinderGeometry(0.47, 0.47, 1, 32)).scale.set(width * 0.55, 0.02, depth * 0.55)
+  const base = design === 3 ? pot * 0.40 : 0
+  const body = pot - base
+  const scale = design === 2 ? 0.69 : 0.55
+  const taper = design === 0 ? 1 : design === 2 ? 0.60 : design === 4 ? 0.89 : 0.80
+
+  block(1, 1, 1, 0, base + body / 2, 0, potLook, new THREE.CylinderGeometry(0.5, 0.5 * taper, 1, 36)).scale.set(width * scale, body, depth * scale)
+  if (design === 3) {
+    for (const x of [-1, 1]) {
+      for (const z of [-1, 1]) {
+        block(width * 0.036, base, depth * 0.036, x * width * 0.19, base / 2, z * depth * 0.19, potLook)
+      }
+    }
+  } else if (design !== undefined) {
+    const rings = design === 4 ? [0.20, 0.34, 0.48, 0.62, 0.76, 0.90] : [design === 1 ? 0.93 : 0.12]
+
+    for (const y of rings) {
+      const ring = block(1, 1, 1, 0, pot * y, 0, potLook, new THREE.TorusGeometry(0.5, 0.038, 8, 40))
+
+      ring.rotation.x = Math.PI / 2
+      ring.scale.set(width * scale * 1.04, depth * scale * 1.04, pot)
+    }
+  }
+  block(1, 1, 1, 0, pot - 0.01, 0, new THREE.MeshStandardMaterial({ color: P.soil, roughness: 1 }), new THREE.CylinderGeometry(0.47, 0.47, 1, 32)).scale.set(width * scale, Math.min(0.02, pot * 0.25), depth * scale)
 
   if (height < P.treeFrom) {
     // Long leaves arching out of the pot all round, the outer ones lower.

@@ -358,7 +358,7 @@ export function itemOf(object: CatalogObject, plan: Pick<Plan, "height">, decora
 
   return {
     label: object.label, shape: object.shape, width: object.width, depth: object.depth, height: tall ? plan.height * 100 : object.height, color: object.color, rotation: 0,
-    form: object.form ?? ITEM_FORM.Standard, decorations: decorations ?? [], material: object.material ?? "",
+    form: object.form ?? ITEM_FORM.Standard, style: object.style ?? null, decorations: decorations ?? [], material: object.material ?? "",
     worktop: object.worktop ? { ...WORKTOP.start, backsplash: object.worktop === WORKTOP_SPOT.Island ? BACKSPLASH.None : WORKTOP.start.backsplash } : null,
   }
 }

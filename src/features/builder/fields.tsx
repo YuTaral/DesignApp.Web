@@ -121,6 +121,7 @@ export function SearchField({
  * @param props.value - The color in use.
  * @param props.colors - The swatches.
  * @param props.onPick - Takes a color.
+ * @param props.compact - Reduce the swatch side by 30% in the add dialog.
  * @param props.swatch - Draws a swatch in a color (a floor's pattern, say); a plain square of it when missing.
  */
 export function ColorChoice({
@@ -129,11 +130,13 @@ export function ColorChoice({
   colors,
   onPick,
   swatch,
+  compact = false,
 }: {
   label: string
   value: string
   colors: readonly string[]
   onPick: (color: string) => void
+  compact?: boolean
   swatch?: (color: string) => ReactNode
 }) {
   const id = useId()
@@ -145,7 +148,7 @@ export function ColorChoice({
 
   return (
     <div className="space-y-2">
-      <div className="flex items-center justify-between gap-2 text-sm">
+      <div className={cn("flex items-center justify-between gap-2 text-sm", compact && "flex-wrap")}>
         <span className="font-medium">{label}</span>
         <div className="flex items-center gap-2">
           <div role="tablist" aria-label={`${label}: swatches or RAL`} className="flex rounded-md border bg-muted/40 p-0.5 text-xs">
@@ -183,7 +186,7 @@ export function ColorChoice({
       </div>
       {tab === "swatches" ? (
         <div role="tabpanel" id={`${id}-panel-swatches`} aria-labelledby={`${id}-tab-swatches`}>
-          <div role="radiogroup" aria-label={`${label} color`} className="grid grid-cols-8 gap-1.5">
+          <div role="radiogroup" aria-label={`${label} color`} className={cn("grid grid-cols-8 gap-1.5", compact && "w-[calc(70%+0.7875rem)]")}>
             {colors.map((color) => (
               <button
                 key={color}
