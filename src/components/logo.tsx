@@ -14,7 +14,7 @@ export function Logo({ className }: { className?: string }) {
           className="fill-primary-foreground"
         />
       </svg>
-      DesignApp
+      <span className="max-[360px]:sr-only">DesignApp</span>
     </span>
   )
 }

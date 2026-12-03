@@ -954,10 +954,21 @@ try {
   await page.setViewport({ width: 390, height: 844 })
   await page.goto(builderUrl, { waitUntil: 'networkidle0' })
   await page.waitForSelector('[data-plan-canvas], [data-view-3d]')
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
 
   await shot('builder-phone')
   step('The builder fits a phone screen', overflow <= 0, `${overflow} px too wide`)
+
+  // Narrow phones keep all four tabs on screen, including when a scrollbar takes up space.
+  await page.setViewport({ width: 320, height: 568 })
+  const narrowFits = await page.evaluate(() => {
+    const { clientWidth, scrollWidth } = document.documentElement
+    const tabs = [...document.querySelectorAll('[role=tablist][aria-label=View] [role=tab]')]
+
+    return scrollWidth <= clientWidth && tabs.length === 4 && tabs.every((tab) => tab.getBoundingClientRect().right <= clientWidth)
+  })
+
+  step('The builder and its four view tabs fit a narrow phone', narrowFits)
 
   // The furnished bedroom, for a look at its suggested layout.
   await page.setViewport({ width: 1440, height: 900 })
@@ -1042,7 +1053,10 @@ try {
   await page.mouse.up()
   const pannedBox = await viewBoxNow()
 
-  await page.mouse.click(floorEdge.x, floorEdge.y)
+  // Panning moved the floor under the pointer. Hit-test again before tapping empty floor.
+  const floorAfterPan = await pointOn('[data-plan-floor], [data-plan-canvas] > polygon')
+
+  await page.mouse.click(floorAfterPan.x, floorAfterPan.y)
   await sleep(200)
   const letGo = (await page.$('[data-plan-canvas] [data-resize]')) === null
 

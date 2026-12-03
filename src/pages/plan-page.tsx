@@ -130,12 +130,12 @@ function Builder({ plan }: { plan: Plan }) {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-4 px-4 py-4 sm:px-6 lg:h-[calc(100dvh-3.5rem-1px)] lg:flex-none lg:flex-row lg:overflow-hidden">
-      <aside aria-label="Objects" className="order-2 rounded-2xl border bg-card p-4 shadow-soft lg:order-none lg:w-64 lg:shrink-0 lg:overflow-y-auto lg:[scrollbar-gutter:stable]">
+    <div className="flex w-full flex-1 flex-col gap-4 px-3 py-4 lg:gap-3 lg:px-2 lg:h-[calc(100dvh-3.5rem-1px)] lg:flex-none lg:flex-row lg:overflow-hidden">
+      <aside aria-label="Objects" className="order-2 rounded-2xl border bg-card p-4 shadow-soft lg:order-none lg:w-60 lg:p-3 lg:shrink-0 lg:overflow-y-auto lg:[scrollbar-gutter:stable]">
         <CatalogPanel plan={plan} wall={view === "wall" ? wall : null} />
       </aside>
 
-      <section className="flex min-h-0 flex-1 flex-col gap-3">
+      <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="ghost" size="sm" asChild>
             <Link to={ROUTES.build}>
@@ -211,7 +211,7 @@ function Builder({ plan }: { plan: Plan }) {
                   view === value ? "bg-card shadow-soft" : "text-muted-foreground hover:text-foreground"
                 )}
               >
-                <Icon className="size-4" aria-hidden />
+                <Icon className="hidden size-4 min-[360px]:block" aria-hidden />
                 {label}
               </button>
             ))}
@@ -269,7 +269,7 @@ function Builder({ plan }: { plan: Plan }) {
         }}
       />
 
-      <aside aria-label="Inspector" className="rounded-2xl border bg-card p-4 shadow-soft lg:w-80 lg:shrink-0 lg:overflow-y-auto lg:[scrollbar-gutter:stable]">
+      <aside aria-label="Inspector" className="rounded-2xl border bg-card p-4 shadow-soft lg:w-72 lg:p-3 lg:shrink-0 lg:overflow-y-auto lg:[scrollbar-gutter:stable]">
         <Inspector plan={plan} focus={view === "plan" && shaping ? "shape" : view} shownWall={view === "wall" ? wall : null} onShowWall={showWall} onPlan={() => open("plan")} />
       </aside>
     </div>
