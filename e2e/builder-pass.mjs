@@ -117,11 +117,11 @@ try {
 
   // The room's objects ten at a time, then the five ceiling lights.
   step('The plan opens with the living room\u2019s objects (no windows or things to hang), ten at a time, then the ceiling lights, and a search',
-    planSections === 'objects,ceiling' && firstPage.length === 15 && firstPage.includes('sofa') && !firstPage.includes('window') && firstPage.includes('pendant-light')
-      && secondPage.length === 24 && moreLeft === null && lamps.join() === 'floor-lamp,ceiling-lamp' && outline[1] === '200px' && floorType === 'Tiles',
+    planSections === 'objects,ceiling' && firstPage.length === 17 && firstPage.includes('sofa') && !firstPage.includes('window') && firstPage.includes('pendant-light')
+      && secondPage.length === 26 && moreLeft === null && lamps.join() === 'floor-lamp,ceiling-lamp' && outline[1] === '200px' && floorType === 'Tiles',
     `${planSections}: ${firstPage.length} then ${secondPage.length}, lamps ${lamps}, outline ${outline}, floor ${floorType}`)
   step('A search that empties a list says so and clears with one click (or the box’s ×)',
-    cleared === '' && emptyText.startsWith('No objects match “zzz”') && afterClear.length === 15, `${emptyText} | ${afterClear.length} after clearing`)
+    cleared === '' && emptyText.startsWith('No objects match “zzz”') && afterClear.length === 17, `${emptyText} | ${afterClear.length} after clearing`)
 
   // 1b. A furnished room (the default): a 4 × 4 m bedroom gets a door, windows on the back wall and a bed with two
   //     nightstands, all inside the walls.

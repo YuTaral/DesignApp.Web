@@ -352,6 +352,56 @@ function paint(context: CanvasRenderingContext2D, size: number, kind: SurfaceTex
     return
   }
 
+  if (kind === "bold-veins") {
+    // A bold-veined marble (book-matched slabs): broad grey sweeps running across it with soft halos, and thin veins
+    // branching off them, over a faint cloud.
+    for (let i = 0; i < 30; i++) {
+      context.fillStyle = `rgba(0, 0, 0, ${0.012 + random() * 0.02})`
+      context.beginPath()
+      context.arc(random() * size, random() * size, 30 + random() * 60, 0, Math.PI * 2)
+      context.fill()
+    }
+
+    for (let i = 0; i < 4; i++) {
+      const points: [number, number][] = []
+      let [x, y] = [-size * 0.1, random() * size]
+
+      while (x < size * 1.1) {
+        points.push([x, y])
+        x += 14 + random() * 18
+        y += (random() - 0.45) * 30
+      }
+
+      for (const [width, shade] of [[16 + random() * 14, 0.9], [5 + random() * 5, 0.62], [1.5, 0.45]]) {
+        context.strokeStyle = grey(shade)
+        context.lineWidth = width
+        context.lineCap = "round"
+        context.beginPath()
+        points.forEach(([px, py], n) => (n === 0 ? context.moveTo(px, py) : context.lineTo(px, py)))
+        context.stroke()
+      }
+
+      for (let b = 0; b < 3; b++) {
+        let [bx, by] = points[Math.floor(random() * points.length)]
+
+        context.strokeStyle = grey(0.6 + random() * 0.15)
+        context.lineWidth = 0.8 + random()
+        context.beginPath()
+        context.moveTo(bx, by)
+
+        for (let s = 0; s < 8; s++) {
+          bx += 8 + random() * 10
+          by += (random() - 0.5) * 24
+          context.lineTo(bx, by)
+        }
+
+        context.stroke()
+      }
+    }
+
+    return
+  }
+
   if (kind === "veins") {
     // Marble: a few thin wandering veins over a faint cloud.
     for (let i = 0; i < 40; i++) {

@@ -437,8 +437,9 @@ export function camera(plan: Plan, width: number, height: number, crop: Frame = 
 }
 
 /**
- * A light on the ceiling as a simple model, at its place on the plan and turned as there: a pendant's cord and shade, a
- * chandelier's ring of candle lights, a flush lamp (round, or square when its name says so), recessed spotlights over
+ * A light on the ceiling as a simple model, at its place on the plan and turned as there: a pendant's cord and shade
+ * (a glass case round its bulb when it is a lantern or bell jar, a clear sphere when a glass globe), a chandelier's ring
+ * of candle lights (rods bursting from its middle when a starburst, bulbs along a bar when linear), a flush lamp (round, or square when its name says so), recessed spotlights over
  * its size (a row or grid, see `spotGrid`), or a rail with spot heads along it (`trackHeads`). Its bulbs or shade glow
  * in the room's light color when it is on (see `switchOn` for the light it gives), and only a little when it is off.
  * @param plan - The room, for its ceiling's height and light color.
@@ -456,12 +457,31 @@ function ceilingFixture(plan: Plan, item: PlanItem, on: boolean) {
   const shadeMaterial = new THREE.MeshStandardMaterial({ color: item.color, side: THREE.DoubleSide, roughness: 0.8 })
   const metal = material(L.metal)
   const glow = new THREE.MeshStandardMaterial({ color: on ? tone : item.color, emissive: tone, emissiveIntensity: on ? L.glow : L.off })
+  const glass = new THREE.MeshStandardMaterial({ color: BUILDER.scene.glass, transparent: true, opacity: L.lantern.glass, roughness: 0.05, side: THREE.DoubleSide })
   const put = placer(group)
 
   switch (item.shape) {
     case ITEM_SHAPE.PendantLight: {
       const radius = Math.max(w, d) / 2
       const height = Math.min(drop * L.pendant.shadeShare, radius * 1.2)
+
+      if (BUILDER.lanternWords.test(item.label) || BUILDER.glassGlobeWords.test(item.label)) {
+        // A glass case round a bulb, hung from a metal cap: a lantern's cylinder (a bell jar's narrows to the top), or a sphere.
+        const tall = Math.min(drop * 0.6, Math.max(height, radius * 2))
+        const middle = top - drop + tall / 2
+        const globe = BUILDER.glassGlobeWords.test(item.label)
+
+        put(new THREE.CylinderGeometry(L.pendant.cord, L.pendant.cord, Math.max(0.01, drop - tall)), metal, 0, top - (drop - tall) / 2, 0)
+        put(globe ? new THREE.SphereGeometry(radius, 24, 16) : new THREE.CylinderGeometry(/bell/i.test(item.label) ? radius * 0.55 : radius, radius, tall, 24, 1, true), glass, 0, middle, 0)
+        put(new THREE.CylinderGeometry(radius * 0.4, radius * (globe ? 0.4 : 1.05), tall * L.lantern.cap, 24), metal, 0, top - drop + tall - (tall * L.lantern.cap) / 2, 0)
+
+        if (!globe) {
+          put(new THREE.TorusGeometry(radius, 0.008, 8, 32), metal, 0, top - drop, 0).rotation.x = Math.PI / 2
+        }
+
+        put(new THREE.SphereGeometry(radius * 0.25, 16, 12), glow, 0, middle, 0)
+        break
+      }
 
       put(new THREE.CylinderGeometry(L.pendant.cord, L.pendant.cord, Math.max(0.01, drop - height)), metal, 0, top - (drop - height) / 2, 0)
       put(new THREE.CylinderGeometry(radius * 0.25, radius, height, 32, 1, true), shadeMaterial, 0, top - drop + height / 2, 0)
@@ -472,6 +492,47 @@ function ceilingFixture(plan: Plan, item: PlanItem, on: boolean) {
     case ITEM_SHAPE.Chandelier: {
       const ring = (Math.max(w, d) / 2) * (1 - L.chandelier.ringShare / 2)
       const { arms, candle } = L.chandelier
+
+      if (BUILDER.starburstWords.test(item.label)) {
+        // Rods bursting from a ball in all directions, evenly spread (a golden-angle spiral), a small bulb at each tip.
+        const { rods, bulb } = L.starburst
+        const reach = Math.max(w, d) / 2 - bulb
+        const middle = top - drop + reach + bulb
+        const rodMaterial = material(item.color, 0.4)
+
+        put(new THREE.CylinderGeometry(0.008, 0.008, top - middle), metal, 0, (top + middle) / 2, 0)
+        put(new THREE.SphereGeometry(0.04, 16, 12), rodMaterial, 0, middle, 0)
+
+        for (let r = 0; r < rods; r++) {
+          const y = 1 - (2 * (r + 0.5)) / rods
+          const around = Math.sqrt(1 - y * y)
+          const turn = r * Math.PI * (3 - Math.sqrt(5))
+          const tip = new THREE.Vector3(Math.cos(turn) * around, y, Math.sin(turn) * around).multiplyScalar(reach)
+          const rod = put(new THREE.CylinderGeometry(0.004, 0.004, reach), rodMaterial, tip.x / 2, middle + tip.y / 2, tip.z / 2)
+
+          rod.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), tip.clone().normalize())
+          put(new THREE.SphereGeometry(bulb, 10, 8), glow, tip.x, middle + tip.y, tip.z)
+        }
+
+        break
+      }
+
+      if (BUILDER.linearWords.test(item.label)) {
+        // A bar on two rods, its bulbs hanging evenly along it.
+        const bar = top - drop + candle * 3
+
+        put(new THREE.BoxGeometry(w, 0.025, Math.max(0.03, d * 0.3)), metal, 0, bar, 0)
+
+        for (const side of [-1, 1]) {
+          put(new THREE.CylinderGeometry(0.004, 0.004, top - bar), metal, (side * w) / 3, (top + bar) / 2, 0)
+        }
+
+        for (let b = 0; b < L.linear.bulbs; b++) {
+          put(new THREE.SphereGeometry(candle * 1.2, 12, 10), glow, -w / 2 + (w * (b + 0.5)) / L.linear.bulbs, bar - candle * 2, 0)
+        }
+
+        break
+      }
 
       put(new THREE.CylinderGeometry(0.008, 0.008, drop), metal, 0, top - drop / 2, 0)
       put(new THREE.TorusGeometry(ring, 0.012, 8, 48), metal, 0, top - drop, 0).rotation.x = Math.PI / 2
@@ -1395,8 +1456,10 @@ function placer(group: THREE.Group) {
  * @param h - Its height.
  * @param behind - Whether a wall is behind it (none behind a unit standing out, or the leg of an L), and how high a
  *   window there starts: the backsplash stops below it.
+ * @param tiles - How the backsplash's tiles are laid.
+ * @param waterfall - Whether the worktop runs down to the floor at both ends (an island's waterfall edge).
  */
-function worktopModel(worktop: Worktop, w: number, d: number, h: number, behind: Behind, tiles: TilePattern) {
+function worktopModel(worktop: Worktop, w: number, d: number, h: number, behind: Behind, tiles: TilePattern, waterfall = false) {
   const T = BUILDER.scene.worktop
   const group = new THREE.Group()
   // The worktop's own material: a stone's speckle or veins, wood's grain, with their relief (textured by `metricUvs`).
@@ -1412,6 +1475,15 @@ function worktopModel(worktop: Worktop, w: number, d: number, h: number, behind:
   slab.position.set(0, h - T.thickness / 2, T.overhang / 2)
   slab.castShadow = true
   group.add(slab)
+
+  // A waterfall edge: the same stone down each end to the floor.
+  for (const side of waterfall ? [-1, 1] : []) {
+    const end = new THREE.Mesh(bevelledBox(T.thickness, h - T.thickness, d + T.overhang), top)
+
+    end.position.set(side * (w / 2 - T.thickness / 2), (h - T.thickness) / 2, T.overhang / 2)
+    end.castShadow = true
+    group.add(end)
+  }
 
   if (height > 0) {
     // Tiles are painted in the room's pattern at their real size.
@@ -1692,6 +1764,28 @@ function hung(plan: Plan, item: PlanItem & { wall: number }) {
     block(w, h, d, 0, bottom + h / 2, d / 2)
     panel.position.set(0, bottom + h / 2, d + 0.002)
     group.add(panel)
+  } else if (name.includes(BUILDER.rangeHoodWords)) {
+    // A decorative range hood: a canopy tapering from its full width at the bottom up to the ceiling, with a band along
+    // its bottom edge, so it reads as a plaster, wood-clad or metal hood rather than a steel chimney.
+    const top = Math.max(bottom + h, plan.height - 0.01)
+    const rise = top - bottom
+    const { band, narrow } = BUILDER.scene.rangeHood
+    const shape = new THREE.BoxGeometry(w, rise, d)
+    const corners = shape.attributes.position
+
+    for (let v = 0; v < corners.count; v++) {
+      if (corners.getY(v) > 0) {
+        corners.setX(v, corners.getX(v) * narrow)
+        corners.setZ(v, -d / 2 + (corners.getZ(v) + d / 2) * narrow)
+      }
+    }
+
+    shape.computeVertexNormals()
+    const canopy = new THREE.Mesh(shape, paint)
+
+    canopy.position.set(0, bottom + rise / 2, d / 2)
+    group.add(canopy)
+    block(w + 0.02, band, d + 0.01, 0, bottom + band / 2, d / 2 + 0.005)
   } else if (name.includes(BUILDER.hoodWord)) {
     const canopy = Math.min(h, 0.25)
     const top = Math.max(bottom + canopy, plan.height - 0.01)
@@ -1833,7 +1927,7 @@ function piece(
 
   // A kitchen unit's worktop lies on it; a leg of an L has no wall behind it, so only the run has a backsplash.
   if (item.worktop) {
-    group.add(worktopModel(item.worktop, w, d, h, options.behind ?? OPEN_BEHIND, options.fittings?.tiles ?? TILE_PATTERN.Grid))
+    group.add(worktopModel(item.worktop, w, d, h, options.behind ?? OPEN_BEHIND, options.fittings?.tiles ?? TILE_PATTERN.Grid, BUILDER.waterfallWords.test(item.label)))
   }
 
   /** Adds a block of the object, by its size and the position of its middle. */
@@ -2086,15 +2180,41 @@ function piece(
 
       // A dining chair on four tapering legs, its back leaning back a little. Upholstered (its material a fabric or
       // leather) it has a padded seat and a padded back on dark legs; otherwise a wooden seat with eased edges and a
-      // curved back rest on two posts rising from the back legs, so it reads as a chair from any side.
+      // curved back rest on two posts rising from the back legs, so it reads as a chair from any side. A stool with a
+      // back (a bar or counter stool) has its seat at counter height, a short back above it and a footrest between its
+      // legs: at a dining chair's seat height its tall back read as a lounge seat.
       const C = BUILDER.scene.chair
-      const seat = Math.min(C.seat, h * 0.53)
+      const stool = item.label.toLowerCase().includes(BUILDER.stoolWord)
+      const seat = stool ? h * C.stoolSeat : Math.min(C.seat, h * 0.53)
       const rise = h - seat
 
-      if (BUILDER.upholsteredWords.test(`${item.material ?? ""} ${item.label}`)) {
-        const legLook = material(C.legs, 0.5)
+      if (stool) {
+        block(w * 0.8, C.leg * 0.6, C.leg * 0.6, 0, seat * C.footrest, d / 2 - C.inset - C.leg, material(C.legs, 0.5))
+      }
 
-        taperedLegs(seat - C.cushion, C.leg, C.inset, legLook)
+      // A Windsor seat is wooden however it is named; a metal frame has slim black legs, wooden legs their wood's color.
+      const windsor = BUILDER.windsorWords.test(item.label)
+      const metalFrame = BUILDER.metalFrameWords.test(`${item.material ?? ""} ${item.label}`)
+
+      if (BUILDER.curvedBackWords.test(item.label)) {
+        // A curved back: a padded (or woven) shell wrapping round the back and sides of the seat, on its legs.
+        const legLook = material(metalFrame ? C.metal : BUILDER.woodLegWords.test(item.label) ? C.woodLegs : C.legs, metalFrame ? 0.35 : 0.5)
+        const radius = Math.min(w, d) / 2 - C.inset
+        const height = rise * C.backShare
+        const shell = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius * 0.92, height, 32, 1, true, Math.PI - C.wrap / 2, C.wrap), paint.clone())
+
+        ;(shell.material as THREE.Material).side = THREE.DoubleSide
+        taperedLegs(seat - C.cushion, metalFrame ? C.metalLeg : C.leg, C.inset, legLook)
+        round(w * 0.94, C.cushion, d * 0.94, seat - C.cushion / 2)
+        shell.position.set(0, seat + height / 2 - C.cushion / 2, 0)
+        group.add(shell)
+        break
+      }
+
+      if (!windsor && BUILDER.upholsteredWords.test(`${item.material ?? ""} ${item.label}`)) {
+        const legLook = material(metalFrame ? C.metal : BUILDER.woodLegWords.test(item.label) ? C.woodLegs : C.legs, metalFrame ? 0.35 : 0.5)
+
+        taperedLegs(seat - C.cushion, metalFrame ? C.metalLeg : C.leg, C.inset, legLook)
         padded(w, C.cushion, d * 0.96, 0, seat - C.cushion / 2, d * 0.02, C.round)
         padded(w * 0.96, rise, C.backDepth, 0, seat + rise / 2, -d / 2 + C.backDepth / 2, C.round).rotation.x = -C.lean
         break
@@ -2116,6 +2236,16 @@ function piece(
 
       bothSides.side = THREE.DoubleSide
       block(1, 1, 1, 0, h - rise * C.rest / 2, back + radius, bothSides, new THREE.CylinderGeometry(1, 1, 1, 24, 1, true, Math.PI - C.curve / 2, C.curve)).scale.set(radius, rise * C.rest, radius)
+
+      // A Windsor back: thin spindles from the seat up to the curved rail, along its curve.
+      for (let s = 0; windsor && s < C.spindles; s++) {
+        const turn = Math.PI - C.curve / 2 + (C.curve * (s + 0.5)) / C.spindles
+        const length = rise * (1 - C.rest)
+        const spindle = block(1, 1, 1, radius * Math.sin(turn), seat + length / 2, back + radius + radius * Math.cos(turn), paint, new THREE.CylinderGeometry(0.5, 0.5, 1, 8))
+
+        spindle.scale.set(0.012, length, 0.012)
+      }
+
       break
     }
     case ITEM_SHAPE.Rug:
@@ -2155,6 +2285,13 @@ function piece(
         block(w, plinth, d - inset, 0, plinth / 2, -inset / 2, material(shade(item.color, darker)))
       }
 
+      // An island on legs has a square post at each corner, standing a little proud of its sides.
+      for (const [sx, sz] of BUILDER.islandLegWords.test(item.label) ? [[-1, -1], [1, -1], [-1, 1], [1, 1]] : []) {
+        const { post } = BUILDER.scene.island
+
+        block(post, body, post, sx * (w / 2 - post / 2 + 0.01), body / 2, sz * (d / 2 - post / 2 + 0.01))
+      }
+
       // Fitted cabinetry gets its fronts and handles (around its built-in oven or microwave), a sink unit its sink and
       // tap, a unit with a hob its hob, a vanity its basin.
       if (options.fittings && fitted) {
@@ -2168,6 +2305,19 @@ function piece(
           drawerFront(block, face, item.color, options.fittings)
         } else {
           cabinetFront(block, face, item.color, options.fittings, tall ? "tall" : "base")
+        }
+      }
+
+      if (BUILDER.openShelfWords.test(item.label)) {
+        // An open bay at the right end of its front, over the fronts: a dark recess with shelves across it.
+        const { bayShare, bay, shelves } = BUILDER.scene.island
+        const width = Math.min(bay, w * bayShare)
+        const [x, inner] = [w / 2 - width / 2, body - plinth - 0.04]
+
+        block(width - 0.03, inner, 0.012, x, plinth + 0.02 + inner / 2, d / 2 + 0.008, material(shade(item.color, 0.45)))
+
+        for (let shelf = 1; shelf <= shelves; shelf++) {
+          block(width - 0.03, 0.022, 0.03, x, plinth + 0.02 + (inner * shelf) / (shelves + 1), d / 2 + 0.02)
         }
       }
 

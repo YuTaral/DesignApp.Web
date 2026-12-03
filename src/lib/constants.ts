@@ -336,7 +336,7 @@ export type WorktopSpot = (typeof WORKTOP_SPOT)[keyof typeof WORKTOP_SPOT]
  * new one starts as (the API's StarterLayout: white quartz with an upstand).
  */
 export const WORKTOP = {
-  materials: ["quartz", "Carrara marble", "Calacatta marble", "granite", "soapstone", "terrazzo", "oak", "walnut", "laminate", "concrete", "stainless steel"],
+  materials: ["quartz", "Carrara marble", "Calacatta marble", "bold-veined marble", "granite", "soapstone", "terrazzo", "oak", "walnut", "laminate", "concrete", "stainless steel"],
   colors: [
     "#FFFFFF", "#F2F0EB", "#E8DCC8", "#D8C3A5", "#C8C8C8", "#8A8580", "#3A3A3A", "#1E1E1E",
     "#B8864B", "#8B5A2B", "#5C3A21", "#A8A29A", "#9C9A96", "#B0B4B8", "#4A6274", "#2E4057",
@@ -582,7 +582,7 @@ export const MATERIAL_COLORS: Record<string, string> = {
  * The fine textures an object's material lays over its color in 3D: wood grain, leather's fine grain, a fabric weave,
  * bouclé's loops, rattan's coarse weave, marble's veins and a stone's speckle.
  */
-export type SurfaceTexture = "grain" | "grain-fine" | "weave" | "loops" | "rattan" | "veins" | "speckle"
+export type SurfaceTexture = "grain" | "grain-fine" | "weave" | "loops" | "rattan" | "veins" | "bold-veins" | "speckle"
 
 /** The trim around a built room's doors, windows and archways (Domain Constants.Casing). */
 export const CASING = { Plain: "Plain", Simple: "Simple", Wide: "Wide", Ornate: "Ornate" } as const
@@ -721,6 +721,20 @@ export const BUILDER = {
    * of a side table or bin (the image model turned solid cylinders into tree-stump stools).
    */
   stoolWord: "stool",
+  /** What names a seat with a curved back wrapping round the sitter (a barrel or horseshoe back). */
+  curvedBackWords: /\b(curved|barrel|horseshoe|round)[- ]back/i,
+  /** What names a Windsor (spindle-back) seat: a wooden back of thin spindles under a curved rail. */
+  windsorWords: /\b(windsor|spindle)\b/i,
+  /** What names a seat on a thin metal frame (its material or name): slim black legs under its upholstery. */
+  metalFrameWords: /\b(metal|steel|iron)\b/i,
+  /** What names an upholstered seat on wooden legs: legs in the wood's color rather than dark. */
+  woodLegWords: /\b(oak|walnut|wooden|wood) legs\b/i,
+  /** What names a kitchen island on legs (furniture style): square posts at its corners. */
+  islandLegWords: /\b(with legs|on legs|furniture-style)\b/i,
+  /** What names an island with open shelves at one end. */
+  openShelfWords: /\bopen shel(f|ves)\b/i,
+  /** What names a worktop running down to the floor at both ends (a waterfall edge). */
+  waterfallWords: /\bwaterfall\b/i,
   /** What names a round table (a cylinder drawn as a top on a pedestal rather than a solid drum). */
   tableWords: /\btables?\b/i,
   /**
@@ -730,6 +744,8 @@ export const BUILDER = {
   mirrorWord: "mirror",
   screenWord: "tv",
   hoodWord: "hood",
+  /** What names a decorative range hood (a tapering canopy up to the ceiling), rather than a steel cooker hood. */
+  rangeHoodWords: "range hood",
   /** The most a hung object may stick out from its wall, in centimetres (Domain Constants.Plans.MaxMountedDepth). */
   maxMountedDepth: 70,
   /** A window's usual height above the floor, in centimetres (Domain Constants.Plans.WindowSill). */
@@ -754,7 +770,15 @@ export const BUILDER = {
      * back leans (radians), how much a wooden back rest curves round (radians of a circle) and how much of the back's
      * height it takes, and an upholstered chair's dark legs.
      */
-    chair: { seat: 0.47, board: 0.035, cushion: 0.08, leg: 0.035, inset: 0.015, backDepth: 0.07, round: 0.03, lean: 0.12, curve: 1.2, rest: 0.45, legs: "#3A2E26" },
+    chair: { seat: 0.47, board: 0.035, cushion: 0.08, leg: 0.035, inset: 0.015, backDepth: 0.07, round: 0.03, lean: 0.12, curve: 1.2, rest: 0.45, legs: "#3A2E26",
+      /** A stool with a back: its seat as a share of its height (65 cm on a 100 cm stool), and its footrest as a share of the seat's. */
+      stoolSeat: 0.68, footrest: 0.4,
+      /** A Windsor back's spindles, a metal frame's leg size (m) and color, and wooden legs' color. */
+      spindles: 7, metalLeg: 0.018, metal: "#1E1E1E", woodLegs: "#B8864B",
+      /** A curved back: how far round the seat it wraps (radians), and its height as a share of the rise above the seat. */
+      wrap: 3.4, backShare: 0.75 },
+    /** A kitchen island on legs: its corner posts' size (m); an open shelf bay's share of its width (at most `bay` m). */
+    island: { post: 0.09, bayShare: 0.25, bay: 0.5, shelves: 2 },
     /**
      * A potted plant, in metres: its pot's height (at most), the soil's and a tree's trunk color and width, from what
      * height it is a tree, how many leaves a low plant's arching ones and a tree's crown have, a crown leaf's length (as a
@@ -805,6 +829,7 @@ export const BUILDER = {
       { words: ["leather"], roughness: 0.45, metalness: 0, texture: "grain-fine", tile: 0.25, bump: 0.25, coat: 0.3 },
       { words: ["rattan", "wicker", "cane", "seagrass", "woven", "jute", "sisal", "rope"], roughness: 0.8, metalness: 0, texture: "rattan", tile: 0.1, bump: 0.9 },
       { words: ["linen", "cotton", "wool", "chenille", "fabric", "upholstered", "viscose", "shade"], roughness: 0.95, metalness: 0, texture: "weave", tile: 0.05, bump: 0.45 },
+      { words: ["bold-veined"], roughness: 0.25, metalness: 0, texture: "bold-veins", tile: 1.6, rough: true },
       { words: ["marble", "travertine", "limestone", "soapstone"], roughness: 0.25, metalness: 0, texture: "veins", tile: 0.9, rough: true },
       { words: ["terrazzo", "granite", "stone", "slate", "concrete", "microcement", "resin"], roughness: 0.6, metalness: 0, texture: "speckle", tile: 0.4, bump: 0.35, rough: true },
       { words: ["ceramic", "porcelain", "zellige", "glazed"], roughness: 0.3, metalness: 0, texture: null, tile: 1, coat: 0.6 },
@@ -973,6 +998,12 @@ export const BUILDER = {
       apart: 60,
       pendant: { cord: 0.006, shadeShare: 0.45 },
       chandelier: { ringShare: 0.4, arms: 6, candle: 0.04 },
+      /** A glass lantern or bell jar: its glass's opacity, and its cap's and bottom ring's height as a share of its own. */
+      lantern: { glass: 0.28, cap: 0.12 },
+      /** A starburst chandelier: how many rods burst from its middle, and its bulbs' size at their tips (m). */
+      starburst: { rods: 28, bulb: 0.018 },
+      /** A linear chandelier: how many bulbs hang along its bar. */
+      linear: { bulbs: 5 },
       spot: { radius: 0.045 },
       track: { rail: 0.03, can: 0.05 },
       tones: { Warm: "#FFD6A8", Neutral: "#FFF0DE", Cool: "#EDF3FF" },
@@ -989,6 +1020,8 @@ export const BUILDER = {
      * golden hour, high at midday; in the evening only a faint, cool light from outside.
      */
     sun: { out: 2.5, low: 0.9, high: 3.2, night: "#9DB4D6" },
+    /** A decorative range hood: its bottom band's height (m) and how far it narrows at the ceiling (a share of its bottom). */
+    rangeHood: { band: 0.06, narrow: 0.6 },
     eyeHeight: 1.45, inset: 0.05, minFov: 80, maxFov: 100, fitDepthShare: 0.5, lensShift: 0.28,
     /**
      * How near the camera (in cm) an object can stand and still be drawn: one nearer, such as a sideboard against the
@@ -1063,6 +1096,14 @@ export const BUILDER = {
    * lights), and how far apart spotlights in a row or grid and a track's spot heads are, in cm.
    */
   lightWords: /\b(lamps?|lights?|sconces?|chandeliers?|lanterns?)\b/i,
+  /** What names a glass lantern or bell jar pendant (a glass case round its bulb, not a shade). */
+  lanternWords: /\b(lanterns?|bell jars?)\b/i,
+  /** What names a clear glass globe pendant. */
+  glassGlobeWords: /\bglass globes?\b/i,
+  /** What names a starburst (sputnik) chandelier: rods bursting from its middle, a bulb at each tip. */
+  starburstWords: /\b(starburst|sputnik)\b/i,
+  /** What names a linear chandelier: bulbs hanging along a bar. */
+  linearWords: /\blinear\b/i,
   /** What names fitted cabinetry (not a mirror cabinet), a kitchen sink unit and a vanity in an object's name (Domain Constants.Plans). */
   cabinetWords: /^(?!.*\bmirror).*\b(cabinets?|units?|vanity|vanities|island|dishwasher|oven tower|drawers)\b/i,
   sinkWords: /\bsink\b/i,
