@@ -125,7 +125,7 @@ export function OtherObjects({ plan, full, wall }: { plan: Plan; full: boolean; 
                               Windows, doors and things to hang go on a wall: open one in the Wall tab first.
                             </p>
                           )}
-                          <ObjectList objects={group.objects} disabled={(o) => isWallShape(o.shape) && wall === null} onChoose={setChosen} draggable={false} />
+                          <ObjectList objects={group.objects} disabled={(o) => isWallShape(o.shape) && wall === null} onChoose={setChosen} showTypeCount draggable={false} />
                       </Collapse>
                     </div>
                   )

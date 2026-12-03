@@ -9,6 +9,7 @@ import { startCatalogDrag } from "./catalog-drag"
  * @param props.disabled - Whether an object can't be added now (the room is full, or it goes on a wall and none is open).
  * @param props.onChoose - Opens the dialog for an object.
  * @param props.note - A line under an object's name, such as the rooms it is usual in; none when missing.
+ * @param props.showTypeCount - Show the number of types in the expanded catalog dialog.
  * @param props.draggable - Whether objects can be dragged onto the plan (not from inside a dialog, which covers it).
  */
 export function ObjectList({
@@ -16,12 +17,14 @@ export function ObjectList({
   disabled,
   onChoose,
   note,
+  showTypeCount = false,
   draggable = true,
 }: {
   objects: CatalogObject[]
   disabled: (object: CatalogObject) => boolean
   onChoose: (object: CatalogObject) => void
   note?: (object: CatalogObject) => string
+  showTypeCount?: boolean
   draggable?: boolean
 }) {
   return (
@@ -45,9 +48,11 @@ export function ObjectList({
               <span className="block truncate first-letter:uppercase">{object.label}</span>
               {note && <span className="block text-xs text-muted-foreground">{note(object)}</span>}
             </span>
-            <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-              {object.variants.length > 1 ? `${object.variants.length} types` : `${object.width}×${isWallShape(object.shape) ? object.height : object.depth}`}
-            </span>
+            {(object.variants.length <= 1 || showTypeCount) && (
+              <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+                {object.variants.length > 1 ? `${object.variants.length} types` : `${object.width}×${isWallShape(object.shape) ? object.height : object.depth}`}
+              </span>
+            )}
           </button>
         </li>
       ))}
