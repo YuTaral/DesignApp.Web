@@ -1,0 +1,85 @@
+import { useEffect, useRef, useState } from "react"
+import { Rotate3dIcon } from "lucide-react"
+
+import type { Plan, PlanItem } from "./api"
+import { ObjectPreview } from "./object-preview"
+
+/**
+ * The object being added, in 3D in the middle of the dialog, drawn as the room will draw it and redrawn as its type,
+ * color, material or size changes. Dragging turns it all the way round (and over), the wheel or a pinch zooms. Without
+ * WebGL it says so, and the dialog works as before.
+ * @param props.plan - The room, for its light and fittings.
+ * @param props.item - The object as it is chosen in the dialog.
+ */
+export function ObjectPreviewView({ plan, item }: { plan: Plan; item: PlanItem }) {
+  const frame = useRef<HTMLElement>(null)
+  const preview = useRef<ObjectPreview | null>(null)
+  const shown = useRef(0)
+  const [failed] = useState(noWebGL)
+  const [angle, setAngle] = useState(0)
+
+  // The viewer lives as long as the dialog, on a canvas of its own (its WebGL context is given back when it goes, so a
+  // canvas can't be used twice), fitted to its box whenever the box changes size.
+  useEffect(() => {
+    const box = frame.current
+
+    if (!box) {
+      return
+    }
+
+    const element = document.createElement("canvas")
+
+    element.className = "block h-56 w-full cursor-grab touch-none active:cursor-grabbing sm:h-72"
+    element.setAttribute("aria-label", "The object in 3D: drag to turn it, scroll or pinch to zoom")
+    box.prepend(element)
+    const viewer = new ObjectPreview(element, setAngle)
+    const fit = new ResizeObserver(() => viewer.resize(element.clientWidth, element.clientHeight))
+
+    preview.current = viewer
+    fit.observe(element)
+
+    return () => {
+      fit.disconnect()
+      viewer.dispose()
+      element.remove()
+      preview.current = null
+    }
+  }, [])
+
+  // Each new version of the object replaces the one shown, keeping the angle it is seen from.
+  useEffect(() => {
+    if (!preview.current) {
+      return
+    }
+
+    preview.current.show(plan, item)
+    shown.current++
+
+    // How many versions it has shown, for the end-to-end passes to tell it redrew.
+    if (frame.current) {
+      frame.current.dataset.previewVersion = String(shown.current)
+    }
+  }, [plan, item])
+
+  if (failed) {
+    return <p className="rounded-xl border bg-muted/40 p-4 text-center text-sm text-muted-foreground">This browser can't show the object in 3D.</p>
+  }
+
+  return (
+    <figure className="relative overflow-hidden rounded-xl border bg-gradient-to-b from-muted/30 to-muted/70" data-object-preview data-preview-angle={angle} ref={frame}>
+      <figcaption className="pointer-events-none absolute top-2 right-2 flex items-center gap-1.5 rounded-full bg-background/80 px-2.5 py-1 text-xs text-muted-foreground backdrop-blur-sm">
+        <Rotate3dIcon className="size-3.5" aria-hidden />
+        Drag to turn · scroll to zoom
+      </figcaption>
+    </figure>
+  )
+}
+
+/** Whether the browser can't draw in 3D: a WebGL test context is asked for, then given back at once. */
+function noWebGL() {
+  const context = document.createElement("canvas").getContext("webgl2")
+
+  context?.getExtension("WEBGL_lose_context")?.loseContext()
+
+  return !context
+}

@@ -278,20 +278,24 @@ try {
   await page.waitForSelector('[data-add-object-dialog] [data-object-type]')
   const types = await page.evaluate(() => [...document.querySelectorAll('[data-add-object-dialog] [data-object-type]')].map((t) => t.dataset.objectType))
 
-  await page.click('[data-object-type="p-shaped"]')
-  await page.click('[data-add-object-dialog] [aria-label="Color #4A6274"]')
+  await clickInDialog('[data-object-type="p-shaped"]')
+  await clickInDialog('[data-add-object-dialog] [aria-label="Color #4A6274"]')
   const firstMaterial = await page.$eval('[data-add-object-dialog] [data-material][aria-checked=true]', (b) => b.dataset.material)
 
-  await page.click('[data-add-object-dialog] [data-material=wool]')
+  await clickInDialog('[data-add-object-dialog] [data-material=wool]')
   const offered = await page.evaluate(() => [...document.querySelectorAll('[data-add-object-dialog] [data-decoration]')].map((d) => d.dataset.decoration))
 
-  await page.click('[data-add-object-dialog] [data-decoration="cushions"]')
-  await page.click('[data-add-object-dialog] [data-decoration="throw blanket"]')
-  await page.click('[data-add-object-dialog] [data-decoration="throw blanket"]')
-  await page.type('[data-add-object-dialog] [data-decoration-other]', 'candles, Cushions, knitted pouf')
+  await clickInDialog('[data-add-object-dialog] [data-decoration="cushions"]')
+  await clickInDialog('[data-add-object-dialog] [data-decoration="throw blanket"]')
+  await clickInDialog('[data-add-object-dialog] [data-decoration="throw blanket"]')
+  await page.$eval('[data-add-object-dialog] [data-decoration-other]', (i) => {
+    i.scrollIntoView({ block: 'center' })
+    i.focus()
+  })
+  await page.keyboard.type('candles, Cushions, knitted pouf')
   await page.keyboard.press('Enter')
   await shot('builder-add-dialog')
-  await page.click('[data-add-object]')
+  await clickInDialog('[data-add-object]')
   await frame()
   await saved()
   const corner = (await stored()).items[3]
@@ -698,7 +702,29 @@ try {
   await page.click('[role=tab]::-p-text(Plan)')
   await page.click('[data-catalog=sofa]')
   await page.waitForSelector('[data-add-object-dialog] [data-object-type=p-shaped]')
+  // The dialog shows the sofa in 3D, redrawn as its type and color change, and turned by dragging it.
+  await until(page, () => Number(document.querySelector('[data-object-preview]')?.dataset.previewVersion) >= 1, { label: 'sofa drawn in 3D' })
+  const drawnFirst = await page.$eval('[data-object-preview]', (f) => Number(f.dataset.previewVersion))
+  const startAngle = await page.$eval('[data-object-preview]', (f) => Number(f.dataset.previewAngle))
+
   await clickInDialog('[data-add-object-dialog] [data-object-type=p-shaped]')
+  await clickInDialog('[data-add-object-dialog] [aria-label="Color #8C3B2E"]')
+  const drawnAfter = await page.$eval('[data-object-preview]', (f) => Number(f.dataset.previewVersion))
+  const box = await page.$eval('[data-object-preview] canvas', (c) => {
+    const r = c.getBoundingClientRect()
+
+    return { x: r.x + r.width / 2, y: r.y + r.height / 2 }
+  })
+
+  await page.mouse.move(box.x, box.y)
+  await page.mouse.down()
+  await page.mouse.move(box.x - 120, box.y, { steps: 8 })
+  await page.mouse.up()
+  const turnedAngle = await page.$eval('[data-object-preview]', (f) => Number(f.dataset.previewAngle))
+
+  await shot('builder-add-preview')
+  step('Adding an object shows it in 3D, redrawn as its type and color change, and turned by dragging it',
+    drawnFirst >= 1 && drawnAfter >= drawnFirst + 2 && turnedAngle !== startAngle, `versions ${drawnFirst} → ${drawnAfter}, angle ${startAngle} → ${turnedAngle}`)
   await clickInDialog('[data-add-object-dialog] [data-add-object]')
   await until(page, () => !document.querySelector('[data-add-object-dialog]'), { label: 'sofa added' })
   await page.waitForSelector('[data-leg-side=Left]')

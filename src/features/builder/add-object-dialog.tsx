@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useMemo, useState } from "react"
 import { ArrowLeftIcon, PlusIcon } from "lucide-react"
 import { toast } from "sonner"
 import { cn } from "cn"
@@ -7,18 +7,20 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { BUILDER, ITEM_FORM, MESSAGES, SWATCHES } from "@/lib/constants"
 import { withArticle } from "@/lib/utils"
-import type { CatalogObject, CatalogVariant, Plan } from "./api"
-import { cornerOutline, hasParts, inVariation, isMountedShape, isWallShape, useBuilderStore } from "./builder-store"
+import type { CatalogObject, CatalogVariant, Plan, PlanItem } from "./api"
+import { cornerOutline, hasParts, inVariation, isMountedShape, isWallShape, itemOf, useBuilderStore, withParts } from "./builder-store"
 import { DecorationChoice } from "./decoration-choice"
 import { MaterialChips } from "./material-chips"
+import { ObjectPreviewView } from "./object-preview-view"
 import { pickedMaterial } from "./materials"
 import { wallLength, wallName } from "./room-outline"
 import { ColorChoice, NumberField } from "./fields"
 
 /**
- * Asked when the user clicks an object in the catalog: which type of it (its variations, each drawn from above with
- * its size), its color, its material, its size and its decorations (its five most popular, or the user's own), then "Add to room" puts it in the middle of the room (a window, door or hung thing in
- * the middle of the wall shown), selected.
+ * Asked when the user clicks an object in the catalog: the object in 3D in the middle (turned all the way round by
+ * dragging, and redrawn as the choices change), which type of it (its variations, each drawn from above with its size),
+ * its color, its material, its size and its decorations (its five most popular, or the user's own), then "Add to room"
+ * puts it in the middle of the room (a window, door or hung thing in the middle of the wall shown), selected.
  * @param props.plan - The room being built.
  * @param props.object - The catalog object; the dialog is closed while it is null.
  * @param props.wall - The wall shown in the Wall tab, where a window, door or hung thing goes (the wall the photo looks
@@ -73,6 +75,12 @@ export function AddObjectChoices({
   const [decorations, setDecorations] = useState<string[]>([])
   const [size, setSize] = useState({ width: variants[0].width, depth: variants[0].depth, height: variants[0].height })
   const variant = variants[chosen]
+  // The object as chosen so far, as it will go into the room, for the 3D preview.
+  const draft = useMemo<PlanItem>(() => {
+    const chosenObject = { ...inVariation(object, variant), color, material, ...size }
+
+    return withParts({ ...itemOf(chosenObject, plan), x: 0, y: 0, wall: isWallShape(object.shape) ? wall : null, elevation: variant.elevation ?? 0 })
+  }, [object, variant, color, material, size, plan, wall])
   const onWall = isWallShape(object.shape)
   const hung = isMountedShape(object.shape)
   const name = variant.label.charAt(0).toUpperCase() + variant.label.slice(1)
@@ -98,6 +106,8 @@ export function AddObjectChoices({
         <DialogTitle>Add {withArticle(variant.label)}</DialogTitle>
         <DialogDescription>Choose its type, color, material, size and decorations. You can change all of them later, and move it on the plan.</DialogDescription>
       </DialogHeader>
+
+      <ObjectPreviewView plan={plan} item={draft} />
 
       <div role="radiogroup" aria-label="Type" className="grid grid-cols-2 gap-2 sm:grid-cols-3">
         {variants.map((v, i) => (

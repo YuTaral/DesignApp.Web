@@ -721,10 +721,18 @@ export const BUILDER = {
    * of a side table or bin (the image model turned solid cylinders into tree-stump stools).
    */
   stoolWord: "stool",
+  /**
+   * The add dialog's 3D preview of an object: the lens (degrees), the sky's, the sun's and the studio's light and where the sun is,
+   * the angle it is first seen from (radians: up from straight down, and round from the front), how much room it is
+   * given in the picture, and how near and far it can be zoomed (shares of the distance that fits it).
+   */
+  preview: { fov: 35, sky: 0.55, sun: 1.3, environment: 0.45, sunAt: [2, 4, 3] as [number, number, number], polar: 1.2, azimuth: 0.6, margin: 1.1, closest: 0.45, farthest: 3 },
   /** What names a seat with a curved back wrapping round the sitter (a barrel or horseshoe back). */
   curvedBackWords: /\b(curved|barrel|horseshoe|round)[- ]back/i,
   /** What names a Windsor (spindle-back) seat: a wooden back of thin spindles under a curved rail. */
   windsorWords: /\b(windsor|spindle)\b/i,
+  /** What names a metal (a light's material): its frame is drawn in it rather than dark metal. */
+  metalWords: /\b(brass|chrome|steel|metal|copper|iron|nickel|gold)\b/i,
   /** What names a seat on a thin metal frame (its material or name): slim black legs under its upholstery. */
   metalFrameWords: /\b(metal|steel|iron)\b/i,
   /** What names an upholstered seat on wooden legs: legs in the wood's color rather than dark. */

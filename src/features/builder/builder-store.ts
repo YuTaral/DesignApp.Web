@@ -227,14 +227,7 @@ export const useBuilderStore = create<BuilderState>((set, get) => {
         return
       }
 
-      // A column reaches the ceiling, whatever the room's height.
-      const tall = object.variants.some((variant) => variant.label === object.label && variant.toCeiling)
-      const base = {
-        label: object.label, shape: object.shape, width: object.width, depth: object.depth, height: tall ? plan.height * 100 : object.height, color: object.color, rotation: 0,
-        form: object.form ?? ITEM_FORM.Standard, decorations: decorations ?? [], material: object.material ?? "",
-        // A kitchen unit comes with its worktop, as in a new kitchen (an island has no backsplash).
-        worktop: object.worktop ? { ...WORKTOP.start, backsplash: object.worktop === WORKTOP_SPOT.Island ? BACKSPLASH.None : WORKTOP.start.backsplash } : null,
-      }
+      const base = itemOf(object, plan, decorations)
       let item: PlanItem
 
       if (isWallShape(object.shape)) {
@@ -350,6 +343,24 @@ export function inVariation(object: CatalogObject, variant: CatalogVariant): Cat
   const { label, shape, width, depth, height, elevation, form } = variant
 
   return { ...object, label, shape, width, depth, height, elevation, form }
+}
+
+/**
+ * What a catalog object (in one of its variations, see {@link inVariation}) becomes on the plan, before it is placed:
+ * its name, shape, size, color, material and decorations; a column reaching the ceiling; a kitchen unit with its
+ * worktop, as in a new kitchen (an island has no backsplash). Adding it and the add dialog's preview both use it.
+ * @param object - The catalog object, as chosen.
+ * @param plan - The room, for its ceiling's height.
+ * @param decorations - Its decorations; none when missing.
+ */
+export function itemOf(object: CatalogObject, plan: Pick<Plan, "height">, decorations?: string[]) {
+  const tall = object.variants.some((variant) => variant.label === object.label && variant.toCeiling)
+
+  return {
+    label: object.label, shape: object.shape, width: object.width, depth: object.depth, height: tall ? plan.height * 100 : object.height, color: object.color, rotation: 0,
+    form: object.form ?? ITEM_FORM.Standard, decorations: decorations ?? [], material: object.material ?? "",
+    worktop: object.worktop ? { ...WORKTOP.start, backsplash: object.worktop === WORKTOP_SPOT.Island ? BACKSPLASH.None : WORKTOP.start.backsplash } : null,
+  }
 }
 
 /**

@@ -228,6 +228,34 @@ export class PlanScene {
 }
 
 /**
+ * One object's model on its own, as the room draws it (its shape, fronts, legs, shade, material and color), its middle
+ * at the origin and facing the front (+z): the add dialog's preview. A thing on a wall is drawn on the room's own wall,
+ * then taken off it.
+ * @param plan - The room, for its ceiling, light and fittings (a cabinet's fronts and handles).
+ * @param item - The object.
+ * @returns Its model; free it with `dispose` when done.
+ */
+export function objectModel(plan: Plan, item: PlanItem) {
+  const onWall = isWallItem(item) ? { ...item, wall: item.wall, x: wallLength(plan, item.wall) / 2 } : null
+  const group = isCeilingLight(item.shape)
+    ? ceilingFixture(plan, item, true)
+    : onWall
+      ? isMountedShape(item.shape) ? hung(plan, onWall) : opening(plan, onWall)
+      : model(item, OPEN_BEHIND, plan.finish.fittings)
+  const holder = new THREE.Group()
+
+  group.position.set(0, 0, 0)
+  group.rotation.set(0, 0, 0)
+  holder.add(group)
+
+  const middle = new THREE.Box3().setFromObject(holder).getCenter(new THREE.Vector3())
+
+  group.position.sub(middle)
+
+  return holder
+}
+
+/**
  * The room's 3D view at the guide's size, as a PNG for the image model.
  * @param plan - The room.
  * @param sketch - Whether to draw it as a flat layout sketch (see `flatten`), for a Realistic photo.
@@ -453,9 +481,12 @@ function ceilingFixture(plan: Plan, item: PlanItem, on: boolean) {
   const top = plan.height
   const [w, d, drop] = [item.width / 100, item.depth / 100, Math.min(item.height / 100, plan.height - 0.1)]
   const tone = L.tones[plan.finish.tone]
-  // A shade is open below: seen from under it, its inside shows.
-  const shadeMaterial = new THREE.MeshStandardMaterial({ color: item.color, side: THREE.DoubleSide, roughness: 0.8 })
-  const metal = material(L.metal)
+  // A shade in its own material's look (linen, rattan, opal glass, chrome...), open below: seen from under it, its inside shows.
+  const shadeMaterial = surface(item.color, item.material, null)
+  // Its frame (a lantern's cap and ring, a chandelier's ring) in the metal picked, else dark metal.
+  const metal = BUILDER.metalWords.test(item.material ?? "") ? surface(item.color, item.material, null) : material(L.metal)
+
+  shadeMaterial.side = THREE.DoubleSide
   const glow = new THREE.MeshStandardMaterial({ color: on ? tone : item.color, emissive: tone, emissiveIntensity: on ? L.glow : L.off })
   const glass = new THREE.MeshStandardMaterial({ color: BUILDER.scene.glass, transparent: true, opacity: L.lantern.glass, roughness: 0.05, side: THREE.DoubleSide })
   const put = placer(group)
@@ -2414,10 +2445,11 @@ function release(m: THREE.MeshStandardMaterial) {
 }
 
 /**
- * Frees a scene's GPU memory: its meshes' geometry, materials and their own textures (shared ones stay, see `isShared`).
- * @param scene - The scene.
+ * Frees a scene's (or one model's) GPU memory: its meshes' geometry, materials and their own textures (shared ones
+ * stay, see `isShared`).
+ * @param scene - The scene or model.
  */
-function dispose(scene: THREE.Scene) {
+export function dispose(scene: THREE.Object3D) {
   scene.traverse((object) => {
     if (!(object instanceof THREE.Mesh)) {
       return
