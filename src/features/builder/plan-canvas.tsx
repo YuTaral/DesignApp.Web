@@ -3,14 +3,16 @@ import { LayersIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { ZoomButtons } from "@/components/zoom-buttons"
-import { ITEM_SHAPE } from "@/lib/constants"
+import { FLOOR_TILE_CM, FLOOR_TYPE, ITEM_SHAPE } from "@/lib/constants"
 import type { Plan, PlanItem } from "./api"
 import { allowCatalogDrop, droppedObject } from "./catalog-drag"
 import { clashingItems, isMountedShape, isWallItem, isWallShape, useBuilderStore } from "./builder-store"
+import { floorTileUrl } from "./floor-texture"
 import { isCeilingLight } from "./lights"
 import { CeilingLightMark, Hung, Opening, PlanObject, ZoneEdge } from "./plan-objects"
 import { Camera, PlanWalls, ShapeHandles } from "./plan-room"
 import { fromWall } from "./room-outline"
+import { floorTilePattern } from "./tile-pattern"
 import { PLAN_MARGIN, usePlanGestures } from "./use-plan-gestures"
 import { useViewZoom } from "./use-view-zoom"
 
@@ -46,6 +48,8 @@ export function PlanCanvas({ plan, shaping = false, onWall }: { plan: Plan; shap
   )
   const [roomWidth, roomLength] = [plan.width * 100, plan.length * 100]
   const { frame } = zoom
+  const tiles = floorTilePattern(plan.finish.fittings)
+  const tiledFloor = plan.floorType === FLOOR_TYPE.Tiles
   // Floor areas first, then rugs, so everything else is drawn on top of them; then the areas' edges, so an area under a
   // rug can still be grabbed, and a selected area whole, with its handles; then the rest. Windows and doors are drawn
   // with the walls (a wall's areas are only in the Wall tab).
@@ -85,7 +89,7 @@ export function PlanCanvas({ plan, shaping = false, onWall }: { plan: Plan; shap
       chosen={index === selected}
       clashing={clashing.has(index)}
       text={text}
-      tiles={plan.finish.fittings.tiles}
+      tiles={tiles}
       onStart={(event, kind, corner) => start(event, index, kind, corner)}
     />
   )
@@ -126,6 +130,12 @@ export function PlanCanvas({ plan, shaping = false, onWall }: { plan: Plan; shap
         onDrop={drop}
       >
         <defs>
+          {tiledFloor && (
+            <pattern id="plan-floor-tiles" width={FLOOR_TILE_CM} height={FLOOR_TILE_CM} patternUnits="userSpaceOnUse">
+              <image href={floorTileUrl(plan.floorType, plan.floorColor, undefined, tiles)}
+                width={FLOOR_TILE_CM} height={FLOOR_TILE_CM} preserveAspectRatio="none" />
+            </pattern>
+          )}
           <pattern id="plan-grid" width="50" height="50" patternUnits="userSpaceOnUse">
             <path d="M 50 0 L 0 0 0 50" fill="none" stroke="currentColor" strokeOpacity="0.12" strokeWidth="1" />
           </pattern>
@@ -158,8 +168,9 @@ export function PlanCanvas({ plan, shaping = false, onWall }: { plan: Plan; shap
             setPlus({ wall: wall.index, along: Math.min(wall.length, Math.max(0, fromWall(plan, wall.index, point.x, point.y).along)) })
           }}
         />
-        <polygon points={floor} fill={plan.floorColor} data-plan-floor onPointerMove={() => shaping && !reshaping() && setPlus(null)} />
-        <polygon points={floor} fill="url(#plan-grid)" className="pointer-events-none text-foreground" />
+        <polygon points={floor} fill={tiledFloor ? "url(#plan-floor-tiles)" : plan.floorColor}
+          data-plan-floor data-tile-pattern={tiledFloor ? tiles : undefined} onPointerMove={() => shaping && !reshaping() && setPlus(null)} />
+        {(!tiledFloor || shaping) && <polygon points={floor} fill="url(#plan-grid)" className="pointer-events-none text-foreground" />}
 
         <g className={shaping ? "pointer-events-none opacity-40" : undefined}>
           <g className={faded}>

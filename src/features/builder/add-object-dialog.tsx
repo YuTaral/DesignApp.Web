@@ -19,6 +19,7 @@ import { pickedMaterial } from "./materials"
 import { ObjectPreviewView } from "./object-preview-view"
 import { ObjectStyleChoice, productSelectClass } from "./object-style"
 import { nearestWall, wallLength, wallName, wallPoint } from "./room-outline"
+import { hasCustomTableTop, hasEqualTableSides, hasTableTop, TABLE_TOP_NAMES, tableDisplayLabel, tableTopForm, type TableTopForm } from "./table-top"
 
 type EditSource = { item: PlanItem; variantIndex: number; onSave: (item: PlanItem) => void }
 
@@ -91,12 +92,16 @@ export function AddObjectChoices({ plan, object, wall, edit, onClose, onBack }: 
   const onWall = draft.wall != null
   const hung = isMountedShape(draft.shape)
   const hanging = isCeilingLight(draft.shape)
+  const table = hasTableTop(draft)
+  const topForm = table ? tableTopForm(draft) : draft.form
+  const equalSides = hasEqualTableSides(topForm)
   const wallContext = onWall && (draft.shape === ITEM_SHAPE.Window || isDoorway(draft.shape))
   const previewItem = useMemo(() => wallContext ? placeItem(plan, draft, !edit) : draft, [plan, draft, wallContext, edit])
   const decorations = draft.decorations ?? []
   const material = draft.material ?? ""
   const materials = [...new Set([...(object?.materials ?? []), ...(material ? [material] : [])])]
-  const name = draft.label.charAt(0).toUpperCase() + draft.label.slice(1)
+  const displayLabel = tableDisplayLabel(draft)
+  const name = displayLabel.charAt(0).toUpperCase() + displayLabel.slice(1)
   const maxWidth = edit && draft.wall != null ? Math.round(wallLength(plan, draft.wall)) : BUILDER.item.max
   const maxHeight = edit && onWall ? Math.round(plan.height * 100) : BUILDER.item.max
   const update = (change: Partial<PlanItem>) => setValue((previous) => ({ ...previous, ...change }))
@@ -120,8 +125,12 @@ export function AddObjectChoices({ plan, object, wall, edit, onClose, onBack }: 
       }
 
       const point = edit && previous.wall != null ? wallPoint(plan, previous.wall, previous.x) : { x: previous.x, y: previous.y }
+      const keepTop = hasCustomTableTop(previous.form) && hasTableTop(next)
+      const side = Math.max(next.width, next.depth)
+      const tableChange = keepTop ? { shape: ITEM_SHAPE.Table, form: previous.form,
+        ...(hasEqualTableSides(previous.form) ? { width: side, depth: side } : {}) } : {}
 
-      return { ...previous, ...change, ...point, wall: null, elevation: 0, covering: null,
+      return { ...previous, ...change, ...tableChange, ...point, wall: null, elevation: 0, covering: null,
         worktop: next.shape === ITEM_SHAPE.Box ? previous.worktop : null, decorations: acceptsDecorations ? previous.decorations : [] }
     })
   }
@@ -132,9 +141,9 @@ export function AddObjectChoices({ plan, object, wall, edit, onClose, onBack }: 
         edit.onSave({ ...draft, label: draft.label.trim(), material: draft.material?.trim() })
       }
     } else if (object && variant) {
-      const { color, style, width, depth, height } = draft
+      const { color, shape, form, style, width, depth, height } = draft
 
-      add({ ...inVariation(object, variant), color, material, style, width, depth, height },
+      add({ ...inVariation(object, variant), color, material, shape, form, style, width, depth, height },
         onWall ? { wall, along: wallLength(plan, wall) / 2 } : undefined, decorations, draft.covering)
 
       if (onWall) {
@@ -148,7 +157,7 @@ export function AddObjectChoices({ plan, object, wall, edit, onClose, onBack }: 
   return (
     <>
       <DialogHeader>
-        <DialogTitle>{edit ? "Edit " + edit.item.label : "Add " + withArticle(draft.label)}</DialogTitle>
+        <DialogTitle>{edit ? "Edit " + (table ? displayLabel : edit.item.label) : "Add " + withArticle(displayLabel)}</DialogTitle>
         <DialogDescription>{edit ? "Review the preview and save your changes." : "Choose its type, color, material, style, size and decorations."}</DialogDescription>
       </DialogHeader>
 
@@ -196,11 +205,30 @@ export function AddObjectChoices({ plan, object, wall, edit, onClose, onBack }: 
 
       <ColorChoice compact label="Color" value={draft.color} colors={onWall && !hung ? BUILDER.frameColors : SWATCHES} onPick={(color) => update({ color })} />
 
+      {table && (
+        <label className="grid gap-1 text-sm font-medium">
+          Tabletop shape
+          <select aria-label="Tabletop shape" className={productSelectClass} value={topForm}
+            onChange={(event) => {
+              const form = event.target.value as TableTopForm | typeof ITEM_FORM.LShaped
+              const side = Math.max(draft.width, draft.depth)
+
+              update({ shape: ITEM_SHAPE.Table, form, parts: null, ...(hasEqualTableSides(form) ? { width: side, depth: side } : {}) })
+            }}>
+            {(hasParts(draft) || variant?.form === ITEM_FORM.LShaped || edit?.item.form === ITEM_FORM.LShaped) && (
+              <option value={ITEM_FORM.LShaped}>L-shaped</option>
+            )}
+            {Object.entries(TABLE_TOP_NAMES).map(([form, label]) => <option key={form} value={form}>{label}</option>)}
+          </select>
+        </label>
+      )}
+
       <fieldset className="space-y-2">
         <legend className="text-sm font-medium">Size (cm)</legend>
-        <div className={cn("grid gap-2", onWall && !hung ? "grid-cols-2" : "grid-cols-3")}>
-          <NumberField label="Width" value={draft.width} min={BUILDER.item.min} max={maxWidth} onCommit={(width) => update({ width })} />
-          {(!onWall || hung) && (
+        <div className={cn("grid gap-2", equalSides || (onWall && !hung) ? "grid-cols-2" : "grid-cols-3")}>
+          <NumberField label={topForm === ITEM_FORM.Circular ? "Diameter" : equalSides ? "Side length" : "Width"}
+            value={draft.width} min={BUILDER.item.min} max={maxWidth} onCommit={(width) => update(equalSides ? { width, depth: width } : { width })} />
+          {!equalSides && (!onWall || hung) && (
             <NumberField label={hung ? "Sticks out" : "Depth"} value={draft.depth} min={BUILDER.item.min}
               max={hung ? BUILDER.maxMountedDepth : BUILDER.item.max} onCommit={(depth) => update({ depth })} />
           )}

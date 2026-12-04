@@ -1,9 +1,10 @@
-import { BACKSPLASH, BACKSPLASH_NAMES, BUILDER, WORKTOP, WORKTOP_SPOT, type Backsplash } from "@/lib/constants"
+import { BACKSPLASH, BACKSPLASH_NAMES, BUILDER, WORKTOP, WORKTOP_SPOT, type Backsplash, type TilePattern } from "@/lib/constants"
 import type { CatalogObject, Worktop } from "./api"
 import { ChoiceChips } from "./choice-chips"
 import { ColorChoice } from "./fields"
 import { naturalColor } from "./materials"
 import { PanelSection } from "./panel-section"
+import { TileShapeChoice } from "./tile-shape-choice"
 
 /** The backsplashes as chips. */
 const BACKSPLASH_CHIPS = Object.values(BACKSPLASH).map((kind) => ({ value: kind, name: BACKSPLASH_NAMES[kind] }))
@@ -14,9 +15,15 @@ const BACKSPLASH_CHIPS = Object.values(BACKSPLASH).map((kind) => ({ value: kind,
  * catalog's kitchen units (base cabinets, a sink unit, a dishwasher, an island).
  * @param props.worktop - The draft's worktop, if any.
  * @param props.known - The catalog's intended worktop placement.
+ * @param props.tileDefault - The room's tile shape and layout when the backsplash inherits it.
  * @param props.onChange - Updates the draft.
  */
-export function WorktopFields({ worktop, known, onChange }: { worktop: Worktop | null; known: CatalogObject["worktop"]; onChange: (value: Worktop | null) => void }) {
+export function WorktopFields({ worktop, known, tileDefault, onChange }: {
+  worktop: Worktop | null
+  known: CatalogObject["worktop"]
+  tileDefault: TilePattern
+  onChange: (value: Worktop | null) => void
+}) {
   // A renamed unit with a worktop can still edit it.
 
   const spot = known ?? (worktop ? (worktop.backsplash === BACKSPLASH.None ? WORKTOP_SPOT.Island : WORKTOP_SPOT.Wall) : null)
@@ -56,7 +63,7 @@ export function WorktopFields({ worktop, known, onChange }: { worktop: Worktop |
         <ChoiceChips label="Material" chips={chips} value={worktop?.material ?? BUILDER.none} onPick={pickMaterial} attribute="worktop" />
         {worktop && (
           <>
-            <ColorChoice label="Color" value={worktop.color} colors={WORKTOP.colors} onPick={(color) => onChange({ ...worktop, color })} />
+            <ColorChoice compact label="Color" value={worktop.color} colors={WORKTOP.colors} onPick={(color) => onChange({ ...worktop, color })} />
             {spot === WORKTOP_SPOT.Wall && (
               <ChoiceChips
                 label="Backsplash"
@@ -66,8 +73,13 @@ export function WorktopFields({ worktop, known, onChange }: { worktop: Worktop |
                 attribute="backsplash"
               />
             )}
+            {spot === WORKTOP_SPOT.Wall && worktop.backsplash === BACKSPLASH.Tiles && (
+              <TileShapeChoice label="Backsplash tile shape" value={worktop.backsplashTiles} fallback={tileDefault}
+                color={worktop.backsplashColor} onPick={(backsplashTiles) => onChange({ ...worktop, backsplashTiles })} />
+            )}
             {ownColor && (
               <ColorChoice
+                compact
                 label="Backsplash color"
                 value={worktop.backsplashColor}
                 colors={WORKTOP.backsplashColors}

@@ -3,6 +3,7 @@ import { create } from "zustand"
 import { BACKSPLASH, BUILDER, ITEM_FORM, ITEM_SHAPE, WORKTOP, WORKTOP_SPOT, ZONE } from "@/lib/constants"
 import type { CatalogObject, CatalogVariant, ItemParts, Plan, PlanItem, WindowCovering } from "./api"
 import { isCeilingLight } from "./lights"
+import { usesLegacyTableShape } from "./table-top"
 import { extent, fitInside, fromWall, isValidOutline, nearestWall, normalize, rectangle, stretch, wallLength, wallPoint, walls, type Reshaped } from "./room-outline"
 
 /** What the room settings change: its name, walls, colors, floor and view. */
@@ -368,7 +369,8 @@ export function itemOf(object: CatalogObject, plan: Pick<Plan, "height">, decora
  */
 export function variationOf(catalog: CatalogObject[], item: PlanItem) {
   for (const object of catalog) {
-    const index = object.variants.findIndex((variant) => variant.label === item.label && variant.shape === item.shape)
+    const index = object.variants.findIndex((variant) => variant.label === item.label
+      && (variant.shape === item.shape || (item.shape === ITEM_SHAPE.Table && usesLegacyTableShape(variant))))
 
     if (index >= 0) {
       return { object, index }

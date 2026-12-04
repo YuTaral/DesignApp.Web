@@ -17,6 +17,7 @@ import { isCabinet } from "./fittings"
 import { archedPath, archRadius } from "./trim"
 import { isCeilingLight } from "./lights"
 import { behindUnit, splashHeight } from "./worktop"
+import { backsplashTilePattern } from "./tile-pattern"
 
 /** Room around the wall in the drawing, in centimetres (for the measurements and the handles). */
 const MARGIN = 60
@@ -240,7 +241,7 @@ export function WallView({ plan, wall, onWall }: { plan: Plan; wall: number; onW
                 top={height - item.height - splash}
                 bottom={height - item.height}
                 id={`splash-tiles-${wall}-${Math.round(along)}`}
-                pattern={tiles}
+                pattern={backsplashTilePattern(plan.finish.fittings, item.worktop)}
               />
             ))}
 

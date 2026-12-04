@@ -92,6 +92,8 @@ export type Worktop = {
   backsplash: Backsplash
   /** The tiles' or glass's color (an upstand or the worktop up the wall is the worktop's). */
   backsplashColor: string
+  /** The selected tile shape and layout, or the room default. */
+  backsplashTiles?: TilePattern | null
 }
 
 /** What a window is dressed with (mirrors WindowCoveringRequest). */
@@ -140,6 +142,10 @@ export type RoomFittings = {
   tap: KitchenTap
   basin: Basin
   tiles: TilePattern
+  /** An independent floor tile shape and layout, or the room default. */
+  floorTiles?: TilePattern | null
+  /** The kitchen's shared backsplash pattern, or the room default. */
+  backsplashTiles?: TilePattern | null
 }
 
 /**

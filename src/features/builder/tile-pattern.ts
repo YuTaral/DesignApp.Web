@@ -1,7 +1,20 @@
 import { TILE_PATTERN, type TilePattern } from "@/lib/constants"
+import type { RoomFittings, Worktop } from "./api"
+
+/** The pattern inherited by both the room floor and its tiled areas. */
+export function floorTilePattern(fittings: RoomFittings) {
+  return fittings.floorTiles ?? fittings.tiles
+}
+
+/** Resolves a unit's tiled backsplash from its own choice, the kitchen choice, or the room default. */
+export function backsplashTilePattern(fittings?: RoomFittings, worktop?: Worktop | null) {
+  return worktop?.backsplashTiles ?? fittings?.backsplashTiles ?? fittings?.tiles ?? TILE_PATTERN.Grid
+}
 
 /** One tile laid on the painted square: where it is and its size, in metres. */
 type Laid = { x: number; y: number; w: number; h: number }
+type Point = [number, number]
+type Mosaic = { x: number; y: number; corners: Point[] }
 
 /**
  * Paints tiles laid in a pattern (other than the plain grid) on one square texture tile that repeats seamlessly: subway
@@ -27,12 +40,25 @@ export function paintTilePattern(
 ) {
   const metre = size / metres
   const grout = Math.max(1, size / 256)
-  const laid = layout(pattern, metres)
+  const mosaic = mosaicLayout(pattern, metres)
 
   context.fillStyle = shade(color, 1.18)
   context.fillRect(0, 0, size, size)
 
-  for (const tile of laid) {
+  if (mosaic) {
+    context.strokeStyle = context.fillStyle
+    context.lineWidth = grout
+    context.lineJoin = "round"
+
+    for (const tile of mosaic) {
+      context.fillStyle = shade(color, 1 + (random() - 0.5) * 0.08)
+      paintMosaicTile(context, tile, size, metre)
+    }
+
+    return
+  }
+
+  for (const tile of layout(pattern, metres)) {
     context.fillStyle = shade(color, 1 + (random() - 0.5) * 0.06)
 
     // Each tile at its place and, where it crosses an edge, again one square over, so the square repeats seamlessly.
@@ -45,6 +71,91 @@ export function paintTilePattern(
         }
       }
     }
+  }
+}
+
+/** Draws polygon tiles at the texture seams as well as inside the repeat. */
+function paintMosaicTile(context: CanvasRenderingContext2D, tile: Mosaic, size: number, metre: number) {
+  const x = tile.x * metre
+  const y = tile.y * metre
+  const radius = Math.max(...tile.corners.map(([dx, dy]) => Math.max(Math.abs(dx), Math.abs(dy)))) * metre
+
+  for (const dx of [0, -size, size]) {
+    for (const dy of [0, -size, size]) {
+      const [cx, cy] = [x + dx, y + dy]
+
+      if (cx + radius < 0 || cy + radius < 0 || cx - radius > size || cy - radius > size) {
+        continue
+      }
+
+      context.beginPath()
+      tile.corners.forEach(([px, py], index) => {
+        const [atX, atY] = [cx + px * metre, cy + py * metre]
+
+        if (index === 0) {
+          context.moveTo(atX, atY)
+        } else {
+          context.lineTo(atX, atY)
+        }
+      })
+      context.closePath()
+      context.fill()
+      context.stroke()
+    }
+  }
+}
+
+/** Real polygon layouts on an exact square repeat, including the small inserts in octagon-and-dot. */
+function mosaicLayout(pattern: TilePattern, metres: number): Mosaic[] | null {
+  const tiles: Mosaic[] = []
+  const diamond = (radius: number): Point[] => [[-radius, 0], [0, -radius], [radius, 0], [0, radius]]
+
+  switch (pattern) {
+    case TILE_PATTERN.Hexagon: {
+      // Eight columns and seven courses put the hexagon's proportions close to regular while keeping an exact repeat.
+      const [step, course] = [metres / 8, metres / 7]
+      const [x, y] = [step * 2 / 3, course / 2]
+      const corners: Point[] = [[-x, 0], [-x / 2, -y], [x / 2, -y], [x, 0], [x / 2, y], [-x / 2, y]]
+
+      for (let col = 0; col < 8; col++) {
+        for (let row = 0; row < 7; row++) {
+          tiles.push({ x: col * step, y: (row + (col % 2) / 2) * course, corners })
+        }
+      }
+
+      return tiles
+    }
+    case TILE_PATTERN.Diamond: {
+      const radius = metres / 16
+      const corners = diamond(radius)
+
+      for (let row = 0; row < 16; row++) {
+        for (let col = 0; col < 8; col++) {
+          tiles.push({ x: (2 * col + row % 2) * radius, y: row * radius, corners })
+        }
+      }
+
+      return tiles
+    }
+    case TILE_PATTERN.Octagon: {
+      const size = metres / 7
+      const edge = size / 2
+      const flat = edge * (Math.SQRT2 - 1)
+      const corners: Point[] = [[-edge, -flat], [-flat, -edge], [flat, -edge], [edge, -flat],
+        [edge, flat], [flat, edge], [-flat, edge], [-edge, flat]]
+      const insert = diamond(edge - flat)
+
+      for (let row = 0; row < 7; row++) {
+        for (let col = 0; col < 7; col++) {
+          tiles.push({ x: col * size + edge, y: row * size + edge, corners })
+          tiles.push({ x: col * size, y: row * size, corners: insert })
+        }
+      }
+
+      return tiles
+    }
+    default:
+      return null
   }
 }
 

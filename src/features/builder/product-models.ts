@@ -1,11 +1,12 @@
 import * as THREE from "three"
 
-import { ITEM_FORM } from "@/lib/constants"
 import type { PlanItem } from "./api"
 import type { Block } from "./cabinet-3d"
+import { isEllipticalTop, tableTopForm } from "./table-top"
+import { tabletopGeometry } from "./table-top-3d"
 
 type Size = { w: number; d: number; h: number }
-type Product = Pick<PlanItem, "label" | "form" | "style">
+type Product = Pick<PlanItem, "label" | "shape" | "form" | "style" | "width" | "depth">
 
 /** Draws a coffee-table preset within the selected top outline and dimensions. */
 export function coffeeTablePreset(block: Block, item: Product, { w, d, h }: Size, paint: THREE.Material) {
@@ -16,7 +17,7 @@ export function coffeeTablePreset(block: Block, item: Product, { w, d, h }: Size
     return false
   }
 
-  const round = item.form === ITEM_FORM.Round || /side table/i.test(item.label) && !/square/i.test(item.label)
+  const form = tableTopForm(item)
   const span = Math.min(w, d)
   const metal = design === "MetalGlass"
   const thick = Math.min(h * (design === "CrossedTrestle" ? 0.18 : 0.08), span * 0.13)
@@ -25,14 +26,9 @@ export function coffeeTablePreset(block: Block, item: Product, { w, d, h }: Size
   const support = metal ? new THREE.MeshStandardMaterial({ color: "#292b2e", metalness: 0.70, roughness: 0.36 }) : paint
   const top = metal ? new THREE.MeshPhysicalMaterial({ color: "#afc8c7", opacity: 0.47, transparent: true, roughness: 0.13, depthWrite: false }) : paint
   const slab = (wide: number, deep: number, height: number, y: number, look: THREE.Material, taper = 1) => {
-    if (!round) {
-      return block(wide, height, deep, 0, y, 0, look)
-    }
+    const outline = tabletopGeometry(form, wide, deep, height, taper)
 
-    const disk = block(1, 1, 1, 0, y, 0, look, new THREE.CylinderGeometry(0.5, 0.5 * taper, 1, 48))
-
-    disk.scale.set(wide, height, deep)
-    return disk
+    return block(wide, height, deep, 0, y, 0, look, outline ?? undefined)
   }
 
   slab(w, d, thick, h - thick / 2, top, design === "PedestalTop" ? 0.88 : 1).castShadow = !metal
@@ -42,7 +38,7 @@ export function coffeeTablePreset(block: Block, item: Product, { w, d, h }: Size
 
     column.castShadow = true
     slab(w * 0.65, d * 0.65, rail, rail / 2, paint)
-    if (!round) {
+    if (!isEllipticalTop(form)) {
       slab(w * 0.94, d * 0.91, thick * 0.45, bottom - thick * 0.225, paint)
     }
 

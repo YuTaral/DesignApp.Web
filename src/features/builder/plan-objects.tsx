@@ -1,6 +1,7 @@
 import type { PointerEvent as ReactPointerEvent, SVGProps } from "react"
 
 import { BUILDER, FLOOR_TILE_CM, ITEM_FORM, ITEM_SHAPE, TILE_PATTERN, type FloorType, type TilePattern } from "@/lib/constants"
+import { isEllipticalTop, tableDisplayLabel, tabletopCorners } from "./table-top"
 import type { Plan, PlanItem } from "./api"
 import { cornerOutline, footprint, hasParts, legSide, partsOf } from "./builder-store"
 import { isCeilingLight, spotGrid, trackHeads } from "./lights"
@@ -96,7 +97,7 @@ export function PlanObject({
       />
       {light && <LightGlyph item={item} />}
       {((!zone && !light) || chosen) && <Label item={item} width={width} depth={depth} text={text} />}
-      {!SIDELESS.has(item.shape) && item.form !== ITEM_FORM.Round && <FacingMarks item={item} width={width} depth={depth} text={text} />}
+      {!SIDELESS.has(item.shape) && !isEllipticalTop(item.form) && <FacingMarks item={item} width={width} depth={depth} text={text} />}
       {chosen &&
         CORNERS.map((corner) => (
           <ResizeHandle
@@ -227,7 +228,7 @@ function Label({ item, width, depth, text }: { item: PlanItem; width: number; de
       className="pointer-events-none fill-foreground"
       style={{ paintOrder: "stroke", stroke: "var(--background)", strokeWidth: 3, strokeOpacity: 0.7 }}
     >
-      {item.label}
+      {tableDisplayLabel(item)}
     </text>
   )
 }
@@ -241,8 +242,15 @@ function Label({ item, width, depth, text }: { item: PlanItem; width: number; de
  * @param props.look - Its fill, stroke and data attributes.
  */
 function Outline({ item, width, depth, look }: { item: PlanItem; width: number; depth: number; look: SVGProps<SVGElement> & Record<`data-${string}`, unknown> }) {
-  if (item.form === ITEM_FORM.Round) {
+  const corners = tabletopCorners(item.form, item.width, item.depth)
+
+  if (isEllipticalTop(item.form)) {
     return <ellipse rx={width / 2} ry={depth / 2} {...(look as SVGProps<SVGEllipseElement>)} />
+  }
+
+  if (corners) {
+    return <polygon points={corners.map((point) => point.join(",")).join(" ")} transform={`rotate(${item.rotation})`}
+      strokeLinejoin="round" {...(look as SVGProps<SVGPolygonElement>)} />
   }
 
   if (hasParts(item)) {
@@ -337,10 +345,10 @@ function markSize(width: number, depth: number, text: number) {
  * @param text - The plan's label size.
  */
 function labelSize(item: PlanItem, width: number, depth: number, text: number) {
-  const marked = !SIDELESS.has(item.shape) && item.form !== ITEM_FORM.Round && facingOf(item).x !== 0
+  const marked = !SIDELESS.has(item.shape) && !isEllipticalTop(item.form) && facingOf(item).x !== 0
   const room = marked ? Math.max(width / 3, width - 3 * markSize(width, depth, text)) : width
 
-  return Math.min(text, (room / Math.max(4, item.label.length)) * 1.6)
+  return Math.min(text, (room / Math.max(4, tableDisplayLabel(item).length)) * 1.6)
 }
 
 /**

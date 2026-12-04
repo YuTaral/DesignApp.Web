@@ -12,6 +12,7 @@ import { wallLength } from "./room-outline"
 import { SheenChips } from "./sheen-chips"
 import { WallChoice } from "./wall-choice"
 import { WorktopFields } from "./worktop-fields"
+import { backsplashTilePattern } from "./tile-pattern"
 
 const LEG_SIDES = [
   { value: LEG_SIDE.Left, name: "Left" },
@@ -96,7 +97,7 @@ export function EditObjectFields({ plan, item, worktopSpot, onChange }: {
         </PanelSection>
       )}
       <LightSwitch plan={plan} item={item} onChange={(lit) => onChange({ lit })} />
-      {wall == null && <WorktopFields worktop={item.worktop ?? null} known={worktopSpot} onChange={(worktop) => onChange({ worktop })} />}
+      {wall == null && <WorktopFields worktop={item.worktop ?? null} known={worktopSpot} tileDefault={backsplashTilePattern(plan.finish.fittings)} onChange={(worktop) => onChange({ worktop })} />}
     </>
   )
 }

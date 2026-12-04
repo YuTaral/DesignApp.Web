@@ -20,7 +20,6 @@ import {
   MOULDING,
   PANORAMA,
   PLAN_SIDE,
-  TILE_PATTERN,
   TIME_OF_DAY,
   WAINSCOT,
   WALL_FINISH,
@@ -53,6 +52,9 @@ import type { Frame } from "./use-view-zoom"
 import { archRadius, casingFor, trimBands, trimRuns } from "./trim"
 import { behindUnit, OPEN_BEHIND, ownSplashColor, splashHeight, SPLASH_TILE_METRES, type Behind } from "./worktop"
 import { paintWall, WALL_TILE_METRES, wallSurface } from "./wall-texture"
+import { isEllipticalTop } from "./table-top"
+import { tabletopGeometry } from "./table-top-3d"
+import { backsplashTilePattern, floorTilePattern } from "./tile-pattern"
 
 /**
  * Draws a built room in 3D: the floor in its material and color, the walls and the ceiling, the windows and doors in
@@ -255,7 +257,7 @@ export function objectModel(plan: Plan, item: PlanItem) {
     ? ceilingFixture(plan, item, true)
     : onWall
       ? isMountedShape(item.shape) ? hung(plan, onWall) : opening(plan, onWall)
-      : model(item, OPEN_BEHIND, plan.finish.fittings)
+      : model(item, item.worktop ? behindUnit(plan, item) : OPEN_BEHIND, plan.finish.fittings)
   const holder = new THREE.Group()
 
   group.position.set(0, 0, 0)
@@ -777,7 +779,7 @@ function buildScene(plan: Plan, anisotropy: number, allWalls = false, environmen
   for (const [index, item] of plan.items.entries()) {
     // An area of the floor or a wall is part of that surface (in the masks too), not an object.
     if (item.shape === ITEM_SHAPE.FloorZone) {
-      scene.add(floorZone(item, anisotropy, finish.fittings.tiles))
+      scene.add(floorZone(item, anisotropy, floorTilePattern(finish.fittings)))
       continue
     }
 
@@ -2245,7 +2247,7 @@ function piece(
 
   // Everything standing on the floor leaves a soft shade under it (a rug lies flat, and glass casts none).
   if (item.shape !== ITEM_SHAPE.Rug && item.form !== ITEM_FORM.GlassScreen && item.form !== ITEM_FORM.GlassCubicle) {
-    const roundFoot = item.shape === ITEM_SHAPE.Cylinder || item.shape === ITEM_SHAPE.Plant || item.shape === ITEM_SHAPE.Lamp || item.form === ITEM_FORM.Round
+    const roundFoot = item.shape === ITEM_SHAPE.Cylinder || item.shape === ITEM_SHAPE.Plant || item.shape === ITEM_SHAPE.Lamp || isEllipticalTop(item.form)
     const onLegs = item.shape === ITEM_SHAPE.Table || item.shape === ITEM_SHAPE.Chair || item.label.toLowerCase().includes(BUILDER.stoolWord)
 
     group.add(contactShadow(w, d, roundFoot, onLegs))
@@ -2257,7 +2259,7 @@ function piece(
   if (item.worktop) {
     const waterfall = item.style === "WaterfallIsland" || BUILDER.waterfallWords.test(item.label)
 
-    group.add(worktopModel(item.worktop, w, d, h, options.behind ?? OPEN_BEHIND, options.fittings?.tiles ?? TILE_PATTERN.Grid, waterfall))
+    group.add(worktopModel(item.worktop, w, d, h, options.behind ?? OPEN_BEHIND, backsplashTilePattern(options.fittings, item.worktop), waterfall))
   }
 
   /** Adds a block of the object, by its size and the position of its middle. */
@@ -2323,17 +2325,6 @@ function piece(
     if (!screen) {
       block(thin, h - tray, d, w / 2 - thin / 2, tray + (h - tray) / 2, 0, glass).castShadow = false
     }
-
-    return group
-  }
-
-  if (item.form === ITEM_FORM.Round && item.shape === ITEM_SHAPE.Table) {
-    // A round or oval top on a pedestal and a foot.
-    const top = Math.min(0.04, h * 0.08)
-
-    round(w, top, d, h - top / 2)
-    round(0.08, h - top, 0.08, (h - top) / 2, 0.5, 0.5, style ? darker : paint)
-    round(Math.min(w, d) * 0.5, 0.03, Math.min(w, d) * 0.5, 0.015)
 
     return group
   }
@@ -2525,6 +2516,16 @@ function piece(
       const leg = Math.min(0.055, w / 6, d / 6)
       const inset = Math.min(0.04, w / 12, d / 12)
       const apron = h > 0.6 ? Math.min(0.08, h * 0.1) : 0
+      const outline = tabletopGeometry(item.form, w, d, top)
+
+      if (outline) {
+        const base = Math.min(w, d)
+        block(w, top, d, 0, h - top / 2, 0, paint, outline)
+        round(Math.min(0.08, base * 0.25), h - top, Math.min(0.08, base * 0.25), (h - top) / 2, 0.5, 0.5, style ? darker : paint)
+        round(base * 0.5, 0.03, base * 0.5, 0.015)
+
+        break
+      }
 
       padded(w, top, d, 0, h - top / 2, 0, 0.008)
       taperedLegs(h - top, leg, inset, style ? darker : paint)
@@ -2858,7 +2859,7 @@ function piece(
  * @param anisotropy - The sharpest texture filtering the GPU offers.
  */
 function floorMaterial(plan: Plan, anisotropy: number) {
-  return tileMaterial((context, size) => paintFloor(context, plan.floorType, plan.floorColor, size, plan.finish.fittings.tiles), 1 / FLOOR_TILE_METRES, 1 / FLOOR_TILE_METRES, anisotropy, 0.7, BUILDER.scene.finish.floorRelief)
+  return tileMaterial((context, size) => paintFloor(context, plan.floorType, plan.floorColor, size, floorTilePattern(plan.finish.fittings)), 1 / FLOOR_TILE_METRES, 1 / FLOOR_TILE_METRES, anisotropy, 0.7, BUILDER.scene.finish.floorRelief)
 }
 
 /**

@@ -1431,7 +1431,7 @@ try {
   const loungeFittings = await page.evaluate(() => !!document.querySelector('[data-panel-section=settings-fittings]'))
 
   step('A kitchen is fitted with shaker fronts, knobs, brass, a farmhouse sink, a bridge tap and herringbone tiles, saved and drawn; a bathroom picks its basin; a plain living room has no fittings',
-    JSON.stringify(fittedPlan.finish.fittings) === JSON.stringify({ fronts: 'Shaker', glassUppers: false, handles: 'Knob', hardware: 'BrushedBrass', sink: 'Farmhouse', tap: 'Bridge', basin: 'Integrated', tiles: 'Herringbone' })
+    JSON.stringify(fittedPlan.finish.fittings) === JSON.stringify({ fronts: 'Shaker', glassUppers: false, handles: 'Knob', hardware: 'BrushedBrass', sink: 'Farmhouse', tap: 'Bridge', basin: 'Integrated', tiles: 'Herringbone', floorTiles: null, backsplashTiles: null })
       && fittedHeading === 'Cabinets & fittings: Shaker, brass · herringbone tiles' && fittedWall.fronts === 'Shaker Knob' && fittedWall.splashes === 'Herringbone'
       && vessel && noMirrorGlass && !loungeFittings,
     JSON.stringify({ fittings: fittedPlan.finish.fittings, fittedHeading, fittedWall, vessel, noMirrorGlass, loungeFittings }))

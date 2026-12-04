@@ -2,7 +2,7 @@ import type { ReactNode } from "react"
 import { PlusIcon, Trash2Icon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
-import { BACKSPLASH, BACKSPLASH_NAMES, COVERING_KIND_NAMES, CURTAIN_LENGTH_NAMES, CURTAIN_STYLE, CURTAIN_STYLE_NAMES, ITEM_FORM, ITEM_SHAPE, SHEEN_NAMES } from "@/lib/constants"
+import { BACKSPLASH, BACKSPLASH_NAMES, COVERING_KIND_NAMES, CURTAIN_LENGTH_NAMES, CURTAIN_STYLE, CURTAIN_STYLE_NAMES, ITEM_FORM, ITEM_SHAPE, SHEEN_NAMES, TILE_PATTERN_NAMES } from "@/lib/constants"
 import { useCatalog, type Plan } from "./api"
 import { isMountedShape, partsOf, useBuilderStore, variationOf } from "./builder-store"
 import { CeilingLightList } from "./ceiling-lights"
@@ -12,6 +12,8 @@ import { givesLight, isCeilingLight, isLightOn } from "./lights"
 import { objectStyleName } from "./catalog-designs"
 import { PanelSection } from "./panel-section"
 import { wallName } from "./room-outline"
+import { backsplashTilePattern } from "./tile-pattern"
+import { hasTableTop, tableDisplayLabel, tableTopName } from "./table-top"
 
 /** Shows the selected product's saved choices and keeps plan actions available. */
 export function ProductSummary({ plan, index }: { plan: Plan; index: number }) {
@@ -29,6 +31,7 @@ export function ProductSummary({ plan, index }: { plan: Plan; index: number }) {
   const parts = partsOf(item)
   const rows: { name: string; value: ReactNode }[] = [
     { name: "Type", value: found?.object.variants[found.index].name ?? item.label },
+    ...(hasTableTop(item) ? [{ name: "Tabletop shape", value: tableTopName(item) }] : []),
     { name: "Style", value: item.style ? objectStyleName(item.label, item.style) : "Catalog original" },
     { name: "Color", value: <ColorValue color={item.color} /> },
     { name: "Material", value: item.material || "None" },
@@ -75,6 +78,9 @@ export function ProductSummary({ plan, index }: { plan: Plan; index: number }) {
     if (worktop) {
       rows.push({ name: "Worktop color", value: <ColorValue color={worktop.color} /> },
         { name: "Backsplash", value: BACKSPLASH_NAMES[worktop.backsplash] })
+      if (worktop.backsplash === BACKSPLASH.Tiles) {
+        rows.push({ name: "Backsplash tile shape", value: TILE_PATTERN_NAMES[backsplashTilePattern(plan.finish.fittings, worktop)].name })
+      }
       if (worktop.backsplash === BACKSPLASH.Tiles || worktop.backsplash === BACKSPLASH.Glass) {
         rows.push({ name: "Backsplash color", value: <ColorValue color={worktop.backsplashColor} /> })
       }
@@ -87,7 +93,7 @@ export function ProductSummary({ plan, index }: { plan: Plan; index: number }) {
   return (
     <div className="space-y-5" data-inspector-item={index} data-inspector-opening={wall != null ? "" : undefined}>
       <header className="flex items-start justify-between gap-3">
-        <h2 className="min-w-0 self-center font-sans text-sm font-semibold tracking-normal wrap-anywhere first-letter:uppercase">{item.label}</h2>
+        <h2 className="min-w-0 self-center font-sans text-sm font-semibold tracking-normal wrap-anywhere first-letter:uppercase">{tableDisplayLabel(item)}</h2>
         <EditSelectedObject key={plan.id + "/" + index} plan={plan} item={item} />
       </header>
       {hanging && (

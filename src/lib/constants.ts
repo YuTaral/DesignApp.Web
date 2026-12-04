@@ -455,6 +455,12 @@ export const ITEM_FORM = {
   GlassScreen: "GlassScreen",
   GlassCubicle: "GlassCubicle",
   Swivel: "Swivel",
+  Rectangular: "Rectangular",
+  Square: "Square",
+  Circular: "Circular",
+  Oval: "Oval",
+  Hexagonal: "Hexagonal",
+  Octagonal: "Octagonal",
 } as const
 
 export type ItemForm = (typeof ITEM_FORM)[keyof typeof ITEM_FORM]
@@ -754,7 +760,10 @@ export const BASIN_NAMES: Record<Basin, { name: string; looks: string }> = {
 }
 
 /** How a built room's tiles are laid (Domain Constants.TilePattern). */
-export const TILE_PATTERN = { Grid: "Grid", Subway: "Subway", Herringbone: "Herringbone", VerticalStack: "VerticalStack", LargeFormat: "LargeFormat" } as const
+export const TILE_PATTERN = {
+  Grid: "Grid", Subway: "Subway", Herringbone: "Herringbone", VerticalStack: "VerticalStack", LargeFormat: "LargeFormat",
+  Hexagon: "Hexagon", Diamond: "Diamond", Octagon: "Octagon",
+} as const
 
 export type TilePattern = (typeof TILE_PATTERN)[keyof typeof TILE_PATTERN]
 
@@ -764,7 +773,10 @@ export const TILE_PATTERN_NAMES: Record<TilePattern, { name: string; looks: stri
   Subway: { name: "Subway", looks: "Subway tiles in a brick bond" },
   Herringbone: { name: "Herringbone", looks: "Herringbone" },
   VerticalStack: { name: "Vertical", looks: "Long tiles stacked vertically" },
-  LargeFormat: { name: "Large", looks: "Large-format tiles, about 60 × 120 cm" },
+  LargeFormat: { name: "Large", looks: "Large-format rectangular tiles" },
+  Hexagon: { name: "Hexagon", looks: "Six-sided tiles in a honeycomb" },
+  Diamond: { name: "Diamond", looks: "Square tiles rotated diagonally" },
+  Octagon: { name: "Octagon & dot", looks: "Eight-sided tiles with small square inserts" },
 }
 
 /** How shiny an object is (Domain Constants.Sheen). */
@@ -976,6 +988,9 @@ export const BUILDER = {
   waterfallWords: /\bwaterfall\b/i,
   /** What names a round table (a cylinder drawn as a top on a pedestal rather than a solid drum). */
   tableWords: /\btables?\b/i,
+  sideTableWords: /\bside tables?\b/i,
+  tableTopExclusions: /\b(?:bar cart|airer|ironing board)\b/i,
+  tableShapeWords: /\b(?:rectangular|square|circular|round|oval|hexagonal|octagonal)\s+/gi,
   /**
    * Words in a hung object's name that change its 3D model: a picture with "mirror" gets a mirror's glass, one with
    * "tv" a screen; a wall box with "hood" gets a cooker hood's canopy and chimney.

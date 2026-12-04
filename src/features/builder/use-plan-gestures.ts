@@ -4,6 +4,7 @@ import { BUILDER } from "@/lib/constants"
 import type { Plan } from "./api"
 import { footprint, isWallItem, legSide, partsOf, toGrid, useBuilderStore } from "./builder-store"
 import { moveCorner, moveWall, pushSection, wallOf, walls } from "./room-outline"
+import { hasEqualTableSides } from "./table-top"
 
 /** Room around the walls in the drawing, in centimetres (for the walls' thickness and the handles). */
 export const PLAN_MARGIN = 50
@@ -200,9 +201,15 @@ export function usePlanGestures(plan: Plan) {
     // the room never has to move the object back.
     const { x: ax, y: ay } = g.anchor
     const [px, py] = [Math.min(roomWidth, Math.max(0, point.x)), Math.min(roomLength, Math.max(0, point.y))]
-    const across = Math.max(BUILDER.item.min, Math.abs(px - ax))
-    const along = Math.max(BUILDER.item.min, Math.abs(py - ay))
-    const middle = { x: ax + Math.sign(px - ax || 1) * (across / 2), y: ay + Math.sign(py - ay || 1) * (along / 2) }
+    const signX = Math.sign(px - ax || 1)
+    const signY = Math.sign(py - ay || 1)
+    const width = Math.max(BUILDER.item.min, Math.abs(px - ax))
+    const depth = Math.max(BUILDER.item.min, Math.abs(py - ay))
+    const equalSides = hasEqualTableSides(item.form)
+    const side = Math.min(BUILDER.item.max, (width + depth) / 2, signX > 0 ? roomWidth - ax : ax, signY > 0 ? roomLength - ay : ay)
+    const across = equalSides ? Math.max(BUILDER.item.min, side) : width
+    const along = equalSides ? across : depth
+    const middle = { x: ax + signX * (across / 2), y: ay + signY * (along / 2) }
     const turned = item.rotation % 180 !== 0
 
     update(g.index, { ...middle, ...(turned ? { width: along, depth: across } : { width: across, depth: along }) })

@@ -1,4 +1,5 @@
 import {
+  BACKSPLASH,
   BASIN,
   BASIN_NAMES,
   CABINET_FRONTS,
@@ -19,6 +20,7 @@ import { useBuilderStore } from "./builder-store"
 import { ChoiceChips } from "./choice-chips"
 import { hasCabinets, hasSink, hasUpperCabinets, hasVanity, usesTiles } from "./fittings"
 import { PanelSection } from "./panel-section"
+import { TileShapeChoice } from "./tile-shape-choice"
 
 /**
  * A choice's values as chips, named from its names (with what each looks like on hover).
@@ -42,6 +44,7 @@ const GLASS = "glass"
 export function FittingsFields({ plan }: { plan: Plan }) {
   const setRoom = useBuilderStore((state) => state.setRoom)
   const fittings = plan.finish.fittings
+  const tiledWorktop = plan.items.find((item) => item.worktop?.backsplash === BACKSPLASH.Tiles)?.worktop
   const [cabinets, uppers, sink, vanity, tiles] = [hasCabinets(plan), hasUpperCabinets(plan), hasSink(plan), hasVanity(plan), usesTiles(plan)]
   // Metal only matters where there are handles, taps or fittings.
   const metal = cabinets || sink || vanity
@@ -93,6 +96,10 @@ export function FittingsFields({ plan }: { plan: Plan }) {
         </>
       )}
       {vanity && <ChoiceChips label="Basin" chips={chipsOf(BASIN, BASIN_NAMES)} value={fittings.basin} onPick={(basin) => set({ basin })} attribute="basin" />}
+      {tiledWorktop && (
+        <TileShapeChoice label="Kitchen backsplash tile shape" value={fittings.backsplashTiles} fallback={fittings.tiles}
+          color={tiledWorktop.backsplashColor} onPick={(backsplashTiles) => set({ backsplashTiles })} />
+      )}
       {tiles && (
         <ChoiceChips label="Tile pattern" chips={chipsOf(TILE_PATTERN, TILE_PATTERN_NAMES)} value={fittings.tiles} onPick={(next) => set({ tiles: next })} attribute="tile-pattern" />
       )}

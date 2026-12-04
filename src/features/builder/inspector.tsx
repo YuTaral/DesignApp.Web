@@ -3,7 +3,7 @@ import { PlusIcon, RotateCwIcon, SquareIcon, Trash2Icon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { BUILDER, FLOOR_TYPE_NAMES, ITEM_SHAPE, ROOM_TYPE_NAMES, type FloorType, type WallFinish } from "@/lib/constants"
+import { BUILDER, FLOOR_TYPE, FLOOR_TYPE_NAMES, ITEM_SHAPE, ROOM_TYPE_NAMES, type FloorType, type WallFinish } from "@/lib/constants"
 import type { Plan } from "./api"
 import { ChoiceChips } from "./choice-chips"
 import { ColorChoice, NumberField } from "./fields"
@@ -18,6 +18,8 @@ import { wallLength, wallName } from "./room-outline"
 import { FloorChoice, FloorColorChoice, FloorMaterialChoice } from "./floor-choice"
 import { naturalColor } from "./materials"
 import { WallChoice } from "./wall-choice"
+import { FloorTileShapeChoice } from "./tile-shape-choice"
+import { floorTilePattern } from "./tile-pattern"
 
 /** What is in view beside the right column: the plan, the plan while its shape is edited, a wall, the ceiling, or the 3D view. */
 export type InspectorFocus = "plan" | "shape" | "wall" | "ceiling" | "3d"
@@ -135,7 +137,9 @@ function ZoneLook({ plan, index }: { plan: Plan; index: number }) {
       <div className="space-y-2" data-zone-look="floor">
         <p className="text-sm font-medium">Material</p>
         <FloorChoice value={item.material as FloorType} color={item.color} onPick={(material) => update(index, { material })} />
-        <FloorColorChoice type={item.material as FloorType} value={item.color} onPick={(color) => update(index, { color })} />
+        {item.material === FLOOR_TYPE.Tiles && <FloorTileShapeChoice plan={plan} color={item.color} />}
+        <FloorColorChoice type={item.material as FloorType} value={item.color} tiles={floorTilePattern(plan.finish.fittings)}
+          onPick={(color) => update(index, { color })} />
       </div>
     )
   }
@@ -213,7 +217,9 @@ function RoomInspector({
             value={plan.finish.floorMaterial}
             onPick={(floorMaterial) => setRoom({ finish: { ...plan.finish, floorMaterial }, ...(naturalColor(floorMaterial) ? { floorColor: naturalColor(floorMaterial) } : {}) })}
           />
-          <FloorColorChoice type={plan.floorType} value={plan.floorColor} onPick={(floorColor) => setRoom({ floorColor })} />
+          {plan.floorType === FLOOR_TYPE.Tiles && <FloorTileShapeChoice plan={plan} color={plan.floorColor} />}
+          <FloorColorChoice type={plan.floorType} value={plan.floorColor} tiles={floorTilePattern(plan.finish.fittings)}
+            onPick={(floorColor) => setRoom({ floorColor })} />
           <div className="space-y-1">
             <Button
               variant="outline"

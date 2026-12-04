@@ -1,15 +1,17 @@
 import * as THREE from "three"
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js"
 
-import { CABINET_FRONTS, HANDLE_STYLE, ITEM_FORM, ITEM_SHAPE, KITCHEN_SINK, KITCHEN_TAP } from "@/lib/constants"
+import { CABINET_FRONTS, HANDLE_STYLE, ITEM_SHAPE, KITCHEN_SINK, KITCHEN_TAP } from "@/lib/constants"
 import type { PlanItem, RoomFittings } from "./api"
 import { cabinetFront } from "./cabinet-3d"
 import type { Block, CabinetModelFittings } from "./cabinet-3d"
 import { catalogDesign } from "./catalog-designs"
 import { shade } from "./floor-texture"
+import { tableTopForm } from "./table-top"
+import { tabletopGeometry } from "./table-top-3d"
 
 type Size = { w: number; d: number; h: number }
-type Product = Pick<PlanItem, "label" | "style" | "shape" | "form" | "color">
+type Product = Pick<PlanItem, "label" | "style" | "shape" | "form" | "color" | "width" | "depth">
 
 /** Applies a selected cabinet or sink construction to this object while keeping the room finish elsewhere. */
 export function kitchenFittings(item: Pick<PlanItem, "label" | "style" | "shape">, room: RoomFittings): CabinetModelFittings | null {
@@ -56,15 +58,17 @@ function rounded(block: Block, w: number, d: number, h: number, x: number, y: nu
   return block(w, h, d, x, y, z, paint, new RoundedBoxGeometry(w, h, d, 3, Math.min(w, d, h) * 0.36))
 }
 
-function table(block: Block, { w, d, h }: Size, index: number, round: boolean, paint: THREE.Material, metal: THREE.Material) {
+function table(block: Block, { w, d, h }: Size, index: number, form: PlanItem["form"], paint: THREE.Material, metal: THREE.Material) {
   const thick = Math.min(0.045, h * 0.10)
   const legs = h - thick
   const post = Math.min(w, d) * 0.083
   const x = w * 0.29
   const z = d * 0.28
 
-  if (round) {
-    disc(block, w, d, thick, 0, h - thick / 2, 0, paint)
+  const outline = tabletopGeometry(form, w, d, thick)
+
+  if (outline) {
+    block(w, thick, d, 0, h - thick / 2, 0, paint, outline)
   } else {
     rounded(block, w, d, thick, 0, h - thick / 2, 0, paint)
   }
@@ -405,7 +409,7 @@ export function kitchenFurniture(block: Block, item: Product, size: Size, paint:
   const { family, index } = design
 
   switch (family) {
-    case "kitchenTable": table(block, size, index, item.form === ITEM_FORM.Round, paint, metal); break
+    case "kitchenTable": table(block, size, index, tableTopForm(item), paint, metal); break
     case "kitchenChair": chair(block, size, item, index, paint, accent); break
     case "kitchenStool": stool(block, size, item, index, paint, metal); break
     case "kitchenBin": bin(block, size, item, index, paint, metal); break
