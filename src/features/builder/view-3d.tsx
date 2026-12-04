@@ -170,7 +170,7 @@ export function View3d({ plan, tilt = 0 }: { plan: Plan; tilt?: number }) {
         {/* Each choice has its caption above it; the two sit side by side when there is room, else one above the other. */}
         <ViewChoice plan={plan} place="view" />
         {blocking && (
-          <p className="max-w-md text-center text-xs text-amber-600 dark:text-amber-400" role="status" data-view-blocked>
+          <p className="max-w-md text-center text-xs text-warning" role="status" data-view-blocked>
             The {blocking.label} stands in front of the camera and fills much of the photo. Try another corner or wall, or move it.
           </p>
         )}

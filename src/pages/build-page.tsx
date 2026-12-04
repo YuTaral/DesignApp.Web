@@ -4,6 +4,7 @@ import { ArrowLeftIcon, ArrowRightIcon, BoxIcon, ImageIcon } from "lucide-react"
 import { toast } from "sonner"
 import { cn } from "cn"
 
+import { Page, PageTitle } from "@/components/page"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -34,12 +35,14 @@ const STARTS = [
     icon: BoxIcon,
     title: "Design in 3D, then make a photo",
     text: "Set the walls and floor, place windows, doors and furniture on a plan, and the AI turns the 3D view into a realistic photo.",
+    action: "Start with the walls",
   },
   {
     step: BUILD_STEP.Photo,
     icon: ImageIcon,
     title: "Start from a photo",
     text: "Upload a photo of a room: the AI reads it into a 3D plan you can rearrange, refurnish and restyle, then photograph again.",
+    action: "Upload a photo",
   },
 ] as const
 
@@ -122,15 +125,15 @@ export function BuildPage() {
 
   if (step === "start" || step === BUILD_STEP.Photo) {
     return (
-      <div className="mx-auto w-full max-w-3xl space-y-6 px-4 py-10 sm:px-6" data-build-step={step}>
-        <div>
-          <h1 className="text-3xl font-semibold tracking-tight text-balance">{step === "start" ? "Build a room" : "Start from a photo"}</h1>
-          <p className="mt-2 text-pretty text-muted-foreground">
-            {step === "start"
+      <Page className="space-y-6" data-build-step={step}>
+        <PageTitle
+          title={step === "start" ? "Build a room" : "Start from a photo"}
+          description={
+            step === "start"
               ? "Two ways to start. Either way you end up with a room in 3D that you can change and photograph."
-              : "A photo of the whole room, taken from near a wall, works best. The plan opens seen from where the photo was taken, with your photo beside it."}
-          </p>
-        </div>
+              : "A photo of the whole room, taken from near a wall, works best. The plan opens seen from where the photo was taken, with your photo beside it."
+          }
+        />
         {step !== "start" && banner}
         {step === "start" && signedIn && designs && (
           <DesignPicker
@@ -158,27 +161,33 @@ export function BuildPage() {
           </p>
         )}
         {step === "start" ? (
-          <div className="grid gap-4 sm:grid-cols-2">
-            {STARTS.map(({ step: next, icon: Icon, title, text }) => (
+          <div className="grid gap-5 sm:grid-cols-2">
+            {STARTS.map(({ step: next, icon: Icon, title, text, action }) => (
               <button
                 key={next}
                 type="button"
                 disabled={!account || needsChoice}
                 onClick={() => setStep(next)}
-                className="flex flex-col gap-2 rounded-2xl border bg-card p-5 text-left shadow-soft outline-none transition-colors hover:border-primary hover:bg-accent/40 focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-border disabled:hover:bg-card"
+                className="group flex flex-col gap-3 rounded-2xl border bg-card p-6 text-left shadow-soft outline-none transition-all hover:-translate-y-0.5 hover:border-primary/60 hover:shadow-float focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 disabled:hover:border-border disabled:hover:shadow-soft"
                 data-build-choice={next}
               >
-                <Icon className="size-6 text-primary" aria-hidden />
-                <span className="text-lg font-semibold">{title}</span>
+                <span className="flex size-11 items-center justify-center rounded-xl bg-accent text-accent-foreground">
+                  <Icon className="size-5" aria-hidden />
+                </span>
+                <span className="font-heading text-xl font-semibold tracking-tight">{title}</span>
                 <span className="text-sm text-pretty text-muted-foreground">{text}</span>
+                <span className="mt-auto flex items-center gap-1.5 pt-2 text-sm font-medium text-primary">
+                  {action}
+                  <ArrowRightIcon className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden />
+                </span>
               </button>
             ))}
           </div>
         ) : (
-          <>
+          <div className="max-w-3xl space-y-6">
             <PhotoStart ai={availability?.canChoose ? ai : undefined} choice={choice} />
             {back("start")}
-          </>
+          </div>
         )}
         <NewDesignDialog
           open={askingNew}
@@ -189,12 +198,12 @@ export function BuildPage() {
           initial={newDesign}
           onSave={(details) => chooseDesign(details)}
         />
-      </div>
+      </Page>
     )
   }
 
   return (
-    <div className="mx-auto grid w-full max-w-5xl gap-8 px-4 py-10 sm:px-6 md:grid-cols-[minmax(0,1fr)_16rem]">
+    <Page className="grid gap-8 md:grid-cols-[minmax(0,1fr)_16rem]">
       <form
         className="space-y-6"
         aria-label="New room"
@@ -209,15 +218,15 @@ export function BuildPage() {
           }
         }}
       >
-        <div>
-          <p className="text-sm text-muted-foreground">Step {step === BUILD_STEP.Walls ? 1 : 2} of 3</p>
-          <h1 className="text-3xl font-semibold tracking-tight text-balance">{step === BUILD_STEP.Walls ? "Build a room" : "Choose the floor"}</h1>
-          <p className="mt-2 text-muted-foreground">
-            {step === BUILD_STEP.Walls
+        <PageTitle
+          eyebrow={`Step ${step === BUILD_STEP.Walls ? 1 : 2} of 3`}
+          title={step === BUILD_STEP.Walls ? "Build a room" : "Choose the floor"}
+          description={
+            step === BUILD_STEP.Walls
               ? "Start with the walls. Then choose the floor, place the windows, doors and furniture, and make a photo of it."
-              : "What the floor is made of, and its color. You can change both later."}
-          </p>
-        </div>
+              : "What the floor is made of, and its color. You can change both later."
+          }
+        />
         {banner}
 
         {step === BUILD_STEP.Walls ? (
@@ -313,6 +322,6 @@ export function BuildPage() {
           {step === BUILD_STEP.Floor && <span className="block">{FLOOR_TYPE_NAMES[floor.type]}</span>}
         </figcaption>
       </figure>
-    </div>
+    </Page>
   )
 }

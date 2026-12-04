@@ -17,6 +17,12 @@ npm run e2e         # the Firefox passes against the running app (Visual Studio 
 at the five sample photos (default `C:\Users\yutar\Desktop\DesignApp\rooms`). Screenshots go to `e2e/shots/`. A
 single pass runs with `node e2e/<pass>.mjs`; `--show` opens a visible browser.
 
+## Design
+
+`DESIGN.md` is the style guide: tokens, fonts, page layout, cards, dialogs, states, dark mode, and how to check a UI
+change with screenshots. Read it before any UI work and keep new pages and dialogs to it; update it when a style
+changes.
+
 ## Code conventions
 
 - **Constants:** API paths, routes, query and storage keys, limits, timings, swatches, messages and the

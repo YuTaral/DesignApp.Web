@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react"
-import { ArrowLeftIcon, PlusIcon } from "lucide-react"
+import { ArrowLeftIcon, ChevronDownIcon, PlusIcon } from "lucide-react"
 import { toast } from "sonner"
 import { cn } from "cn"
 
@@ -35,7 +35,7 @@ export function AddObjectDialog({ plan, object, wall, edit, loading = false, onC
   return (
     <Dialog open={object !== null || edit !== undefined} onOpenChange={(next) => !next && onClose()}>
       <DialogContent
-        className="max-h-[90dvh] grid-cols-1 overflow-y-auto p-3 sm:max-w-2xl sm:p-6"
+        className="max-h-[90dvh] scroll-pb-20 grid-cols-1 overflow-y-auto [--dialog-pad:--spacing(3)] sm:max-w-2xl sm:[--dialog-pad:--spacing(6)]"
         data-add-object-dialog
         data-edit-object-dialog={edit ? "" : undefined}
         onOpenAutoFocus={(event) => {
@@ -155,7 +155,7 @@ export function AddObjectChoices({ plan, object, wall, edit, onClose, onBack }: 
       <ObjectPreviewView plan={plan} item={previewItem} wallContext={wallContext} replaced={edit?.item} />
 
       {draft.shape === ITEM_SHAPE.Window && (
-        <fieldset className="min-w-0 space-y-2 rounded-lg border px-3 py-2">
+        <fieldset className="min-w-0 space-y-2 rounded-xl border px-3 py-2">
           <legend className="px-1 text-sm font-medium">Curtains &amp; blinds</legend>
           <CoveringFields covering={draft.covering ?? null} onChange={(covering) => update({ covering })} />
         </fieldset>
@@ -210,8 +210,11 @@ export function AddObjectChoices({ plan, object, wall, edit, onClose, onBack }: 
       </fieldset>
 
       {!hanging && draft.shape !== ITEM_SHAPE.Archway && (
-        <details className="rounded-lg border px-3 py-2">
-          <summary className="cursor-pointer text-sm font-medium">Decorations{decorations.length > 0 && " (" + decorations.length + ")"}</summary>
+        <details className="group rounded-xl border px-3 py-2">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-sm font-medium [&::-webkit-details-marker]:hidden">
+            <span>Decorations{decorations.length > 0 && " (" + decorations.length + ")"}</span>
+            <ChevronDownIcon className="size-4 shrink-0 -rotate-90 text-muted-foreground transition-transform group-open:rotate-0 motion-reduce:transition-none" aria-hidden />
+          </summary>
           <div className="pt-2">
             <DecorationChoice suggestions={object?.decorations ?? []} value={decorations} onChange={(items) => update({ decorations: items })} titled={false} />
           </div>
@@ -220,7 +223,7 @@ export function AddObjectChoices({ plan, object, wall, edit, onClose, onBack }: 
 
       {edit && <EditObjectFields plan={plan} item={draft} worktopSpot={object?.worktop} onChange={update} />}
 
-      <DialogFooter className="gap-2">
+      <DialogFooter pinned>
         {onBack ? (
           <Button variant="outline" onClick={onBack} data-add-back>
             <ArrowLeftIcon data-icon="inline-start" />

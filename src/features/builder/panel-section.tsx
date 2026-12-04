@@ -59,7 +59,7 @@ export function PanelSection({
     // The line: the gap between sections above it, repeated under it.
     <section aria-label={title} className="[[data-panel-section]+&]:border-t [[data-panel-section]+&]:border-border/70 [[data-panel-section]+&]:pt-5" data-panel-section={name} {...attributes}>
       <FoldToggle open={open} controls={id} onToggle={toggle} data-section-toggle {...toggleAttributes}>
-        <h2 className="min-w-0">
+        <h2 className="min-w-0 font-sans tracking-normal">
           <span className="font-medium">{title}</span>
           {summary && <span className="text-muted-foreground">: {summary}</span>}
         </h2>

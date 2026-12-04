@@ -1,8 +1,9 @@
 import { useRef, useState } from "react"
 import { Link } from "@tanstack/react-router"
-import { LayoutGridIcon, LogInIcon, MoreHorizontalIcon, PencilIcon, Trash2Icon } from "lucide-react"
+import { LayoutGridIcon, LogInIcon, MoreHorizontalIcon, PencilIcon, Trash2Icon, TriangleAlertIcon } from "lucide-react"
 
 import { EmptyState } from "@/components/empty-state"
+import { Page, PageTitle } from "@/components/page"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -29,11 +30,8 @@ export function DesignsPage() {
   const list = designs.data ?? []
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6">
-      <h1 ref={title} tabIndex={-1} className="text-2xl font-semibold tracking-tight outline-none">
-        My designs
-      </h1>
-      <p className="mt-1 text-sm text-muted-foreground">Each design holds one or more rooms, each with its own colors.</p>
+    <Page>
+      <PageTitle titleRef={title} title="My designs" description="Each design holds one or more rooms, each with its own colors." />
 
       {account.isPending || (signedIn && designs.isPending) ? (
         <CardGrid>
@@ -56,7 +54,8 @@ export function DesignsPage() {
         />
       ) : designs.isError ? (
         <EmptyState
-          icon={LayoutGridIcon}
+          tone="error"
+          icon={TriangleAlertIcon}
           title={MESSAGES.designsLoadFailed}
           text={errorMessage(designs.error)}
           action={
@@ -86,7 +85,7 @@ export function DesignsPage() {
         </CardGrid>
       )}
       {signedIn && <PlanList afterLast={title} />}
-    </div>
+    </Page>
   )
 }
 

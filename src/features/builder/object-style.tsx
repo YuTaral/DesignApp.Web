@@ -45,7 +45,7 @@ function stylesFor(shape: ItemShape, label: string): readonly ObjectStyle[] {
 }
 
 /** Native select styling shared by the product choices. */
-export const productSelectClass = "h-10 w-full min-w-0 rounded-lg border border-input bg-background px-2 text-sm focus-visible:outline-primary"
+export const productSelectClass = "h-10 w-full min-w-0 rounded-lg border border-input bg-background px-2 text-sm outline-none transition-[color,box-shadow] focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
 
 /** Chooses an individual product’s design style, including its original catalog appearance. */
 export function ObjectStyleChoice({ shape, label, value, onPick }: { shape: ItemShape; label: string; value?: ObjectStyle | null; onPick: (style: ObjectStyle | null) => void }) {

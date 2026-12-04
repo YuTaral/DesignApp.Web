@@ -5,6 +5,7 @@ import { toast } from "sonner"
 import { cn } from "cn"
 
 import { EmptyState } from "@/components/empty-state"
+import { Page } from "@/components/page"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useAccount } from "@/features/account/api"
@@ -29,7 +30,7 @@ export function DesignPage() {
 
   if (account.isPending || (signedIn && design.isPending)) {
     return (
-      <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6">
+      <Page>
         <Skeleton className="h-8 w-64" />
         <Skeleton className="mt-3 h-4 w-96 max-w-full" />
         <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -37,13 +38,13 @@ export function DesignPage() {
             <Skeleton key={i} className="aspect-[4/3] rounded-2xl" />
           ))}
         </div>
-      </div>
+      </Page>
     )
   }
 
   if (!signedIn) {
     return (
-      <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6">
+      <Page>
         <EmptyState
           icon={ImageOffIcon}
           title={MESSAGES.designSignIn}
@@ -56,7 +57,7 @@ export function DesignPage() {
             </Button>
           }
         />
-      </div>
+      </Page>
     )
   }
 
@@ -64,7 +65,7 @@ export function DesignPage() {
     const notFound = design.error instanceof ApiError && design.error.status === HTTP_STATUS.notFound
 
     return (
-      <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6">
+      <Page>
         <EmptyState
           icon={notFound ? ImageOffIcon : TriangleAlertIcon}
           title={notFound ? MESSAGES.designNotFound : MESSAGES.designLoadFailed}
@@ -75,7 +76,7 @@ export function DesignPage() {
             </Button>
           }
         />
-      </div>
+      </Page>
     )
   }
 
@@ -92,7 +93,7 @@ function DesignView({ design }: { design: Design }) {
   const full = design.rooms.length >= LIMITS.design.rooms
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
+    <Page className="sm:py-10">
       <Button variant="ghost" size="sm" className="-ml-2" asChild>
         <Link to={ROUTES.designs}>
           <ArrowLeftIcon data-icon="inline-start" />
@@ -102,7 +103,7 @@ function DesignView({ design }: { design: Design }) {
 
       <div className="mt-3 flex flex-col gap-4 sm:flex-row sm:items-start">
         <div className="min-w-0 flex-1">
-          <h1 className="text-2xl font-semibold tracking-tight break-words">{design.name}</h1>
+          <h1 className="text-3xl font-semibold tracking-tight break-words sm:text-4xl">{design.name}</h1>
           {design.description ? (
             <p className="mt-1.5 max-w-2xl text-sm whitespace-pre-line text-muted-foreground">{design.description}</p>
           ) : (
@@ -163,7 +164,7 @@ function DesignView({ design }: { design: Design }) {
         onOpenChange={(open) => setDialog(open ? "delete" : null)}
         onDeleted={() => void navigate({ to: ROUTES.designs })}
       />
-    </div>
+    </Page>
   )
 }
 

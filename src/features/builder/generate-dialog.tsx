@@ -2,6 +2,7 @@ import { useEffect, useState } from "react"
 import { ImageIcon, Rotate3dIcon } from "lucide-react"
 import { cn } from "cn"
 
+import { StepHeading } from "@/components/step-heading"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
@@ -212,9 +213,10 @@ export function GenerateDialog({
         data-generate-dialog
         closable={!making}
         onOpenAutoFocus={(event) => {
-          // Focus the style section rather than the first view, so only the choices look picked.
+          // Focus the style section rather than the first view, so only the choices look picked; without scrolling to it,
+          // so the dialog opens at its title and first step.
           event.preventDefault()
-          ;(event.currentTarget as HTMLElement).querySelector<HTMLElement>("[data-style-toggle]")?.focus()
+          ;(event.currentTarget as HTMLElement).querySelector<HTMLElement>("[data-style-toggle]")?.focus({ preventScroll: true })
         }}
       >
         {made ? (
@@ -262,44 +264,63 @@ export function GenerateDialog({
             <DialogHeader>
               <DialogTitle>Make photos of the room</DialogTitle>
               <DialogDescription>
-                Pick the views to photograph, one or more, and a style for the furniture's details: handles, legs, fronts and textures. The layout, sizes, main colors and decorations stay as you planned them.
+                Photograph the room from one or more views. The layout, sizes, colors and decorations stay as you planned them.
               </DialogDescription>
             </DialogHeader>
-            <button
-              type="button"
-              role="checkbox"
-              aria-checked={panorama}
-              onClick={() => setPanorama(!panorama)}
-              className={cn(
-                "flex items-start gap-3 rounded-xl border p-3 text-left outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50",
-                panorama ? "border-primary bg-accent/40" : "hover:bg-muted/60"
-              )}
-              data-panorama-choice
-            >
-              <Rotate3dIcon className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />
-              <span className="space-y-0.5">
-                <span className="block text-sm font-medium">360° view</span>
-                <span className="block text-xs text-muted-foreground">
-                  One photo of the whole room from its clearest spot. Look around it and save any view as a photo: every view shows exactly the same room.
-                </span>
-              </span>
-            </button>
-            <PhotoLookChoice value={look} onPick={setLook} />
-            <ViewPicker plan={plan} shots={shots} pictures={pictures} drawn={drawn} failed={failed} chosen={chosen} onChoose={setChosen} />
-            <PhotoStyleChoice value={style} onPick={setStyle} />
-            <div className="space-y-1.5">
-              <Label htmlFor="photo-instructions">Anything else for the AI (optional)</Label>
-              <Textarea
-                id="photo-instructions"
-                rows={3}
-                value={instructions}
-                maxLength={BUILDER.instructionsLength}
-                placeholder="Such as: warm evening light, a view of the sea through the window"
-                onChange={(event) => setInstructions(event.target.value)}
+            <section className="space-y-3 border-t pt-5" aria-label="Look">
+              <StepHeading number={1}>Choose the look</StepHeading>
+              <PhotoLookChoice value={look} onPick={setLook} />
+            </section>
+            <section className="space-y-3 border-t pt-5">
+              <ViewPicker
+                plan={plan}
+                shots={shots}
+                pictures={pictures}
+                drawn={drawn}
+                failed={failed}
+                chosen={chosen}
+                onChoose={setChosen}
+                heading={<StepHeading number={2}>Pick the views</StepHeading>}
               />
-            </div>
+              <button
+                type="button"
+                role="checkbox"
+                aria-checked={panorama}
+                onClick={() => setPanorama(!panorama)}
+                className={cn(
+                  "flex w-full items-start gap-3 rounded-xl border p-3 text-left outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50",
+                  panorama ? "border-primary bg-accent/40" : "hover:bg-muted/60"
+                )}
+                data-panorama-choice
+              >
+                <Rotate3dIcon className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />
+                <span className="space-y-0.5">
+                  <span className="block text-sm font-medium">Add a 360° view</span>
+                  <span className="block text-xs text-muted-foreground">
+                    One photo of the whole room from its clearest spot. Look around it and save any view as a photo: every view shows exactly the same room.
+                  </span>
+                </span>
+              </button>
+            </section>
+            <section className="space-y-3 border-t pt-5" aria-label="Details">
+              <StepHeading number={3} hint="optional">
+                Fine-tune
+              </StepHeading>
+              <PhotoStyleChoice value={style} onPick={setStyle} />
+              <div className="space-y-1.5">
+                <Label htmlFor="photo-instructions">Anything else for the AI</Label>
+                <Textarea
+                  id="photo-instructions"
+                  rows={2}
+                  value={instructions}
+                  maxLength={BUILDER.instructionsLength}
+                  placeholder="Such as: warm evening light, a view of the sea through the window"
+                  onChange={(event) => setInstructions(event.target.value)}
+                />
+              </div>
+            </section>
             {/* Pinned to the dialog's bottom, so Generate stays in reach however long the choices above it are. */}
-            <DialogFooter className="sticky -bottom-6 z-10 -mx-6 -mb-6 items-center gap-2 rounded-b-2xl border-t bg-popover px-6 py-3 sm:justify-between">
+            <DialogFooter pinned className="items-center sm:justify-between">
               <p className="text-xs text-muted-foreground" data-photo-cost>
                 {real
                   ? `Uses the real AI (FLUX 3 Image Klein on fal.ai): about ${cents === 1 ? "1 cent" : `${cents} cents`} and a few seconds each.`

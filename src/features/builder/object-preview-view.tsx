@@ -77,7 +77,7 @@ export function ObjectPreviewView({ plan, item, wallContext = false, replaced }:
   }
 
   return (
-    <figure className="relative overflow-hidden rounded-xl border bg-gradient-to-b from-[#eeece8] via-[#f5f3ef] to-[#ddd9d2]" data-object-preview data-preview-wall={wallContext ? item.wall : undefined} data-preview-angle={angle} ref={frame}>
+    <figure className="relative overflow-hidden rounded-xl border bg-gradient-to-b from-[#eeece8] via-[#f5f3ef] to-[#ddd9d2] dark:from-[#3b3733] dark:via-[#46413c] dark:to-[#2a2724]" data-object-preview data-preview-wall={wallContext ? item.wall : undefined} data-preview-angle={angle} ref={frame}>
       <figcaption className="pointer-events-none absolute top-2 right-2 flex items-center gap-1.5 rounded-full bg-background/80 px-2.5 py-1 text-xs text-muted-foreground backdrop-blur-sm">
         <Rotate3dIcon className="size-3.5" aria-hidden />
         {wallContext ? "Drag to look around · zoom in" : "Drag to turn · scroll to zoom"}

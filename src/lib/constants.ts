@@ -1448,7 +1448,6 @@ export const MESSAGES = {
   /** A photo was made the room's photo. */
   roomPhotoChosen: "This is now the room's photo.",
   photoPlanLeftOut: (names: string[]) => `Left out, as they didn't fit the room: ${names.join(", ")}. Add them from the left if you want them.`,
-  planLoadFailed: "Couldn't open this room. It may have been deleted.",
   planSaveFailed: "Couldn't save the room. It is tried again every few seconds; leave the page open until it says Saved.",
   planGone: "This room was deleted, in another tab or on another device, so changes to it can't be saved.",
   catalogLoadFailed: "Couldn't load the common objects. Reload the page.",
@@ -1486,5 +1485,9 @@ export const MESSAGES = {
   roomNotFound: "We couldn't find that room",
   roomMaybeRemoved: "It may have been removed. Build a room to start a new design.",
   libraryLoadFailed: "We couldn't load the sample houses",
+  noSampleHouses: "No sample houses yet",
+  noSampleHousesHint: "They appear here once the API has loaded them.",
+  planOpenFailed: "We couldn't open this room",
+  planMaybeDeleted: "It may have been deleted, or the link is wrong.",
   palettesLoadFailed: "The paint colors couldn't be loaded.",
 } as const

@@ -1,5 +1,5 @@
 import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router"
-import { HouseIcon, LayoutGridIcon, LogInIcon, LogOutIcon, UserRoundIcon, RulerIcon } from "lucide-react"
+import { HouseIcon, LayoutGridIcon, LogInIcon, LogOutIcon, MenuIcon, UserRoundIcon, RulerIcon, ImagesIcon } from "lucide-react"
 import { toast } from "sonner"
 
 import { Logo } from "@/components/logo"
@@ -18,12 +18,26 @@ import { AiSwitch } from "@/features/upload/ai-switch"
 import { errorMessage } from "@/lib/api"
 import { MESSAGES, ROUTES } from "@/lib/constants"
 
+/** The main pages, in the header (and its phone menu) and the footer. */
+const NAV = [
+  { to: ROUTES.home, label: "Home", icon: HouseIcon, exact: true },
+  { to: ROUTES.library, label: "Sample houses", icon: ImagesIcon, exact: false },
+  { to: ROUTES.build, label: "Build a room", icon: RulerIcon, exact: false },
+  { to: ROUTES.designs, label: "My designs", icon: LayoutGridIcon, exact: false },
+] as const
+
 /** Style of the header links; the active page's link is highlighted. */
 const navLinkClass =
   "rounded-lg px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground data-[status=active]:bg-muted data-[status=active]:text-foreground"
 
-/** Layout of every page: sticky header with logo, navigation, the AI switch (Development), account and theme, then the page. */
+/**
+ * Layout of every page: sticky header with logo, navigation (a menu on a phone), the AI switch (Development), account
+ * and theme, then the page, then the footer (not under the builder and the photos, which fill the window).
+ */
 export function AppShell() {
+  const path = useRouterState({ select: (state) => state.location.pathname })
+  const fillsWindow = /^\/build\/[^/]+$/.test(path) || /^\/rooms\/[^/]+\/photos$/.test(path)
+
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur-md supports-[backdrop-filter]:bg-background/60">
@@ -33,45 +47,73 @@ export function AppShell() {
             <Logo />
           </Link>
           <nav className="hidden items-center gap-1 md:flex" aria-label="Main">
-            <Link to={ROUTES.home} className={navLinkClass} activeOptions={{ exact: true }}>
-              From a photo
-            </Link>
-            <Link to={ROUTES.library} search={{}} className={navLinkClass} activeOptions={{ includeSearch: false }}>
-              Sample houses
-            </Link>
-            <Link to={ROUTES.build} className={navLinkClass}>
-              Build a room
-            </Link>
-            <Link to={ROUTES.designs} className={navLinkClass}>
-              My designs
-            </Link>
+            {NAV.map(({ to, label, exact }) => (
+              <Link key={to} to={to} search={{}} className={navLinkClass} activeOptions={{ exact, includeSearch: false }}>
+                {label}
+              </Link>
+            ))}
           </nav>
           <div className="ml-auto flex items-center gap-1">
-            <Button variant="ghost" size="icon" className="md:hidden" asChild>
-              <Link to={ROUTES.library} search={{}} aria-label="Sample houses">
-                <HouseIcon />
-              </Link>
-            </Button>
-            <Button variant="ghost" size="icon" className="md:hidden" asChild>
-              <Link to={ROUTES.build} aria-label="Build a room">
-                <RulerIcon />
-              </Link>
-            </Button>
-            <Button variant="ghost" size="icon" className="md:hidden" asChild>
-              <Link to={ROUTES.designs} aria-label="My designs">
-                <LayoutGridIcon />
-              </Link>
-            </Button>
             <AiSwitch />
             <AccountMenu />
             <ThemeToggle />
+            <PhoneMenu />
           </div>
         </div>
       </header>
       <main className="flex flex-1 flex-col">
         <Outlet />
       </main>
+      {!fillsWindow && <Footer />}
     </div>
+  )
+}
+
+/** On a phone, the main pages in a menu at the header's right, each with its icon and name. */
+function PhoneMenu() {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" size="icon" className="md:hidden" aria-label="Menu" data-phone-menu>
+          <MenuIcon />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="min-w-52">
+        {NAV.map(({ to, label, icon: Icon, exact }) => (
+          <DropdownMenuItem key={to} asChild>
+            <Link to={to} search={{}} activeOptions={{ exact, includeSearch: false }} activeProps={{ className: "font-medium text-primary" }}>
+              <Icon />
+              {label}
+            </Link>
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
+/** The year in the footer's copyright line, read once when the app loads. */
+const year = new Date().getFullYear()
+
+/** The bottom of the page: the logo and what the app does, the main pages, and the year. */
+function Footer() {
+  return (
+    <footer className="mt-16 border-t bg-card/40">
+      <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-10 sm:flex-row sm:items-start sm:justify-between sm:px-6">
+        <div className="max-w-xs space-y-2">
+          <Logo />
+          <p className="text-sm text-pretty text-muted-foreground">Build a room in 3D, then see it as a real photo you can change and restyle.</p>
+        </div>
+        <nav aria-label="Footer" className="grid grid-cols-2 gap-x-10 gap-y-2 text-sm">
+          {NAV.map(({ to, label }) => (
+            <Link key={to} to={to} search={{}} className="text-muted-foreground transition-colors hover:text-foreground">
+              {label}
+            </Link>
+          ))}
+        </nav>
+      </div>
+      <p className="mx-auto w-full max-w-6xl px-4 pb-8 text-xs text-muted-foreground sm:px-6">© {year} DesignApp</p>
+    </footer>
   )
 }
 

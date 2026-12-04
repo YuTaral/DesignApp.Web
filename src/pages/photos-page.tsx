@@ -116,7 +116,7 @@ export function PhotosPage() {
       <div className="mx-auto flex w-full max-w-3xl flex-col items-center gap-5 px-4 py-10 text-center sm:px-6" data-photo-only>
         <img src={apiUrl(room.data.photoUrl)} alt="" className="max-h-[60dvh] w-full rounded-2xl border bg-muted object-contain shadow-soft" />
         <div className="space-y-1.5">
-          <h1 className="text-xl font-semibold">Build this room in 3D</h1>
+          <h1 className="text-3xl font-semibold tracking-tight">Build this room in 3D</h1>
           <p className="text-pretty text-muted-foreground">
             The AI reads the photo into a 3D plan you can rearrange, refurnish and restyle, then photograph again.
           </p>
@@ -149,7 +149,7 @@ export function PhotosPage() {
               </Link>
             </Button>
           )}
-          <h1 className="min-w-0 truncate text-sm font-medium">{title}</h1>
+          <h1 className="min-w-0 truncate font-sans text-sm font-medium tracking-normal">{title}</h1>
           <div className="ml-auto flex items-center gap-2">
             {signedIn && inDesign && design.data && (
               <Button variant="outline" size="sm" asChild>

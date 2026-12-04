@@ -27,7 +27,7 @@ export function ViewHint({ focus }: { focus: InspectorFocus }) {
         <button
           type="button"
           aria-label="How this view works"
-          className="inline-flex size-8 items-center justify-center rounded-full text-blue-500 outline-none hover:bg-blue-500/10 focus-visible:ring-3 focus-visible:ring-ring/50 dark:text-blue-400"
+          className="inline-flex size-8 items-center justify-center rounded-full text-info outline-none hover:bg-info/10 focus-visible:ring-3 focus-visible:ring-ring/50"
           onClick={(event) => {
             // The tooltip itself would close on a click; a tap is the phone's way to open it.
             event.preventDefault()

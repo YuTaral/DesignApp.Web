@@ -1,8 +1,10 @@
 import { useState } from "react"
 import { Link, useSearch } from "@tanstack/react-router"
-import { ArrowLeftIcon, ArrowRightIcon, HouseIcon } from "lucide-react"
+import { ArrowLeftIcon, ArrowRightIcon, HouseIcon, TriangleAlertIcon } from "lucide-react"
 import { toast } from "sonner"
 
+import { EmptyState } from "@/components/empty-state"
+import { Page, PageTitle } from "@/components/page"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -67,13 +69,11 @@ export function LibraryPage() {
   const opened = library.data?.find((house) => house.id === houseId)
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
-      <div className="max-w-2xl">
-        <h1 className="text-3xl font-semibold tracking-tight text-balance">Sample houses</h1>
-        <p className="mt-2 text-pretty text-muted-foreground">
-          No photo at hand? Pick a room here: the AI reads its photo into a 3D plan you can rearrange, refurnish and restyle.
-        </p>
-      </div>
+    <Page>
+      <PageTitle
+        title="Sample houses"
+        description="No photo at hand? Pick a room here: the AI reads its photo into a 3D plan you can rearrange, refurnish and restyle."
+      />
 
       {target && <TargetBanner design={target} what="room" className="mt-6 max-w-2xl" />}
       {pendingLayout && (
@@ -91,9 +91,20 @@ export function LibraryPage() {
         </div>
       )}
       {library.isError && (
-        <p className="mt-8 text-sm text-destructive" role="alert">
-          {MESSAGES.libraryLoadFailed}. {errorMessage(library.error)}
-        </p>
+        <EmptyState
+          tone="error"
+          icon={TriangleAlertIcon}
+          title={MESSAGES.libraryLoadFailed}
+          text={errorMessage(library.error)}
+          action={
+            <Button size="lg" onClick={() => void library.refetch()}>
+              Try again
+            </Button>
+          }
+        />
+      )}
+      {library.data?.length === 0 && (
+        <EmptyState icon={HouseIcon} title={MESSAGES.noSampleHouses} text={MESSAGES.noSampleHousesHint} action={null} />
       )}
 
       {library.data && !opened && (
@@ -130,7 +141,7 @@ export function LibraryPage() {
         onPick={(layout) => choosing && tryLayout(choosing.house, choosing.room, layout)}
         onClose={() => !busy && setChoosing(null)}
       />
-    </div>
+    </Page>
   )
 }
 
@@ -147,7 +158,7 @@ function HouseCard({ house, designId }: { house: LibraryDesign; designId: string
       to={ROUTES.library}
       search={{ design: designId, house: house.id }}
       data-house={house.id}
-      className="group block overflow-hidden rounded-2xl border bg-card shadow-soft outline-none transition-shadow hover:shadow-md focus-visible:ring-3 focus-visible:ring-ring/50"
+      className="group block overflow-hidden rounded-2xl border bg-card shadow-soft outline-none transition-all hover:-translate-y-0.5 hover:shadow-float focus-visible:ring-3 focus-visible:ring-ring/50"
     >
       <div className="overflow-hidden bg-muted">
         <img
@@ -213,7 +224,7 @@ function HouseSection({
               disabled={busy}
               aria-label={`Try the ${room.title.toLowerCase()} of the ${house.name}`}
               data-room={room.id}
-              className="group block w-full overflow-hidden rounded-2xl border bg-card text-left shadow-soft outline-none transition-shadow hover:shadow-md focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-progress"
+              className="group block w-full overflow-hidden rounded-2xl border bg-card text-left shadow-soft outline-none transition-all hover:-translate-y-0.5 hover:shadow-float focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-progress disabled:hover:translate-y-0"
             >
               <div className="relative aspect-[4/3] overflow-hidden bg-muted">
                 <img
@@ -279,7 +290,7 @@ function LayoutDialog({
                     disabled={busy}
                     aria-label={`Layout ${i + 1}`}
                     data-layout={layout.id}
-                    className="group block w-full overflow-hidden rounded-xl border bg-card text-left outline-none transition-shadow hover:shadow-md focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-progress"
+                    className="group block w-full overflow-hidden rounded-2xl border bg-card text-left shadow-soft outline-none transition-all hover:-translate-y-0.5 hover:shadow-float focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-progress disabled:hover:translate-y-0"
                   >
                     <div className="relative aspect-[4/3] overflow-hidden bg-muted">
                       <img src={apiUrl(layout.thumbnailUrl)} alt="" className="size-full object-cover" />

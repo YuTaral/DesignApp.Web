@@ -1,0 +1,117 @@
+# DesignApp design guide
+
+How the web app looks, and the rules that keep every page and dialog consistent. Read this before changing any UI;
+follow it for new pages, dialogs and controls. The look: warm stone neutrals, one terracotta accent, a display serif
+for titles, soft cards. Calm and premium, like an interior-design magazine, never busy.
+
+## 1. Tokens (`src/index.css`)
+
+Every color, radius and shadow comes from a token. Never write a hex color or a raw Tailwind palette color
+(`blue-500`, `amber-600`, `gray-*`, `bg-white`, `text-black`) in a component.
+
+| Token (Tailwind class) | Use |
+|---|---|
+| `background` / `foreground` | the page and its text |
+| `card`, `popover` | cards; dialogs and menus |
+| `primary` / `primary-foreground` | terracotta accent: main buttons, step numbers, links in cards, selected borders |
+| `accent` / `accent-foreground` | soft accent fill: icon tiles, selected chips and cards, the home page's closing section |
+| `muted` / `muted-foreground` | quiet fills; secondary text, hints, captions |
+| `destructive` | errors and delete |
+| `warning`, `info` | notices (something in front of the camera); the builder's blue "i" (hue 250–269: an e2e check reads it) |
+| `border`, `input`, `ring` | lines, field borders, focus rings |
+
+- Light and dark are both defined (`:root` and `.dark`); a new token needs both.
+- **Radius:** `rounded-lg` buttons, fields, chips; `rounded-xl` small tiles, option cards, boxes inside a card;
+  `rounded-2xl` cards, dialogs, empty states; `rounded-3xl` only hero images and the home page's closing section.
+- **Shadow:** `shadow-soft` at rest, `shadow-float` lifted (hover, dialogs, hero). Not `shadow-md`/`shadow-lg`.
+- Exceptions that keep hex: the 3D scene's own colors, swatches in `constants.ts`, the loader colors, and the
+  3D preview's studio backdrop (`object-preview-view.tsx`, with a `dark:` version).
+
+## 2. Typography
+
+- **Fonts:** Geist (sans) for everything; **Fraunces** (`--font-heading`, a display serif) for `h1`, `h2` and dialog
+  titles. `index.css` sets `h1, h2` to the serif globally.
+- Small UI headings that happen to be `h1`/`h2` (a toolbar title, a panel section, a product summary) opt out with
+  `font-sans tracking-normal`.
+- **Scale:**
+
+| Role | Classes |
+|---|---|
+| Home hero | `text-4xl sm:text-5xl lg:text-6xl font-semibold tracking-tight`, one phrase in `text-primary italic` |
+| Page title | `PageTitle`: `text-3xl sm:text-4xl font-semibold tracking-tight` |
+| Section title (home) | `text-2xl`–`text-4xl font-semibold tracking-tight`, serif |
+| Card title | `text-lg`/`text-xl font-semibold tracking-tight`, serif |
+| Dialog title | `DialogTitle`: `text-xl font-semibold tracking-tight`, serif |
+| Step in a dialog | `StepHeading`: `text-sm font-semibold` with a numbered accent circle |
+| Body | `text-sm` in cards and dialogs, base on pages; descriptions `text-muted-foreground text-pretty` |
+| Eyebrow | `text-sm font-medium text-primary` above a title ("Step 1 of 3"); on the hero, a pill |
+
+- No arbitrary font sizes, except the existing `text-[11px]` labels under view thumbnails.
+
+## 3. Page layout
+
+- Every page: `<Page>` (`src/components/page.tsx`): `max-w-6xl px-4 sm:px-6 py-10 sm:py-14`, the header's width,
+  so content lines up with the logo. Narrow content goes in an inner `max-w-*` box, not a narrower page.
+- Title block: `<PageTitle eyebrow title description titleRef?>` (max `2xl` wide).
+- Exceptions: the builder (`/build/$planId`) and a room's photos fill the window; auth pages center one card
+  (`max-w-sm`).
+- **Header** (`app-shell.tsx`): logo, the main pages (`NAV`: Home, Sample houses, Build a room, My designs; the
+  active one highlighted), AI switch (development only), account, theme. On a phone the pages move into a menu
+  (`PhoneMenu`, labeled items, the current one in `text-primary`).
+- **Footer:** on every page except the window-filling ones: logo and one line, the `NAV` links, the year.
+
+## 4. Components
+
+- **Buttons:** `components/ui/button` only. `default` (primary) for the one main action, `outline` for the
+  alternative, `ghost` for toolbar and small actions. Main page actions `size="lg"`. Icons with
+  `data-icon="inline-start" | "inline-end"`; a forward action ends with `ArrowRightIcon`.
+- **Cards:** `rounded-2xl border bg-card shadow-soft`, padding `p-5`/`p-6`. A clickable card lifts:
+  `transition-all hover:-translate-y-0.5 hover:shadow-float` (and `disabled:hover:translate-y-0`). An icon in a card
+  sits in a tile: `size-11 rounded-xl bg-accent text-accent-foreground` with a `size-5` icon.
+- **Choice cards** (Build a room's two starts): icon tile, serif title, muted text, then a `text-primary` action line
+  with an arrow.
+- **Selected state** (chips, option cards, view tiles): `border-primary bg-accent text-accent-foreground`, cards add
+  `ring-1 ring-primary`; a picked picture gets a check in a `bg-primary` circle.
+- **Fields:** `Input`, `Textarea`, `Label`. A native `<select>` uses `productSelectClass` (`object-style.tsx`): the
+  same border, height and focus ring as `Input`. Focus rings are always `focus-visible:ring-3 ring-ring/50`.
+- **Sections that fold:** `FoldToggle` (full-width row, chevron turning) or a `<details>` with the same chevron
+  (`list-none`, `group-open:rotate-0`). No bare ▸ markers.
+- **Empty, loading, error:** `EmptyState` (`look="framed"` in a list's place, `"page"` for a whole page;
+  `tone="error"` for failures, red icon tile and `role="alert"`, with a Try again or a way out). Loading: `Skeleton`
+  in the shape of what comes, `RoomLoader` for the AI's long waits, `SwatchFan` inside buttons. Error text is
+  `text-destructive`, never muted.
+- **Icons:** lucide only, `size-4` in text and buttons, `size-5` in tiles. No emoji.
+
+## 5. Dialogs (`components/ui/dialog.tsx`)
+
+- `DialogContent`: `rounded-2xl`, `shadow-float`, dimmed and blurred backdrop, X at the top right. Padding is the
+  `--dialog-pad` variable (6 by default); a dialog that needs less sets `[--dialog-pad:--spacing(3)]` (and
+  `sm:[--dialog-pad:--spacing(6)]`) instead of `p-*`.
+- `DialogHeader` → serif `DialogTitle` + one or two lines of `DialogDescription`. Keep descriptions short.
+- **A dialog that scrolls** (`max-h-[90dvh] overflow-y-auto scroll-pb-20`) uses `<DialogFooter pinned>`: the buttons
+  stay at the bottom, edge to edge above a line. Its main action is never below the fold.
+- **A dialog with several choices** groups them into numbered steps: `<section className="space-y-3 border-t pt-5">`
+  starting with `<StepHeading number={n} hint?>` (Generate photo: 1 Choose the look, 2 Pick the views,
+  3 Fine-tune, optional).
+- A dialog opens at its top: if it focuses something lower, `focus({ preventScroll: true })`.
+- Buttons: Cancel/Back `outline` first, the main action last (right on desktop, top on a phone).
+
+## 6. Motion
+
+- Subtle only: cards lift 2 px on hover, arrows nudge right, the home sections fade up (motion). Everything respects
+  `prefers-reduced-motion` (`index.css` turns it off; use `motion-reduce:` on transitions).
+
+## 7. Dark mode
+
+- Everything reads tokens, so it follows. Before finishing, check each changed page and dialog in both themes:
+  no light-only backgrounds, no black text or strokes on dark, no white halos.
+- The floor plan and wall drawings keep black outlines: they sit on the room's own floor and wall colors.
+
+## 8. Checking a UI change
+
+1. `npx tsc -b`, `npx oxlint`, `npx vite build`, and `npx jscpd` on the changed files.
+2. Screenshots (Firefox, against the Visual Studio F5 run), every page and dialog, desktop and phone, light and dark:
+   `node tools/design-tests/ui-sweep.mjs <out>` (pages, reports sideways overflow) and
+   `node tools/design-tests/ui-dialogs.mjs <out>` (dialogs at their top and bottom). Look at them; fix cut-off
+   labels, overflow, wrapping and contrast.
+3. `npm run e2e`. Keep the `data-*` hooks the passes use when changing markup.

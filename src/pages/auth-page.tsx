@@ -42,7 +42,7 @@ function AuthPage({ mode, redirect }: { mode: "sign-in" | "sign-up"; redirect?: 
     return (
       <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center px-4 py-12">
         <div className="rounded-2xl border bg-card p-6 text-center shadow-soft sm:p-8">
-          <h1 className="text-xl font-semibold tracking-tight">You're signed in</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">You're signed in</h1>
           <p className="mt-1 truncate text-sm text-muted-foreground">as {account.email}</p>
           <div className="mt-6 grid gap-2">
             <Button size="lg" asChild>
@@ -118,7 +118,7 @@ function AuthForm({ mode, redirect, onSubmitted }: { mode: "sign-in" | "sign-up"
   return (
     <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center px-4 py-12">
       <div className="rounded-2xl border bg-card p-6 shadow-soft sm:p-8">
-        <h1 className="text-xl font-semibold tracking-tight">{text.title}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">{text.title}</h1>
         <p className="mt-1 text-sm text-muted-foreground">{text.text}</p>
 
         <form className="mt-6 space-y-4" onSubmit={onSubmit} noValidate>

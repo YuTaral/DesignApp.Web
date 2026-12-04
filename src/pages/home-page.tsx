@@ -71,9 +71,12 @@ export function HomePage() {
         data-build-hero
       >
         <div className="text-center lg:text-left">
-          <p className="mb-3 text-sm font-medium text-primary">AI room builder</p>
-          <h1 id="build-heading" className="text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
-            Build your room, then see it as a real photo
+          <p className="mb-4 inline-flex items-center gap-1.5 rounded-full border bg-card px-3 py-1 text-xs font-medium text-primary shadow-soft">
+            <SparklesIcon className="size-3.5" aria-hidden />
+            AI room builder
+          </p>
+          <h1 id="build-heading" className="text-4xl font-semibold tracking-tight text-balance sm:text-5xl lg:text-6xl">
+            Build your room, then see it as a <span className="text-primary italic">real photo</span>
           </h1>
           <p className="mt-4 text-lg text-pretty text-muted-foreground">
             Draw the walls, place the furniture, and the AI turns it into a realistic photo you can change and restyle.
@@ -94,11 +97,15 @@ export function HomePage() {
             </Button>
           </div>
         </div>
-        <img
-          src={heroPhoto}
-          alt="A bright living room: a linen sofa, a wooden armchair, a round oak coffee table and tall windows with sheer curtains"
-          className="aspect-[4/3] w-full rounded-3xl border object-cover shadow-float"
-        />
+        <div className="relative">
+          {/* A soft glow in the accent color behind the photo. */}
+          <div className="absolute -inset-6 -z-10 rounded-[3rem] bg-primary/15 blur-3xl" aria-hidden />
+          <img
+            src={heroPhoto}
+            alt="A bright living room: a linen sofa, a wooden armchair, a round oak coffee table and tall windows with sheer curtains"
+            className="aspect-[4/3] w-full rounded-3xl border object-cover shadow-float"
+          />
+        </div>
       </motion.section>
 
       <section aria-label="How the room builder works" className="grid gap-4 sm:grid-cols-3">
@@ -108,12 +115,12 @@ export function HomePage() {
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4, delay: 0.12 + index * 0.06, ease: "easeOut" }}
-            className="rounded-2xl border bg-card p-5 shadow-soft"
+            className="rounded-2xl border bg-card p-6 shadow-soft"
           >
-            <div className="mb-3 flex size-9 items-center justify-center rounded-xl bg-accent text-accent-foreground">
-              <Icon className="size-4" />
+            <div className="mb-4 flex size-11 items-center justify-center rounded-xl bg-accent text-accent-foreground">
+              <Icon className="size-5" />
             </div>
-            <h2 className="font-medium">
+            <h2 className="text-lg font-semibold tracking-tight">
               {index + 1}. {title}
             </h2>
             <p className="mt-1 text-sm text-muted-foreground">{text}</p>
@@ -122,6 +129,28 @@ export function HomePage() {
       </section>
 
       {!target && uploadSection}
+
+      {!target && (
+        <section
+          aria-labelledby="closing-heading"
+          className="relative overflow-hidden rounded-3xl border bg-accent px-6 py-12 text-center shadow-soft sm:px-12"
+          data-closing-call
+        >
+          <h2 id="closing-heading" className="text-3xl font-semibold tracking-tight text-balance text-accent-foreground sm:text-4xl">
+            Your next room starts with a plan
+          </h2>
+          <p className="mx-auto mt-3 max-w-xl text-pretty text-accent-foreground/80">
+            Draw it in minutes, furnish it from the catalog, and see it as a photo before you buy a thing.
+          </p>
+          <Button size="lg" className="mt-7" asChild>
+            <Link to={ROUTES.build}>
+              <RulerIcon data-icon="inline-start" />
+              Build a room
+              <ArrowRightIcon data-icon="inline-end" />
+            </Link>
+          </Button>
+        </section>
+      )}
     </div>
   )
 }

@@ -5,6 +5,7 @@ import { AlertTriangleIcon, ArrowLeftIcon, BoxIcon, CheckIcon, ImageIcon, LampCe
 import { toast } from "sonner"
 import { cn } from "cn"
 
+import { EmptyState } from "@/components/empty-state"
 import { Button } from "@/components/ui/button"
 import { generatePanorama, generateRoom, savePlan, usePlan, type Plan, type PlanShot, type RunPhoto } from "@/features/builder/api"
 import { panoramaSpot, panoramaStartYaw } from "@/features/builder/panorama-spot"
@@ -49,7 +50,20 @@ export function PlanPage() {
   }, [query.data, load])
 
   if (query.isError) {
-    return <p className="mx-auto max-w-md px-4 py-16 text-center text-muted-foreground">{MESSAGES.planLoadFailed}</p>
+    return (
+      <EmptyState
+        look="page"
+        tone="error"
+        icon={AlertTriangleIcon}
+        title={MESSAGES.planOpenFailed}
+        text={MESSAGES.planMaybeDeleted}
+        action={
+          <Button size="lg" asChild>
+            <Link to={ROUTES.designs}>My designs</Link>
+          </Button>
+        }
+      />
+    )
   }
 
   if (!plan || plan.id !== planId) {
@@ -143,7 +157,7 @@ function Builder({ plan }: { plan: Plan }) {
               New room
             </Link>
           </Button>
-          <h1 className="min-w-0 truncate text-sm font-medium">
+          <h1 className="min-w-0 truncate font-sans text-sm font-medium tracking-normal">
             {plan.name || ROOM_TYPE_NAMES[plan.roomType]} · {plan.width} × {plan.length} m
           </h1>
           {/* A fixed width, so "Saving…", "Saved" and "Not saved" don't move the buttons beside it under the pointer. */}

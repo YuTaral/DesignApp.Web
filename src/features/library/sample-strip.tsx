@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router"
 import { ArrowRightIcon } from "lucide-react"
+import { cn } from "cn"
 
 import { useLibrary } from "@/features/library/api"
 import { apiUrl } from "@/lib/api"
@@ -26,16 +27,17 @@ export function SampleStrip({ designId }: { designId?: string }) {
     <Link
       to={ROUTES.library}
       search={{ design: designId, house: undefined }}
-      className="group flex items-center gap-4 rounded-2xl border bg-card p-3 shadow-soft outline-none transition-shadow hover:shadow-md focus-visible:ring-3 focus-visible:ring-ring/50"
+      className="group flex items-center gap-4 rounded-2xl border bg-card p-3 shadow-soft outline-none transition-all hover:-translate-y-0.5 hover:shadow-float focus-visible:ring-3 focus-visible:ring-ring/50"
     >
       <div className="flex shrink-0 -space-x-3" aria-hidden>
-        {houses.slice(0, shown).map((house) => (
+        {houses.slice(0, shown).map((house, index) => (
           <img
             key={house.id}
             src={apiUrl(house.rooms[0].layouts[0].thumbnailUrl)}
             alt=""
             loading="lazy"
-            className="size-12 rounded-xl border-2 border-card object-cover"
+            // On a phone only the first two, so the text keeps its room.
+            className={cn("size-12 rounded-xl border-2 border-card object-cover", index >= 2 && "hidden sm:block")}
           />
         ))}
       </div>

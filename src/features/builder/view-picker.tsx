@@ -1,3 +1,4 @@
+import type { ReactNode } from "react"
 import { AlertTriangleIcon, CheckIcon } from "lucide-react"
 import { cn } from "cn"
 
@@ -17,6 +18,7 @@ import { wallName, walls } from "./room-outline"
  * @param props.failed - Whether drawing them failed (then no photo can be made).
  * @param props.chosen - The picked views' keys.
  * @param props.onChoose - Picks a new set of views.
+ * @param props.heading - The section's heading (a numbered step in the dialog).
  */
 export function ViewPicker({
   plan,
@@ -26,6 +28,7 @@ export function ViewPicker({
   failed,
   chosen,
   onChoose,
+  heading,
 }: {
   plan: Plan
   shots: PlanShot[]
@@ -34,6 +37,7 @@ export function ViewPicker({
   failed: boolean
   chosen: Set<string>
   onChoose: (chosen: Set<string>) => void
+  heading: ReactNode
 }) {
   /**
    * Picks or unpicks a view.
@@ -52,7 +56,7 @@ export function ViewPicker({
   return (
     <section className="space-y-3" aria-label="Views">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-medium">Views</h3>
+        {heading}
         <div className="flex gap-1">
           <Button variant="ghost" size="xs" disabled={!drawn || failed} onClick={() => onChoose(new Set(pictures.filter((p) => !p.blocking).map((p) => keyOf(p.shot))))}>
             All open views

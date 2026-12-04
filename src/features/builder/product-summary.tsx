@@ -87,7 +87,7 @@ export function ProductSummary({ plan, index }: { plan: Plan; index: number }) {
   return (
     <div className="space-y-5" data-inspector-item={index} data-inspector-opening={wall != null ? "" : undefined}>
       <header className="flex items-start justify-between gap-3">
-        <h2 className="min-w-0 self-center text-sm font-semibold wrap-anywhere first-letter:uppercase">{item.label}</h2>
+        <h2 className="min-w-0 self-center font-sans text-sm font-semibold tracking-normal wrap-anywhere first-letter:uppercase">{item.label}</h2>
         <EditSelectedObject key={plan.id + "/" + index} plan={plan} item={item} />
       </header>
       {hanging && (
