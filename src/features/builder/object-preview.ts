@@ -9,7 +9,7 @@ import { isCeilingLight } from "./lights"
 import { dispose, objectModel } from "./scene-3d"
 
 /**
- * One object in 3D on its own, for the add dialog: lit as the room is, turned all the way round (and over) by dragging,
+ * One object in 3D on its own, for the add dialog: lit without a ground shadow, turned all the way round (and over) by dragging,
  * zoomed by the wheel or a pinch. Showing a new version of the object (another type, color, material or size) keeps the
  * angle the user turned it to and fits the camera to its new size.
  */
@@ -20,10 +20,6 @@ export class ObjectPreview {
   private readonly controls: OrbitControls
   private readonly sun: THREE.DirectionalLight
   private readonly environment: THREE.WebGLRenderTarget
-  private readonly floor = new THREE.Mesh(
-    new THREE.PlaneGeometry(1, 1),
-    new THREE.ShadowMaterial({ opacity: 0.22, depthWrite: false })
-  )
   private readonly onTurn: (degrees: number) => void
   private readonly withPlacement: boolean
   private bounds = new THREE.Box3()
@@ -66,9 +62,6 @@ export class ObjectPreview {
     sun.shadow.normalBias = 0.002
     sun.position.set(...P.sunAt)
     this.scene.add(sun)
-    this.floor.rotation.x = -Math.PI / 2
-    this.floor.receiveShadow = true
-    this.scene.add(this.floor)
     const rim = new THREE.DirectionalLight("#FFF0D7", 1.1)
 
     rim.position.set(-2, 3, -3)
@@ -113,11 +106,6 @@ export class ObjectPreview {
       this.placeContext(plan, item, next, mounted, ceiling, floorToCeiling)
     }
 
-    // Mounted objects have no shadow underneath them in the isolated preview.
-    this.floor.visible = !this.withPlacement && !mounted && !ceiling && item.shape !== ITEM_SHAPE.Lamp
-    this.floor.position.y = bounds.min.y - 0.002
-    this.floor.scale.setScalar(radius * 6)
-
     // Keep fine self-shadowing on small fittings as well as full-sized furniture.
     this.sun.position.set(...BUILDER.preview.sunAt).normalize().multiplyScalar(radius * 3)
     Object.assign(shadow, { left: -radius, right: radius, top: radius, bottom: -radius, near: radius, far: radius * 5 })
@@ -158,8 +146,6 @@ export class ObjectPreview {
     this.controls.dispose()
     this.environment.dispose()
     this.sun.shadow.dispose()
-    this.floor.geometry.dispose()
-    this.floor.material.dispose()
     this.renderer.dispose()
     this.renderer.forceContextLoss()
   }
