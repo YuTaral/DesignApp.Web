@@ -4,7 +4,7 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 
 import { BUILDER, ITEM_SHAPE } from "@/lib/constants"
 import type { Plan, PlanItem } from "./api"
-import { isWallItem, isWallShape } from "./builder-store"
+import { hasParts, isWallItem, isWallShape, legSide } from "./builder-store"
 import { isCeilingLight } from "./lights"
 import { dispose, objectModel, openingWallModel } from "./scene-3d"
 
@@ -28,6 +28,7 @@ export class ObjectPreview {
   private fitted = false
   private wallKey: string | null = null
   private initialPolar: number = BUILDER.preview.polar
+  private initialAzimuth: number = BUILDER.preview.azimuth
 
   /**
    * @param canvas - The canvas to draw on.
@@ -103,8 +104,13 @@ export class ObjectPreview {
     const initialPolar = onWall ? P.wallPolar : ceilingView ? Math.PI - polar * (item.shape === ITEM_SHAPE.Chandelier ? 1 : 0.62)
       : floorToCeiling ? Math.PI / 2 - 0.06 : polar
 
-    if (initialPolar !== this.initialPolar || wallKey !== this.wallKey) {
+    // Look into the corner so the side run shows its doors or drawers.
+    const insideCorner = hasParts(item) && /(?:wardrobe|desk)$/i.test(item.label)
+    const initialAzimuth = onWall ? 0 : insideCorner ? -P.azimuth * legSide(item) : P.azimuth
+
+    if (initialPolar !== this.initialPolar || initialAzimuth !== this.initialAzimuth || wallKey !== this.wallKey) {
       this.initialPolar = initialPolar
+      this.initialAzimuth = initialAzimuth
       this.wallKey = wallKey
       this.controls.enablePan = onWall
       this.controls.minAzimuthAngle = onWall ? -P.wallSwing : -Infinity
@@ -228,7 +234,7 @@ export class ObjectPreview {
     const half = Math.tan(THREE.MathUtils.degToRad(P.fov) / 2)
     const from = this.fitted
       ? this.camera.position.clone().sub(this.controls.target).normalize()
-      : new THREE.Vector3().setFromSphericalCoords(1, this.initialPolar, this.wallKey !== null ? 0 : P.azimuth)
+      : new THREE.Vector3().setFromSphericalCoords(1, this.initialPolar, this.initialAzimuth)
 
     const right = new THREE.Vector3().crossVectors(this.camera.up, from).normalize()
     const up = new THREE.Vector3().crossVectors(from, right)

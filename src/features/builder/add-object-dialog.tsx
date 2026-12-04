@@ -11,6 +11,7 @@ import { withArticle } from "@/lib/utils"
 import type { CatalogObject, Plan, PlanItem } from "./api"
 import { hasParts, inVariation, isDoorway, isMountedShape, isWallShape, itemOf, placeItem, toVariation, useBuilderStore, withParts } from "./builder-store"
 import { CoveringFields } from "./covering-fields"
+import { catalogDesigns } from "./catalog-designs"
 import { DecorationChoice } from "./decoration-choice"
 import { EditObjectFields } from "./edit-object-fields"
 import { ColorChoice, NumberField } from "./fields"
@@ -113,13 +114,18 @@ export function AddObjectChoices({ plan, object, wall, edit, onClose, onBack }: 
 
     setChosen(index)
     setValue((previous) => {
+      const currentChoices = catalogDesigns(previous.label, previous.style)
+      const nextChoices = catalogDesigns(next.label)
+      const style = previous.style && currentChoices?.includes(previous.style) && !nextChoices?.includes(previous.style)
+        ? null : previous.style
+
       if (isWallShape(next.shape)) {
         const place = previous.wall != null ? { wall: previous.wall, along: previous.x }
           : edit ? nearestWall(plan, previous.x, previous.y) : { wall, along: wallLength(plan, wall) / 2 }
         const elevation = isDoorway(next.shape) ? 0
           : edit && previous.wall != null && !isDoorway(previous.shape) ? previous.elevation : next.elevation
 
-        return { ...previous, ...change, wall: place.wall, x: place.along, y: 0, elevation, rotation: 0,
+        return { ...previous, ...change, style, wall: place.wall, x: place.along, y: 0, elevation, rotation: 0,
           covering: next.shape === ITEM_SHAPE.Window ? previous.covering : null, worktop: null,
           decorations: acceptsDecorations ? previous.decorations : [] }
       }
@@ -130,7 +136,7 @@ export function AddObjectChoices({ plan, object, wall, edit, onClose, onBack }: 
       const tableChange = keepTop ? { shape: ITEM_SHAPE.Table, form: previous.form,
         ...(hasEqualTableSides(previous.form) ? { width: side, depth: side } : {}) } : {}
 
-      return { ...previous, ...change, ...tableChange, ...point, wall: null, elevation: 0, covering: null,
+      return { ...previous, ...change, ...tableChange, ...point, style, wall: null, elevation: 0, covering: null,
         worktop: next.shape === ITEM_SHAPE.Box ? previous.worktop : null, decorations: acceptsDecorations ? previous.decorations : [] }
     })
   }

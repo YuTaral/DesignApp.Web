@@ -100,7 +100,7 @@ try {
       for (const [row, variant] of object.variants.entries()) {
         const choices = catalogDesigns(variant.label) ?? []
 
-        if ((room === 'LivingRoom' || room === 'Kitchen') && choices.length !== 5) {
+        if (['LivingRoom', 'Kitchen', 'Bedroom'].includes(room) && choices.length !== 5) {
           throw new Error(object.key + '/' + variant.key + ' must offer five construction presets.')
         }
 

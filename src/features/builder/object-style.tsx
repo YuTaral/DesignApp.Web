@@ -14,8 +14,8 @@ const families = {
 } satisfies Record<string, ObjectStyle[]>
 
 /** Styles offered for the product being placed or edited. */
-function stylesFor(shape: ItemShape, label: string): readonly ObjectStyle[] {
-  const designs = catalogDesigns(label)
+function stylesFor(shape: ItemShape, label: string, current?: ObjectStyle | null): readonly ObjectStyle[] {
+  const designs = catalogDesigns(label, current)
 
   if (designs) {
     return designs
@@ -49,7 +49,7 @@ export const productSelectClass = "h-10 w-full min-w-0 rounded-lg border border-
 
 /** Chooses an individual product’s design style, including its original catalog appearance. */
 export function ObjectStyleChoice({ shape, label, value, onPick }: { shape: ItemShape; label: string; value?: ObjectStyle | null; onPick: (style: ObjectStyle | null) => void }) {
-  const styles = stylesFor(shape, label)
+  const styles = stylesFor(shape, label, value)
   const choices = value && !styles.includes(value) ? [value, ...styles] : styles
 
   return (

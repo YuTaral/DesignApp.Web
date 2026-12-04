@@ -32,7 +32,7 @@ export function plantModel(block: Block, size: { width: number; height: number; 
     blade.scale.set(length * P.leafWidth, length, 1)
   }
 
-  const base = design === 3 ? pot * 0.40 : 0
+  const base = design === 3 ? pot * 0.49 : 0
   const body = pot - base
   const scale = design === 2 ? 0.69 : 0.55
   const taper = design === 0 ? 1 : design === 2 ? 0.60 : design === 4 ? 0.89 : 0.80
@@ -41,7 +41,7 @@ export function plantModel(block: Block, size: { width: number; height: number; 
   if (design === 3) {
     for (const x of [-1, 1]) {
       for (const z of [-1, 1]) {
-        block(width * 0.036, base, depth * 0.036, x * width * 0.19, base / 2, z * depth * 0.19, potLook)
+        block(width * 0.047, base, depth * 0.047, x * width * 0.19, base / 2, z * depth * 0.19, potLook)
       }
     }
   } else if (design !== undefined) {

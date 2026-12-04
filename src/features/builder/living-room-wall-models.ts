@@ -41,6 +41,11 @@ export function openingPreset(block: Block, item: PlanItem, { w, h, bottom }: Om
       block(stile, h - rail, 0.038, 0, bottom + h / 2, 0.059, paint)
       block(rail * 0.30, rail * (index === 3 ? 2.4 : 1.65), 0.021, rail * 1.1, bottom + h * 0.46, 0.083, accent)
       block(w - rail, track, 0.032, 0, bottom + rail * 0.57, 0.060, paint)
+
+      if (index === 4) {
+        block(w - rail, rail * 0.72, 0.041, 0, bottom + h * 0.76, 0.064, paint)
+      }
+
       return
     }
 
@@ -140,10 +145,11 @@ export function openingPreset(block: Block, item: PlanItem, { w, h, bottom }: Om
 }
 
 /** Builds screen and frame details, preserving the original face material used by the room guide. */
-function facePreset(block: Block, { w, d, h, bottom }: WallSize, index: number, paint: THREE.Material, accent: THREE.Material, face: THREE.Material, contour: "tv" | "round" | "arch" | "rectangular") {
+function facePreset(block: Block, { w, d, h, bottom }: WallSize, index: number, paint: THREE.Material, accent: THREE.Material,
+  face: THREE.Material, contour: "tv" | "round" | "arch" | "rectangular", slimProfile = 0.024) {
   const y = bottom + h / 2
   const tv = contour === "tv"
-  const edge = Math.min(w, h) * (tv ? [0.018, 0.063, 0.035, 0.075, 0.028][index] : [0.024, 0.12, 0.07, 0.085, 0.095][index])
+  const edge = Math.min(w, h) * (tv ? [0.018, 0.063, 0.035, 0.075, 0.028][index] : [slimProfile, 0.12, 0.07, 0.085, 0.095][index])
   const z = tv && index === 3 ? d * 0.74 : d * 0.96
   const bar = tv && index === 2 ? h * 0.12 : 0
 
@@ -274,7 +280,7 @@ export function livingWallPreset(block: Block, item: PlanItem, size: WallSize, p
       const offsetBlock: Block = (bw, bh, bd, px, py, pz, look, geometry) =>
         block(bw, bh, bd, x + px, py, pz, look, geometry)
 
-      facePreset(offsetBlock, { w: step * 0.89, d, h: height, bottom: y }, design?.index ?? 0, paint, accent, face, "rectangular")
+      facePreset(offsetBlock, { w: step * 0.89, d, h: height, bottom: y }, design?.index ?? 0, paint, accent, face, "rectangular", design?.index === 0 ? 0.012 : undefined)
     }
     return true
   }
@@ -318,16 +324,29 @@ export function livingWallPreset(block: Block, item: PlanItem, size: WallSize, p
       }
       block(w, panel * (index === 0 ? 0.17 : 0.58), d, 0, bottom, d / 2, paint)
     } else {
-      block(w, panel, d, 0, index === 1 ? bottom + h * 0.68 : bottom + panel / 2, d / 2, paint)
+      const pair = label === "two floating shelves with books"
+      const tier = index === 4 || pair
+      // Thin catalog shelves give the depth of a board. Space a new tier below that board on existing plans.
+      const shelfSpan = tier ? Math.max(h, Math.min(0.23, bottom + h)) : h
+      const upper = bottom + h - panel / 2
+      const lower = tier ? upper - shelfSpan + panel : bottom + panel / 2
 
-      if (index === 2 || index === 4) {
-        block(w, panel, d, 0, bottom + h - panel / 2, d / 2, paint)
+      block(w, panel, d, 0, index === 1 && !tier ? bottom + h * 0.68 : lower, d / 2, paint)
+
+      if (tier || index === 2) {
+        block(w, panel, d, 0, upper, d / 2, paint)
       }
 
-      if (index === 2 || index === 1) {
+      if (index === 2) {
         for (const side of [-1, 1]) {
-          block(panel, index === 1 ? h * 0.66 : h, index === 1 ? d * 0.40 : d,
-            side * (w - panel) * (index === 1 ? 0.32 : 0.5), index === 1 ? bottom + h * 0.33 : y, d * 0.40, paint)
+          block(panel, h, d, side * (w - panel) / 2, y, d * 0.40, paint)
+        }
+      }
+
+      if (index === 1) {
+        for (const side of [-1, 1]) {
+          block(Math.max(panel, 0.014), Math.max(h * 0.66, 0.10), d * 0.40,
+            side * (w - panel) * 0.32, (tier ? lower : bottom + h * 0.68) - Math.max(h * 0.66, 0.10) / 2, d * 0.40, paint)
         }
       }
 

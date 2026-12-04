@@ -5,6 +5,7 @@ import type { PlanItem } from "./api"
 import type { Block } from "./cabinet-3d"
 import { spotGrid, trackHeads } from "./lights"
 import { catalogDesign } from "./catalog-designs"
+import { surface } from "./look-3d"
 
 type ShadeSize = { width: number; height: number; depth: number; x: number; y: number; z: number }
 
@@ -69,8 +70,9 @@ export function shadePreset(block: Block, { width, height, depth, x, y, z }: Sha
 }
 
 /** Applies a selected housing or shade while keeping the fixture layout, drop and light controls. */
-export function ceilingDesign(block: Block, item: PlanItem, top: number, drop: number, paint: THREE.Material, metal: THREE.Material, glow: THREE.Material) {
-  const design = catalogDesign(item.label, item.style)
+export function ceilingDesign(block: Block, item: PlanItem, top: number, drop: number, paint: THREE.Material, metal: THREE.Material, glow: THREE.Material, ceilingColor: string) {
+  const cluster = item.shape === ITEM_SHAPE.PendantLight && /cluster/i.test(item.label)
+  const design = catalogDesign(item.label, item.style) ?? (cluster ? { family: "lamp", index: 1 } : null)
 
   if (!design || !["lamp", "spot", "track"].includes(design.family)) {
     return false
@@ -83,23 +85,34 @@ export function ceilingDesign(block: Block, item: PlanItem, top: number, drop: n
   if (family === "spot") {
     const { across, deep } = spotGrid(item)
     const radius = BUILDER.scene.lights.spot.radius
+    const plaster = index === 0 ? surface(ceilingColor, "paint", null) : metal
 
     for (let col = 0; col < across; col++) {
       for (let row = 0; row < deep; row++) {
         const x = across === 1 ? 0 : (col / (across - 1) - 0.5) * w
         const z = deep === 1 ? 0 : (row / (deep - 1) - 0.5) * d
-        const y = top - Math.max(0.008, drop * 0.56)
-        const trim = block(1, 1, 1, x, y, z, metal,
-          new THREE.CylinderGeometry(radius * [1, 1.24, 1.13, 1.22, 1.45][index], radius * 0.81, top - y, 28, 1, true))
+        const shallow = index === 0
+        const reach = shallow ? 0.008 : Math.min(radius * 0.76, Math.max(radius * 0.33, drop * 0.50))
+        const lower = top - reach
+        const aperture = radius * [0.82, 1.22, 1.17, 1.23, 1.46][index]
+        const trim = block(1, 1, 1, x, top - reach / 2, z, plaster,
+          new THREE.CylinderGeometry(radius * 0.78, aperture, reach, 32, 1, true))
+        const tilt = index === 3 ? 0.32 : 0
+        const lensY = index === 4 ? lower - 0.004 : top - reach * 0.40
+        const lens = block(1, 1, 1, x, lensY, z, glow,
+          new THREE.CylinderGeometry(radius * 0.71, radius * (index === 4 ? 1.18 : 0.68), 0.005, 32))
 
-        trim.rotation.z = index === 3 ? 0.30 : 0
-        block(1, 1, 1, x, y - (index === 4 ? 0.015 : 0.007), z, glow,
-          new THREE.CylinderGeometry(radius * (index === 4 ? 1.15 : 0.72), radius * 0.69, 0.012, 28))
-        if (index === 2) {
-          for (let rib = 0; rib < 3; rib++) {
-            const ring = block(1, 1, 1, x, y + rib * 0.008, z, metal, new THREE.TorusGeometry(radius * 0.77, radius * 0.038, 6, 24))
+        trim.rotation.z = tilt
+        lens.rotation.z = tilt
+        if (index === 2 || index === 3) {
+          const rings = index === 2 ? 3 : 1
 
-            ring.rotation.x = Math.PI / 2
+          for (let rib = 0; rib < rings; rib++) {
+            const at = rib / rings
+            const ring = block(1, 1, 1, x, lower + at * reach * 0.67, z, metal,
+              new THREE.TorusGeometry(aperture * (0.95 - at * 0.22), radius * 0.063, 8, 32))
+
+            ring.rotation.set(Math.PI / 2, tilt, 0)
           }
         }
       }
@@ -124,6 +137,14 @@ export function ceilingDesign(block: Block, item: PlanItem, top: number, drop: n
       const y = top - drop * 0.58
 
       block(rail * 0.68, Math.max(0.007, drop * 0.50 - rail), rail * 0.68, x, top - drop * 0.25, 0, metal)
+
+      if (index === 1 || index === 4) {
+        const joint = block(1, 1, 1, x, y + drop * 0.29, 0, metal,
+          new THREE.CylinderGeometry(diameter * 0.27, diameter * 0.34, drop * 0.14, 20))
+
+        joint.rotation.z = index === 4 ? 0.24 : 0
+      }
+
       if (index === 4) {
         block(diameter, drop * 0.54, diameter, x, y, 0, paint)
         block(diameter * 0.82, drop * 0.05, diameter * 0.82, x, y - drop * 0.29, 0, glow)
@@ -135,7 +156,7 @@ export function ceilingDesign(block: Block, item: PlanItem, top: number, drop: n
   }
 
   const ceiling = item.shape === ITEM_SHAPE.CeilingLamp
-  const multi = item.shape === ITEM_SHAPE.Chandelier || /cluster/i.test(item.label)
+  const multi = item.shape === ITEM_SHAPE.Chandelier || cluster
   const linear = /linear/i.test(item.label)
   const starburst = /starburst/i.test(item.label)
   const count = multi ? (starburst ? 8 : /cluster|linear/i.test(item.label) ? 3 : 6) : 1
@@ -143,12 +164,19 @@ export function ceilingDesign(block: Block, item: PlanItem, top: number, drop: n
   const size = starburst ? 0.21 : multi ? 0.29 : 1
   const height = drop * (ceiling ? 0.94 : starburst ? 0.29 : 0.53)
   const hub = top - drop * 0.13
+  // A selected opaque shade replaces the catalog lantern glass while retaining the picked color and sheen.
+  const selectedShade = paint.transparent && (index === 0 || index === 1 || index === 3)
+    ? surface(item.color, "linen", item.sheen) : paint
 
   if (starburst) {
     const stem = Math.min(w, d) * 0.034
 
     block(stem, top - hub, stem, 0, (top + hub) / 2, 0, metal)
     block(stem * 3, drop * 0.075, stem * 3, 0, hub, 0, metal)
+  } else if (cluster) {
+    const cap = Math.min(0.026, drop * 0.12)
+
+    block(1, 1, 1, 0, top - cap / 2, 0, metal, new THREE.CylinderGeometry(0.5, 0.5, cap, 36)).scale.set(w * 0.86, 1, d * 0.81)
   } else if (multi) {
     block(linear ? w * 0.83 : w * 0.70, drop * 0.06, linear ? d * 0.13 : d * 0.68, 0, hub, 0, metal)
   }
@@ -178,7 +206,7 @@ export function ceilingDesign(block: Block, item: PlanItem, top: number, drop: n
     } else {
       block(Math.min(w, d) * 0.036, Math.max(0.005, stem), Math.min(w, d) * 0.036, x, top - stem / 2, z, metal)
     }
-    shadePreset(block, { width: w * size, height, depth: d * size, x, y, z }, index, paint, glow)
+    shadePreset(block, { width: w * size, height, depth: d * size, x, y, z }, index, selectedShade, glow)
   }
 
   return true

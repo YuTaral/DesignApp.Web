@@ -338,9 +338,17 @@ export function livingFloorPreset(block: Block, item: Product, size: Size, paint
           disk(block, w, d, cap, y, accent)
         }
       } else {
-        block(w * 0.89, h, d * 0.89, 0, h / 2, 0, paint)
+        if (index === 4) {
+          const shaft = new THREE.CylinderGeometry(0.52, 0.68, h - 2 * cap, 4)
+            .rotateY(Math.PI / 4).scale(w, 1, d)
+
+          block(1, 1, 1, 0, h / 2, 0, paint, shaft)
+        } else {
+          block(w * 0.89, h, d * 0.89, 0, h / 2, 0, paint)
+        }
+
         block(w, cap, d, 0, cap / 2, 0, accent)
-        block(w, cap, d, 0, h - cap / 2, 0, accent)
+        block(w * (index === 4 ? 0.80 : 1), cap, d * (index === 4 ? 0.80 : 1), 0, h - cap / 2, 0, accent)
       }
 
       if (index === 1 || index === 2) {

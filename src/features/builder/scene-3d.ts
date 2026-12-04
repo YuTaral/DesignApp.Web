@@ -40,6 +40,7 @@ import { kitchenFittings, kitchenFurniture, kitchenIsland } from "./kitchen-furn
 import { kitchenWallDetail } from "./kitchen-wall-models"
 import { livingWallPreset, openingPreset } from "./living-room-wall-models"
 import { coffeeTablePreset, mediaStandPreset } from "./product-models"
+import { bedroomBedFrame, bedroomFloorPreset, bedroomWallPanel } from "./bedroom-models"
 import { plantModel } from "./plant-3d"
 import { isCeilingLight, isLightOn, spotGrid, trackHeads } from "./lights"
 import { contactShadow, cornerShading, isShared, metricUvs, surface, toRelief } from "./look-3d"
@@ -571,7 +572,7 @@ function ceilingFixture(plan: Plan, item: PlanItem, on: boolean) {
   const glass = new THREE.MeshStandardMaterial({ color: BUILDER.scene.glass, transparent: true, opacity: L.lantern.glass, roughness: 0.05, side: THREE.DoubleSide })
   const put = placer(group)
 
-  if (ceilingDesign(blockAdder(group, shadeMaterial), item, top, drop, shadeMaterial, metal, glow)) {
+  if (ceilingDesign(blockAdder(group, shadeMaterial), item, top, drop, shadeMaterial, metal, glow, plan.finish.ceilingColor)) {
     metricUvs(group)
     group.position.set(item.x / 100, 0, item.y / 100)
     group.rotation.y = -THREE.MathUtils.degToRad(item.rotation)
@@ -2003,6 +2004,8 @@ function hung(plan: Plan, item: PlanItem & { wall: number }) {
 
     block(w, canopy, d, 0, bottom + canopy / 2, d / 2)
     block(w * 0.35, top - bottom - canopy, d * 0.5, 0, (top + bottom + canopy) / 2, d * 0.25)
+  } else if (bedroomWallPanel(block, item, wallSize, paint)) {
+    // The chosen wall-panel construction already fills the opening.
   } else if (isCabinet(item) && h > 0.2) {
     // Fitted cabinets: their doors in the room's fronts, handles near their bottom.
     block(w, h, d, 0, bottom + h / 2, d / 2)
@@ -2072,6 +2075,8 @@ function niche(item: PlanItem, group: THREE.Group, block: ReturnType<typeof bloc
  */
 function model(item: PlanItem, behind: Behind, roomFittings: RoomFittings) {
   const fittings = styledFittings(item, roomFittings)
+  const family = catalogDesign(item.label, item.style)?.family
+  const inward = family === "bedroomWardrobe" || family === "bedroomDesk"
   let group: THREE.Group
 
   if (hasParts(item)) {
@@ -2086,8 +2091,10 @@ function model(item: PlanItem, behind: Behind, roomFittings: RoomFittings) {
     group.add(run)
 
     if (legLength > 0) {
-      const side = piece({ ...item, width: legWidth, depth: legLength }, { chaise: true, fittings })
+      const side = piece({ ...item, width: inward ? legLength : legWidth, depth: inward ? legWidth : legLength }, { chaise: true, fittings })
 
+      // The side run's doors or drawers face the inside of the L.
+      side.rotation.y = inward ? -Math.PI / 2 : 0
       side.position.set((item.width - legWidth) / 200, 0, (runDepth - front) / 200)
       group.add(side)
     }
@@ -2292,7 +2299,7 @@ function piece(
   const dimensions = { w, d, h }
 
   if (coffeeTablePreset(block, item, dimensions, paint) || mediaStandPreset(block, item, dimensions, paint)
-    || livingFloorPreset(block, item, dimensions, paint) || kitchenFurniture(block, item, dimensions, paint)
+    || bedroomFloorPreset(block, item, dimensions, paint) || livingFloorPreset(block, item, dimensions, paint) || kitchenFurniture(block, item, dimensions, paint)
     || kitchenAppliance(block, item, { ...dimensions, h: bodyHeight }, paint)
     || (options.fittings && kitchenIsland(block, item, { ...dimensions, h: bodyHeight }, paint, options.fittings))) {
     return group
@@ -2384,7 +2391,8 @@ function piece(
     case ITEM_SHAPE.Sofa: {
       // A plinth on short tapered legs, seat cushions side by side (one per seat), back cushions leaning on a low back
       // frame, and rounded arms, so it reads as an upholstered sofa or armchair.
-      const foot = Math.min(h * 0.16, 0.08 / (style?.profile ?? 1))
+      const swivel = /swivel reading chair/i.test(item.label)
+      const foot = swivel ? Math.min(h * 0.19, 0.16) : Math.min(h * 0.16, 0.08 / (style?.profile ?? 1))
       const seat = Math.min(0.45, h * 0.55)
       const cushion = 0.13
       const arm = Math.min(0.16 * (style?.profile ?? 1) * (item.style === "PillowBack" ? 1.45 : item.style === "BenchSeat" ? 0.65 : 1), w * 0.18)
@@ -2410,7 +2418,12 @@ function piece(
       }
       const gap = 0.012
 
-      taperedLegs(foot, 0.045, 0.04, darker)
+      if (swivel) {
+        round(w * 0.80, foot * 0.25, d * 0.80, foot / 8, 0.5, 0.5, darker)
+        round(w * 0.27, foot * 0.82, d * 0.27, foot * 0.61, 0.5, 0.5, darker)
+      } else {
+        taperedLegs(foot, 0.045, 0.04, darker)
+      }
       padded(w, plinth, d, 0, foot + plinth / 2, 0, 0.02)
 
       if (style) {
@@ -2460,7 +2473,7 @@ function piece(
 
         if (rolled || item.style === "MidCentury") {
           for (const fraction of [-0.23, 0.23]) {
-            const button = new THREE.Mesh(new THREE.SphereGeometry(Math.min(0.012, each * 0.035), 10, 8), darker)
+            const button = new THREE.Mesh(new THREE.SphereGeometry(Math.min(item.style === "RolledTufted" ? 0.017 : 0.012, each * 0.04), 10, 8), darker)
 
             button.scale.z = 0.45
             button.position.set(each * fraction, 0, (back - frame) * 0.49)
@@ -2482,32 +2495,40 @@ function piece(
     case ITEM_SHAPE.Bed: {
       // A frame on low legs, a pale mattress, the bedding in the bed's color over two thirds of it with its top folded
       // back, soft pillows against an upholstered headboard.
-      const foot = 0.07
+      const foot = Math.min(0.07, h * 0.14)
       const frame = Math.min(0.3, h * 0.35)
       const mattress = Math.min(0.22, h * 0.25)
       const head = Math.min(0.09, d * 0.05)
       const sheet = material(BUILDER.scene.linen)
       const pillows = w > 1.2 ? 2 : 1
-      const length = d - head - 0.04
+      const gap = Math.min(0.04, w * 0.18, d * 0.18)
+      const length = d - head - gap
       const duvet = length * 0.68
       const top = frame + mattress
-      const lying = (d - head) / 2 - duvet / 2 + head / 2
+      const lying = d / 2 - duvet / 2
+      const fold = Math.min(0.22, duvet * 0.42)
+      const pillowDepth = Math.min(0.42, d * 0.24)
+      const pillowHeight = Math.min(0.14, h * 0.20)
 
-      taperedLegs(foot, 0.05, 0.03, darker)
-      padded(w, frame - foot, d - head, 0, foot + (frame - foot) / 2, head / 2, 0.02, darker)
-      padded(w - 0.04, mattress, length, 0, frame + mattress / 2, head / 2, 0.06, sheet)
+      if (!bedroomBedFrame(block, item, dimensions, { frame, foot, head }, paint, darker)) {
+        taperedLegs(foot, 0.05, 0.03, darker)
+        padded(w, frame - foot, d - head, 0, foot + (frame - foot) / 2, head / 2, 0.02, darker)
+        padded(w, h - foot, head, 0, foot + (h - foot) / 2, -d / 2 + head / 2, 0.04, darker)
+      }
+      padded(w - gap, mattress, length, 0, frame + mattress / 2, head / 2, 0.06, sheet)
       // The bedding hangs over the mattress's sides and foot, down to the frame.
       padded(w - 0.01, mattress + 0.05, duvet, 0, frame + (mattress + 0.05) / 2, lying, 0.03)
-      padded(w - 0.01, 0.06, 0.22, 0, top + 0.04, lying - duvet / 2 + 0.11, 0.03)
+      padded(w - 0.01, Math.min(0.06, mattress * 0.55), fold, 0, top + Math.min(0.04, mattress * 0.30), lying - duvet / 2 + fold / 2, 0.03)
 
       for (let i = 0; i < pillows; i++) {
-        const pw = (w - 0.12) / pillows - 0.04
-        const plump = padded(pw, 0.14, 0.42, -w / 2 + 0.08 + (pw + 0.04) * (i + 0.5), top + 0.07, -d / 2 + head + 0.25, 0.07, sheet)
+        const span = (w - 2 * gap) / pillows
+        const x = -w / 2 + gap + span * (i + 0.5)
+        const plump = padded(span - gap, pillowHeight, pillowDepth, x, top + pillowHeight / 2,
+          -d / 2 + head + pillowDepth * 0.61, pillowHeight / 2, sheet)
 
         plump.rotation.x = 0.18
       }
 
-      padded(w, h - foot, head, 0, foot + (h - foot) / 2, -d / 2 + head / 2, 0.04, darker)
       break
     }
     case ITEM_SHAPE.Table: {

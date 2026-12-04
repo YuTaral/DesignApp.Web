@@ -1,9 +1,11 @@
 import { OBJECT_STYLES, type ObjectStyle } from "@/lib/constants"
 import { kitchenDesigns, kitchenFamilies } from "./kitchen-designs"
+import { bedroomDesigns, bedroomFamilies, bedroomFamilyForStyle } from "./bedroom-designs"
 
 /** Construction presets grouped by the kind of product they model. */
 const designs = {
   ...kitchenDesigns,
+  ...bedroomDesigns,
   rug: ["BorderedRug", "StripedRug", "DiamondRug", "RibbedRug", "MedallionRug"],
   bookshelf: ["OpenBookcase", "GridBookcase", "LadderBookcase", "DrawerBookcase", "AsymmetricBookcase"],
   lamp: ["DrumShade", "ConeShade", "GlobeShade", "PleatedShade", "CageShade"],
@@ -35,6 +37,7 @@ type Family = keyof typeof designs
 /** Catalog variant names encountered when adding or editing an object with construction choices. */
 const catalogFamilies: Readonly<Record<string, Family | undefined>> = {
   ...kitchenFamilies,
+  ...bedroomFamilies,
   "three-seat sofa": "sofa",
   "l-shaped corner sofa": "sofa",
   "p-shaped corner sofa": "sofa",
@@ -172,18 +175,27 @@ const catalogFamilies: Readonly<Record<string, Family | undefined>> = {
   "slim round column": "column",
 }
 
-/** Finds the construction options for a catalog variant. */
-export function catalogDesigns(label: string): readonly ObjectStyle[] | undefined {
+/** Resolves the catalog family, using a distinct bedroom preset to recognize renamed furniture. */
+function familyFor(label: string, style?: ObjectStyle | null): Family | undefined {
   const key = label.toLowerCase()
-  const family = Object.hasOwn(catalogFamilies, key) ? catalogFamilies[key] : undefined
+
+  if (Object.hasOwn(catalogFamilies, key)) {
+    return catalogFamilies[key]
+  }
+
+  return style ? bedroomFamilyForStyle(style) : undefined
+}
+
+/** Finds the construction options for a catalog variant or a renamed piece with a recognizable preset. */
+export function catalogDesigns(label: string, style?: ObjectStyle | null): readonly ObjectStyle[] | undefined {
+  const family = familyFor(label, style)
 
   return family ? designs[family] : undefined
 }
 
 /** Resolves a selected preset to the construction family and its model index. */
 export function catalogDesign(label: string, style?: ObjectStyle | null) {
-  const key = label.toLowerCase()
-  const family = Object.hasOwn(catalogFamilies, key) ? catalogFamilies[key] : undefined
+  const family = familyFor(label, style)
 
   if (!family || !style) {
     return null
