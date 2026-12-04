@@ -14,6 +14,7 @@ import {
   CURTAIN_LENGTH,
   ITEM_FORM,
   ITEM_SHAPE,
+  KITCHEN_SINK,
   STYLE_DETAILS,
   MOULDING,
   PANORAMA,
@@ -28,12 +29,15 @@ import {
   type WallFinish,
 } from "@/lib/constants"
 import type { ItemBox, OutlinePoint, Plan, PlanItem, PlanShot, RoomFittings, WindowCovering, Worktop } from "./api"
-import { applianceFront, basinModel, builtInAppliances, cabinetFront, drawerFront, hobModel, shelfModel, sinkModel } from "./cabinet-3d"
+import { applianceFront, basinModel, builtInAppliances, cabinetFront, drawerFront, hobModel, shelfModel, sinkModel, type CabinetModelFittings } from "./cabinet-3d"
 import { isCurtains } from "./covering"
 import { isCabinet } from "./fittings"
-import { catalogDesign } from "./living-room-designs"
+import { catalogDesign } from "./catalog-designs"
 import { ceilingDesign, shadePreset } from "./living-room-light-models"
 import { livingFloorPreset } from "./living-room-models"
+import { kitchenAppliance, kitchenHood } from "./kitchen-appliance-models"
+import { kitchenFittings, kitchenFurniture, kitchenIsland } from "./kitchen-furniture-models"
+import { kitchenWallDetail } from "./kitchen-wall-models"
 import { livingWallPreset, openingPreset } from "./living-room-wall-models"
 import { coffeeTablePreset, mediaStandPreset } from "./product-models"
 import { plantModel } from "./plant-3d"
@@ -1888,7 +1892,8 @@ function hung(plan: Plan, item: PlanItem & { wall: number }) {
       panel.position.set(0, bottom + h / 2, d + 0.002)
       group.add(panel)
     }
-  } else if (livingWallPreset(block, item, wallSize, paint)) {
+  } else if (kitchenHood(block, item, wallSize, paint) || kitchenWallDetail(block, item, wallSize, paint)
+    || livingWallPreset(block, item, wallSize, paint)) {
     // The selected wall unit has its own construction.
   } else if (name.includes(BUILDER.rangeHoodWords)) {
     // A decorative range hood: a canopy tapering from its full width at the bottom up to the ceiling, with a band along
@@ -2068,7 +2073,13 @@ function sewnCushion(width: number, height: number, depth: number, paint: THREE.
 }
 
 /** Front profiles and hardware are local to the styled piece; other units keep the room defaults. */
-function styledFittings(item: PlanItem, room: RoomFittings): RoomFittings {
+function styledFittings(item: PlanItem, room: RoomFittings): CabinetModelFittings {
+  const kitchen = kitchenFittings(item, room)
+
+  if (kitchen) {
+    return kitchen
+  }
+
   if (!item.style) {
     return room
   }
@@ -2146,7 +2157,7 @@ function addDecorations(group: THREE.Group, item: PlanItem) {
  */
 function piece(
   item: Pick<PlanItem, "label" | "shape" | "width" | "depth" | "height" | "color" | "form" | "worktop" | "sheen" | "material" | "style" | "decorations">,
-  options: { openRight?: boolean; chaise?: boolean; behind?: Behind; fittings?: RoomFittings }
+  options: { openRight?: boolean; chaise?: boolean; behind?: Behind; fittings?: CabinetModelFittings }
 ) {
   const [w, d, h] = [item.width / 100, item.depth / 100, Math.max(item.height, 1) / 100]
   const paint = surface(item.color, item.material, item.sheen)
@@ -2163,8 +2174,12 @@ function piece(
   }
 
   // A kitchen unit's worktop lies on it; a leg of an L has no wall behind it, so only the run has a backsplash.
+  const bodyHeight = Math.max(0.01, item.worktop ? h - BUILDER.scene.worktop.thickness : h)
+
   if (item.worktop) {
-    group.add(worktopModel(item.worktop, w, d, h, options.behind ?? OPEN_BEHIND, options.fittings?.tiles ?? TILE_PATTERN.Grid, BUILDER.waterfallWords.test(item.label)))
+    const waterfall = item.style === "WaterfallIsland" || BUILDER.waterfallWords.test(item.label)
+
+    group.add(worktopModel(item.worktop, w, d, h, options.behind ?? OPEN_BEHIND, options.fittings?.tiles ?? TILE_PATTERN.Grid, waterfall))
   }
 
   /** Adds a block of the object, by its size and the position of its middle. */
@@ -2197,7 +2212,9 @@ function piece(
   const dimensions = { w, d, h }
 
   if (coffeeTablePreset(block, item, dimensions, paint) || mediaStandPreset(block, item, dimensions, paint)
-    || livingFloorPreset(block, item, dimensions, paint)) {
+    || livingFloorPreset(block, item, dimensions, paint) || kitchenFurniture(block, item, dimensions, paint)
+    || kitchenAppliance(block, item, { ...dimensions, h: bodyHeight }, paint)
+    || (options.fittings && kitchenIsland(block, item, { ...dimensions, h: bodyHeight }, paint, options.fittings))) {
     return group
   }
 
@@ -2676,7 +2693,7 @@ function piece(
       }
 
       // Under a worktop the unit stops at its underside, so the two never share a face (they would flicker).
-      const body = item.worktop ? h - BUILDER.scene.worktop.thickness : h
+      const body = bodyHeight
       // Fitted cabinetry, and furniture with doors or drawers (a wardrobe, a nightstand), gets its fronts.
       const fitted = !!options.fittings && (isCabinet(item) || BUILDER.frontedWords.test(item.label))
       // Fitted cabinetry stands on a plinth set back under its doors.
@@ -2708,7 +2725,10 @@ function piece(
       // tap, a unit with a hob its hob, a vanity its basin.
       if (options.fittings && fitted) {
         const tall = !item.worktop && h > 1.2
-        const face = { width: w, bottom: plinth, top: body - 0.01, front: d / 2 }
+        const farmhouse = item.worktop && BUILDER.sinkWords.test(item.label) && options.fittings.sink === KITCHEN_SINK.Farmhouse
+        // Lower the doors and pulls below the exposed apron of a butler sink.
+        const apron = farmhouse ? Math.max(0, Math.min(body * 0.4, BUILDER.scene.fittings.sink.apron - (h - body) + 0.014)) : 0
+        const face = { width: w, bottom: plinth, top: body - 0.01 - apron, front: d / 2 }
         const appliances = builtInAppliances(item.label)
 
         if (appliances.length > 0) {
@@ -2734,7 +2754,10 @@ function piece(
       }
 
       if (options.fittings && item.worktop && BUILDER.sinkWords.test(item.label)) {
-        sinkModel(block, { width: w, depth: d, top: h }, options.fittings)
+        sinkModel(block, { width: w, depth: d, top: h }, options.fittings, {
+          double: /double sink/i.test(item.label), drainboard: item.style === "DrainboardSink",
+          ledge: item.style === "WorkstationSink", slimRim: item.style === "GooseneckSink",
+        })
       }
 
       if (options.fittings && item.worktop && isCabinet(item) && BUILDER.hobWords.test(item.label)) {

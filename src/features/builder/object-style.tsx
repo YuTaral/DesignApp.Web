@@ -1,6 +1,6 @@
 import { ITEM_SHAPE, OBJECT_STYLES, type ItemShape, type ObjectStyle } from "@/lib/constants"
 import { isCabinet } from "./fittings"
-import { catalogDesigns } from "./living-room-designs"
+import { catalogDesigns } from "./catalog-designs"
 import { isCeilingLight } from "./lights"
 
 /** Retail style families drawn from Wayfair’s furniture and bed style guides and IKEA’s Shop by Style catalog. */
@@ -49,6 +49,18 @@ export const productSelectClass = "h-10 w-full min-w-0 rounded-lg border border-
 
 /** Uses product terminology where two catalog pieces share the same construction. */
 function designName(label: string, style: ObjectStyle) {
+  if (/^glass-front upper cabinets$/i.test(label)) {
+    const glassNames: Partial<Record<ObjectStyle, string>> = {
+      SlabBarFront: "Glass doors · long bar pulls",
+      ShakerKnobFront: "Framed glass · knobs",
+      FlutedEdgeFront: "Fluted glass · edge pulls",
+      HandlelessFront: "Glass doors · recessed pulls",
+      ShakerCupFront: "Framed glass · cup pulls",
+    }
+
+    return glassNames[style] ?? OBJECT_STYLES[style]
+  }
+
   if (/armchair|club chair/i.test(label) && style === "BenchSeat") {
     return "Single seat cushion · slim arms"
   }

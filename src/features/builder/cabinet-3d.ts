@@ -7,6 +7,9 @@ import { seeded, shade } from "./floor-texture"
 /** Adds a box (or another shape in its place) to a model: its width, height and depth, its middle, and its look. */
 export type Block = (bw: number, bh: number, bd: number, x: number, y: number, z: number, look?: THREE.Material, geometry?: THREE.BufferGeometry) => THREE.Mesh
 
+/** Room fittings plus the cabinet model's local pull dimensions. */
+export type CabinetModelFittings = RoomFittings & { longBar?: boolean }
+
 /** Where a cabinet's doors are: its width, the bottom and top of its doors, and where its front face is (all in metres). */
 export type CabinetFace = { width: number; bottom: number; top: number; front: number }
 
@@ -31,7 +34,7 @@ export function hardwareMaterial(fittings: RoomFittings) {
  * @param fittings - How the room is fitted.
  * @param kind - A base unit (handles at the top), an upper cabinet (handles at the bottom) or a tall one (handles at hand height).
  */
-export function cabinetFront(block: Block, face: CabinetFace, color: string, fittings: RoomFittings, kind: "base" | "upper" | "tall") {
+export function cabinetFront(block: Block, face: CabinetFace, color: string, fittings: CabinetModelFittings, kind: "base" | "upper" | "tall") {
   const sizes = BUILDER.scene.fittings
   const doors = Math.max(1, Math.round(face.width / sizes.door))
   const each = face.width / doors
@@ -58,6 +61,15 @@ export function cabinetFront(block: Block, face: CabinetFace, color: string, fit
       const pane = new THREE.MeshStandardMaterial({ color: sizes.glass, emissive: sizes.glass, emissiveIntensity: 0.25, roughness: 0.05, metalness: 0.3 })
 
       block(each - 2 * frame, tall - 2 * frame, 0.004, x, middle, z + 0.002, pane)
+      if (fittings.fronts === CABINET_FRONTS.Fluted) {
+        const flute = pane.clone()
+        const step = sizes.reed * 1.65
+
+        flute.color.multiplyScalar(0.69)
+        for (let r = -each / 2 + frame + step; r < each / 2 - frame; r += step) {
+          block(0.006, tall - 2 * frame, 0.006, x + r, middle, z + 0.006, flute)
+        }
+      }
     }
 
     if (glass || fittings.fronts === CABINET_FRONTS.Shaker) {
@@ -196,7 +208,7 @@ export function drawerFront(block: Block, face: CabinetFace, color: string, fitt
  * @param appliances - Its appliances, from the bottom up (`builtInAppliances`).
  * @param tall - Whether it is a tall unit rather than a base unit.
  */
-export function applianceFront(block: Block, face: CabinetFace, color: string, fittings: RoomFittings, appliances: Appliance[], tall: boolean) {
+export function applianceFront(block: Block, face: CabinetFace, color: string, fittings: CabinetModelFittings, appliances: Appliance[], tall: boolean) {
   const sizes = BUILDER.scene.fittings.appliance
   const start = tall ? Math.max(face.bottom, Math.min(sizes.tallStart, face.top - sizes.oven)) : face.bottom
   const steel = new THREE.MeshStandardMaterial({ color: sizes.steel, roughness: 0.35, metalness: 0.8 })
@@ -291,7 +303,7 @@ export function hobModel(block: Block, size: { width: number; depth: number; top
 function handle(
   block: Block,
   metal: THREE.Material,
-  fittings: RoomFittings,
+  fittings: CabinetModelFittings,
   door: { x: number; side: number; each: number; bottom: number; top: number; z: number; kind: "base" | "upper" | "tall" }
 ) {
   const sizes = BUILDER.scene.fittings
@@ -313,12 +325,15 @@ function handle(
     case HANDLE_STYLE.Handleless:
       block(door.each, 0.02, 0.004, door.x, door.kind === "upper" ? door.bottom + 0.01 : door.top - 0.01, door.z + 0.001, new THREE.MeshStandardMaterial({ color: "#1E1E1E", roughness: 0.9 }))
       break
-    default:
+    default: {
+      const length = fittings.longBar ? Math.min(0.38, door.each * 0.74, (door.top - door.bottom) * 0.64) : sizes.bar
+
       if (door.kind === "base") {
-        block(Math.min(sizes.bar, door.each * 0.6), 0.012, 0.012, door.x, reach, out, metal)
+        block(Math.min(length, door.each * (fittings.longBar ? 0.8 : 0.6)), 0.012, 0.012, door.x, reach, out, metal)
       } else {
-        block(0.012, sizes.bar, 0.012, edge, reach + (door.kind === "upper" ? sizes.bar / 2 : 0), out, metal)
+        block(0.012, length, 0.012, edge, reach + (door.kind === "upper" ? length / 2 : 0), out, metal)
       }
+    }
   }
 }
 
@@ -329,11 +344,15 @@ function handle(
  * @param block - Adds a box to the unit's model.
  * @param size - The unit's width and depth, and the worktop's top (metres).
  * @param fittings - How the room is fitted.
+ * @param detail - Basin count and the selected sink accessories.
  */
-export function sinkModel(block: Block, size: { width: number; depth: number; top: number }, fittings: RoomFittings) {
+export function sinkModel(block: Block, size: { width: number; depth: number; top: number }, fittings: RoomFittings,
+  detail: { double?: boolean; drainboard?: boolean; ledge?: boolean; slimRim?: boolean } = {}) {
   const sizes = BUILDER.scene.fittings
   const metal = hardwareMaterial(fittings)
-  const width = Math.min(sizes.sink.width, size.width - 0.1)
+  const tray = detail.drainboard ? Math.min(size.width * 0.27, 0.26) : 0
+  const width = Math.min(sizes.sink.width * (detail.double ? 1.65 : 1), size.width - 0.1 - tray)
+  const x = -tray / 2
   const depth = Math.min(sizes.sink.depth, size.depth - 0.16)
   const farmhouse = fittings.sink === KITCHEN_SINK.Farmhouse
   const bowl = farmhouse
@@ -346,20 +365,38 @@ export function sinkModel(block: Block, size: { width: number; depth: number; to
     return
   }
 
-  block(width - 0.04, 0.003, depth - 0.04, 0, size.top + 0.0015, z, inside)
+  block(width - 0.04, 0.003, depth - 0.04, x, size.top + 0.0015, z, inside)
+  if (detail.double) {
+    block(Math.min(0.032, width * 0.08), 0.007, depth - 0.025, x, size.top + 0.004, z, bowl)
+  }
+  if (detail.ledge) {
+    block(width * 0.92, 0.012, depth * 0.19, x, size.top + 0.009, z - depth * 0.37, bowl)
+    block(width * 0.92, 0.011, depth * 0.13, x, size.top + 0.008, z + depth * 0.39, bowl)
+  }
+  if (tray > 0) {
+    const center = x + (width + tray) / 2
 
-  if (fittings.sink === KITCHEN_SINK.Inset) {
-    block(width, 0.006, 0.02, 0, size.top + 0.003, z - depth / 2 + 0.01, bowl)
-    block(width, 0.006, 0.02, 0, size.top + 0.003, z + depth / 2 - 0.01, bowl)
-    block(0.02, 0.006, depth, -width / 2 + 0.01, size.top + 0.003, z, bowl)
-    block(0.02, 0.006, depth, width / 2 - 0.01, size.top + 0.003, z, bowl)
+    block(tray, 0.004, depth, center, size.top + 0.002, z, inside)
+    for (let groove = 0; groove < 5; groove++) {
+      block(tray * 0.83, 0.006, 0.004, center, size.top + 0.006, z + depth * (groove / 6 - 0.33), bowl)
+    }
+  }
+
+  if (fittings.sink === KITCHEN_SINK.Inset || detail.slimRim) {
+    const rim = detail.slimRim ? 0.009 : 0.02
+    const thickness = detail.slimRim ? 0.003 : 0.006
+
+    for (const side of [-1, 1]) {
+      block(width - 2 * rim, thickness, rim, x, size.top + thickness / 2, z + side * (depth - rim) / 2, bowl)
+      block(rim, thickness, depth, x + side * (width - rim) / 2, size.top + thickness / 2, z, bowl)
+    }
   }
 
   if (farmhouse) {
-    block(width, sizes.sink.apron, 0.03, 0, size.top - sizes.sink.apron / 2, size.depth / 2 + 0.015, bowl)
+    block(width, sizes.sink.apron, 0.03, x, size.top - sizes.sink.apron / 2, size.depth / 2 + 0.015, bowl)
   }
 
-  tap(block, metal, fittings, { x: 0, z: z - depth / 2 - 0.05, top: size.top, reach: depth / 2 })
+  tap(block, metal, fittings, { x, z: z - depth / 2 - 0.05, top: size.top, reach: depth / 2 })
 }
 
 /**
@@ -414,12 +451,23 @@ function tap(block: Block, metal: THREE.Material, fittings: RoomFittings, at: { 
   const cylinder = (height: number) => new THREE.CylinderGeometry(pipe, pipe, height, 12)
 
   if (fittings.tap === KITCHEN_TAP.Bridge) {
-    block(1, 1, 1, at.x - 0.08, at.top + 0.06, at.z, metal, cylinder(0.12))
-    block(1, 1, 1, at.x + 0.08, at.top + 0.06, at.z, metal, cylinder(0.12))
-    block(0.16, pipe * 1.6, pipe * 1.6, at.x, at.top + 0.12, at.z, metal)
-    block(pipe * 1.6, pipe * 1.6, at.reach, at.x, at.top + 0.14, at.z + at.reach / 2, metal)
-    block(0.05, 0.012, 0.012, at.x - 0.08, at.top + 0.13, at.z, metal)
-    block(0.05, 0.012, 0.012, at.x + 0.08, at.top + 0.13, at.z, metal)
+    const spread = 0.096
+
+    for (const side of [-1, 1]) {
+      const x = at.x + side * spread
+
+      block(1, 1, 1, x, at.top + 0.075, at.z, metal, cylinder(0.15))
+      block(0.052, 0.014, 0.015, x, at.top + 0.154, at.z, metal)
+    }
+    block(spread * 2, 0.026, 0.026, at.x, at.top + 0.106, at.z, metal)
+    const spout = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(at.x, at.top + 0.108, at.z),
+      new THREE.Vector3(at.x, at.top + 0.184, at.z),
+      new THREE.Vector3(at.x, at.top + 0.209, at.z + at.reach * 0.63),
+      new THREE.Vector3(at.x, at.top + 0.180, at.z + at.reach),
+    ])
+
+    block(1, 1, 1, 0, 0, 0, metal, new THREE.TubeGeometry(spout, 20, pipe, 10, false))
 
     return
   }

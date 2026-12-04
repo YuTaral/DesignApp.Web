@@ -5,7 +5,7 @@ import { ITEM_FORM, ITEM_SHAPE } from "@/lib/constants"
 import type { PlanItem } from "./api"
 import type { Block } from "./cabinet-3d"
 import { shade } from "./floor-texture"
-import { catalogDesign } from "./living-room-designs"
+import { catalogDesign } from "./catalog-designs"
 
 type Size = { w: number; d: number; h: number }
 type Product = Pick<PlanItem, "label" | "shape" | "form" | "style" | "color">

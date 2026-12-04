@@ -4,7 +4,7 @@ import { ITEM_FORM } from "@/lib/constants"
 import type { PlanItem } from "./api"
 import type { Block } from "./cabinet-3d"
 import { shade } from "./floor-texture"
-import { catalogDesign } from "./living-room-designs"
+import { catalogDesign } from "./catalog-designs"
 
 type WallSize = { w: number; d: number; h: number; bottom: number }
 
@@ -256,13 +256,34 @@ function clock(block: Block, { w, d, h, bottom }: WallSize, index: number, paint
 /** Builds living-room wall products with the selected framing, shelving or grille construction. */
 export function livingWallPreset(block: Block, item: PlanItem, size: WallSize, paint: THREE.Material, face?: THREE.Material) {
   const design = catalogDesign(item.label, item.style)
+  const { w, d, h, bottom } = size
+  const label = item.label.toLowerCase()
+  const artCount = label === "pair of framed prints" ? 2 : label === "set of three framed prints" ? 3 : label === "gallery wall of framed prints" ? 6 : 0
+
+  if (artCount && face) {
+    const accent = new THREE.MeshStandardMaterial({ color: shade(item.color, 0.64), roughness: 0.63 })
+    const columnCount = Math.min(artCount, 3)
+    const step = w / columnCount
+
+    // A group occupies one plan box, but the guide needs an individual visible frame around each print.
+    for (let index = 0; index < artCount; index++) {
+      const column = index % columnCount
+      const x = -w / 2 + step * (column + 0.5)
+      const height = artCount === 6 ? h * (column === 1 ? 0.38 : 0.43) : h
+      const y = bottom + (artCount === 6 ? (index < 3 ? 0.06 : 0.51) * h : 0)
+      const offsetBlock: Block = (bw, bh, bd, px, py, pz, look, geometry) =>
+        block(bw, bh, bd, x + px, py, pz, look, geometry)
+
+      facePreset(offsetBlock, { w: step * 0.89, d, h: height, bottom: y }, design?.index ?? 0, paint, accent, face, "rectangular")
+    }
+    return true
+  }
 
   if (!design || !["tv", "picture", "clock", "shelf", "niche", "radiator", "air"].includes(design.family)) {
     return false
   }
 
   const { family, index } = design
-  const { w, d, h, bottom } = size
   const y = bottom + h / 2
   const accent = new THREE.MeshStandardMaterial({ color: shade(item.color, 0.44), roughness: 0.63 })
   const panel = Math.min(w, h) * 0.11

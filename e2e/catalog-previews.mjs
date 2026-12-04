@@ -1,5 +1,6 @@
 // Run from the Web repo against the local Visual Studio F5 session.
 // node e2e/catalog-previews.mjs LivingRoom --out=<folder> [--baseline=<approved folder>]
+// Pass --cases=<JSON list of product/variant/style IDs> and --placement for focused photo guides.
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { launch, WEB, ARGS, SHOTS } from './ff.mjs'
@@ -8,6 +9,18 @@ const room = ARGS[0] ?? 'LivingRoom'
 const flag = (name) => process.argv.find((arg) => arg.startsWith('--' + name + '='))?.split('=').slice(1).join('=')
 const out = path.resolve(flag('out') ?? path.join(SHOTS, 'catalog', room))
 const baselineDir = flag('baseline')
+const casesFile = flag('cases')
+const withPlacement = process.argv.includes('--placement')
+const selected = casesFile ? JSON.parse(await fs.readFile(casesFile, 'utf8')) : null
+
+if (selected && (!Array.isArray(selected) || selected.length === 0 || selected.some((item) => typeof item !== 'string')
+  || new Set(selected).size !== selected.length)) {
+  throw new Error('Provide a non-empty JSON list of unique catalog case IDs.')
+}
+
+if (baselineDir && (selected || withPlacement)) {
+  throw new Error('A baseline compares the complete isolated catalog.')
+}
 
 if (baselineDir && path.resolve(baselineDir) === out) {
   throw new Error('Use different folders for the approved baseline and the new capture.')
@@ -24,11 +37,11 @@ const { browser, page } = await launch()
 
 try {
   await page.goto(WEB, { waitUntil: 'domcontentloaded' })
-  const products = await page.evaluate(async (room) => {
+  const products = await page.evaluate(async ({ room, selected, withPlacement }) => {
     const { ObjectPreview } = await import('/src/features/builder/object-preview.ts')
     const { createPlan } = await import('/src/features/builder/api.ts')
     const { inVariation, isWallShape, itemOf, withParts } = await import('/src/features/builder/builder-store.ts')
-    const { catalogDesigns } = await import('/src/features/builder/living-room-designs.ts')
+    const { catalogDesigns } = await import('/src/features/builder/catalog-designs.ts')
     const { OBJECT_STYLES } = await import('/src/lib/constants.ts')
     const reply = await fetch('/api/builder/catalog/' + encodeURIComponent(room))
 
@@ -47,7 +60,8 @@ try {
     }
 
     const source = document.createElement('canvas')
-    const preview = new ObjectPreview(source, () => {})
+    const preview = new ObjectPreview(source, () => {}, withPlacement)
+    const selection = selected ? new Set(selected) : null
     const tileWidth = 238
     const tileHeight = 178
     const header = 38
@@ -63,6 +77,11 @@ try {
     // Each product is rendered in one call so the temporary WebGL drawing is copied before the browser clears it.
     globalThis.captureCatalogProduct = async (position) => {
       const object = catalog[position]
+
+      if (selection && !selected.some((name) => name.startsWith(object.key + '/'))) {
+        return null
+      }
+
       const columns = Math.max(...object.variants.map((variant) => 1 + (catalogDesigns(variant.label)?.length ?? 0)))
       const rowHeight = tileHeight + footer
       const sheet = document.createElement('canvas')
@@ -81,11 +100,17 @@ try {
       for (const [row, variant] of object.variants.entries()) {
         const choices = catalogDesigns(variant.label) ?? []
 
-        if (room === 'LivingRoom' && choices.length !== 5) {
+        if ((room === 'LivingRoom' || room === 'Kitchen') && choices.length !== 5) {
           throw new Error(object.key + '/' + variant.key + ' must offer five construction presets.')
         }
 
         for (const [column, style] of [null, ...choices].entries()) {
+          const id = object.key + '/' + variant.key + '/' + (style ?? 'Original')
+
+          if (selection && !selection.has(id)) {
+            continue
+          }
+
           const chosen = inVariation(object, variant)
           const item = withParts({
             ...itemOf(chosen, plan), x: 0, y: 0, wall: isWallShape(chosen.shape) ? 0 : null,
@@ -122,7 +147,7 @@ try {
           const digest = await crypto.subtle.digest('SHA-256', data)
           const hash = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('')
 
-          entries.push({ variant: variant.key, style, hash, opaque, touchesEdge })
+          entries.push({ variant: variant.key, style, hash, opaque, touchesEdge, row, column })
         }
       }
 
@@ -130,24 +155,32 @@ try {
     }
 
     return catalog.length
-  }, room)
+  }, { room, selected, withPlacement })
   const sheets = []
   const errors = []
   const identical = []
   const previous = new Map((baseline?.sheets ?? []).flatMap(({ key, entries }) =>
     entries.map((entry) => [key + '/' + entry.variant + '/' + entry.style, entry.hash])))
   const changed = []
+  const pending = new Set(selected)
 
   for (let index = 0; index < products; index++) {
-    const { key, entries, png } = await page.evaluate((position) => globalThis.captureCatalogProduct(position), index)
+    const product = await page.evaluate((position) => globalThis.captureCatalogProduct(position), index)
+
+    if (!product) {
+      continue
+    }
+
+    const { key, entries, png } = product
     const seen = new Map()
 
     for (const { variant, style, hash, opaque, touchesEdge } of entries) {
       const name = key + '/' + variant + '/' + (style ?? 'original')
+      pending.delete(key + '/' + variant + '/' + (style ?? 'Original'))
       const compareKey = key + '/' + variant + '/' + style
       const match = seen.get(variant + '/' + hash)
 
-      if (opaque < 3 || touchesEdge) {
+      if (opaque < 3 || (!withPlacement && touchesEdge)) {
         errors.push({ name, reason: opaque < 3 ? 'empty preview' : 'opaque pixels at the frame edge' })
       }
 
@@ -171,8 +204,12 @@ try {
     console.log(key + ' · ' + entries.length + ' previews')
   }
 
+  if (pending.size > 0) {
+    throw new Error('Unmatched catalog case IDs: ' + Array.from(pending).join(', '))
+  }
+
   const removed = Array.from(previous.keys())
-  const report = { room, products, previews: sheets.reduce((sum, sheet) => sum + sheet.entries.length, 0), errors, identical, changed, removed, sheets }
+  const report = { room, products: sheets.length, previews: sheets.reduce((sum, sheet) => sum + sheet.entries.length, 0), errors, identical, changed, removed, sheets }
 
   await fs.writeFile(path.join(out, 'report.json'), JSON.stringify(report, null, 2))
   console.log(report.previews + ' previews, ' + errors.length + ' render failures, ' + identical.length + ' identical pairs.')

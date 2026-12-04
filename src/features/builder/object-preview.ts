@@ -4,6 +4,8 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 
 import { BUILDER, ITEM_SHAPE } from "@/lib/constants"
 import type { Plan, PlanItem } from "./api"
+import { isWallShape } from "./builder-store"
+import { isCeilingLight } from "./lights"
 import { dispose, objectModel } from "./scene-3d"
 
 /**
@@ -23,21 +25,26 @@ export class ObjectPreview {
     new THREE.ShadowMaterial({ opacity: 0.22, depthWrite: false })
   )
   private readonly onTurn: (degrees: number) => void
+  private readonly withPlacement: boolean
+  private bounds = new THREE.Box3()
+  private context: THREE.Group | null = null
   private shown: THREE.Object3D | null = null
   private fitted = false
-  private ceilingView = false
+  private initialPolar: number = BUILDER.preview.polar
 
   /**
    * @param canvas - The canvas to draw on.
    * @param onTurn - Told the angle it is seen from, in degrees round it, after each turn (for the page to show).
+   * @param withPlacement - Includes surrounding room surfaces when capturing a photo comparison guide.
    * @throws Error when the browser has no WebGL.
    */
-  constructor(canvas: HTMLCanvasElement, onTurn: (degrees: number) => void) {
+  constructor(canvas: HTMLCanvasElement, onTurn: (degrees: number) => void, withPlacement = false) {
     const P = BUILDER.preview
     const sun = new THREE.DirectionalLight(BUILDER.scene.sky, P.sun)
 
     this.sun = sun
     this.onTurn = onTurn
+    this.withPlacement = withPlacement
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true })
     this.renderer.shadowMap.enabled = true
     this.renderer.shadowMap.type = THREE.PCFShadowMap
@@ -85,35 +92,29 @@ export class ObjectPreview {
    */
   show(plan: Plan, item: PlanItem) {
     const next = objectModel(plan, item)
-    const recessed = item.shape === ITEM_SHAPE.Spotlight
-
-    if (recessed !== this.ceilingView) {
-      this.ceilingView = recessed
-      this.fitted = false
-    }
-
-    if (recessed) {
-      const fixture = new THREE.Box3().setFromObject(next)
-      const size = fixture.getSize(new THREE.Vector3())
-      const rim = BUILDER.scene.lights.spot.radius
-      // Keep a broad ceiling surface behind a row so the patch does not read as a mounting track.
-      const ceilingSpan = Math.max(size.x, size.z) * 0.65
-      const ceiling = new THREE.Mesh(
-        new THREE.PlaneGeometry(Math.max(size.x, ceilingSpan) + rim * 1.8, Math.max(size.z, ceilingSpan) + rim * 1.8),
-        new THREE.MeshBasicMaterial({ color: plan.finish.ceilingColor })
-      )
-
-      ceiling.rotation.x = Math.PI / 2
-      ceiling.position.y = fixture.max.y + 0.002
-      next.add(ceiling)
-    }
-
     const bounds = new THREE.Box3().setFromObject(next)
     const radius = Math.max(0.1, bounds.getBoundingSphere(new THREE.Sphere()).radius)
     const shadow = this.sun.shadow.camera
+    const mounted = item.wall != null && isWallShape(item.shape)
+    const ceiling = isCeilingLight(item.shape)
+    const ceilingView = item.shape === ITEM_SHAPE.Spotlight || item.shape === ITEM_SHAPE.CeilingLamp || (this.withPlacement && ceiling)
+    const floorToCeiling = this.withPlacement && /(?:column|pillar)$/i.test(item.label) && Math.abs(item.height / 100 - plan.height) <= 0.01
+    const polar = BUILDER.preview.polar
+    const initialPolar = ceilingView ? Math.PI - polar * (item.shape === ITEM_SHAPE.Chandelier ? 1 : 0.62)
+      : floorToCeiling ? Math.PI / 2 - 0.06 : polar
 
-    // Thin lamp stems and open shades cast recognizable silhouettes that can read as a second lamp.
-    this.floor.visible = !recessed && item.shape !== ITEM_SHAPE.Lamp
+    if (initialPolar !== this.initialPolar) {
+      this.initialPolar = initialPolar
+      this.fitted = false
+    }
+
+    this.bounds = bounds.clone()
+    if (this.withPlacement) {
+      this.placeContext(plan, item, next, mounted, ceiling, floorToCeiling)
+    }
+
+    // Mounted objects have no shadow underneath them in the isolated preview.
+    this.floor.visible = !this.withPlacement && !mounted && !ceiling && item.shape !== ITEM_SHAPE.Lamp
     this.floor.position.y = bounds.min.y - 0.002
     this.floor.scale.setScalar(radius * 6)
 
@@ -150,6 +151,10 @@ export class ObjectPreview {
       dispose(this.shown)
     }
 
+    if (this.context) {
+      dispose(this.context)
+    }
+
     this.controls.dispose()
     this.environment.dispose()
     this.sun.shadow.dispose()
@@ -157,6 +162,48 @@ export class ObjectPreview {
     this.floor.material.dispose()
     this.renderer.dispose()
     this.renderer.forceContextLoss()
+  }
+
+  /** Places a continuous support surface behind the model without fitting to the surface itself. */
+  private placeContext(plan: Plan, item: PlanItem, object: THREE.Object3D, mounted: boolean, ceiling: boolean, floorToCeiling: boolean) {
+    if (this.context) {
+      this.scene.remove(this.context)
+      dispose(this.context)
+    }
+
+    const context = new THREE.Group()
+    const offset = object.children[0].position
+    const span = Math.max(plan.width, plan.length, plan.height) * 12
+    const lower = offset.y
+    const surface = (color: string, y: number, z: number, pitch: number, receiveShadow = true) => {
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(span, span),
+        new THREE.MeshStandardMaterial({ color, roughness: 0.94 }))
+
+      mesh.position.set(0, y, z)
+      mesh.rotation.x = pitch
+      mesh.receiveShadow = receiveShadow
+      context.add(mesh)
+    }
+
+    if (ceiling) {
+      // The mesh extends past the frame, so it cannot read as a plate linking recessed heads.
+      surface(plan.finish.ceilingColor, Math.max(this.bounds.max.y + 0.002, lower + plan.height), 0, Math.PI / 2)
+    } else {
+      surface(plan.floorColor, lower - 0.002, 0, -Math.PI / 2)
+      const wallZ = mounted ? offset.z - 0.002 : this.bounds.min.z - Math.max(0.20, item.depth * 0.005)
+
+      // An isolated shadow on the wall can be mistaken for an extra bracket or shelf panel.
+      surface(plan.wallColor, 0, wallZ, 0, false)
+      if (mounted) {
+        this.bounds.min.y = Math.min(this.bounds.min.y, lower)
+      }
+      if (floorToCeiling) {
+        surface(plan.finish.ceilingColor, lower + plan.height + 0.002, 0, Math.PI / 2)
+      }
+    }
+
+    this.context = context
+    this.scene.add(context)
   }
 
   /**
@@ -172,11 +219,12 @@ export class ObjectPreview {
       return
     }
 
-    const size = new THREE.Box3().setFromObject(this.shown).getSize(new THREE.Vector3())
+    const size = this.bounds.getSize(new THREE.Vector3())
+    const target = this.bounds.getCenter(new THREE.Vector3())
     const half = Math.tan(THREE.MathUtils.degToRad(P.fov) / 2)
     const from = this.fitted
       ? this.camera.position.clone().sub(this.controls.target).normalize()
-      : new THREE.Vector3().setFromSphericalCoords(1, this.ceilingView ? Math.PI - P.polar * 0.62 : P.polar, P.azimuth)
+      : new THREE.Vector3().setFromSphericalCoords(1, this.initialPolar, P.azimuth)
 
     const right = new THREE.Vector3().crossVectors(this.camera.up, from).normalize()
     const up = new THREE.Vector3().crossVectors(from, right)
@@ -194,10 +242,10 @@ export class ObjectPreview {
       }
     }
 
-    this.controls.target.set(0, 0, 0)
+    this.controls.target.copy(target)
     this.controls.minDistance = distance * P.closest
     this.controls.maxDistance = distance * P.farthest
-    this.camera.position.copy(from.multiplyScalar(distance))
+    this.camera.position.copy(target).addScaledVector(from, distance)
     this.camera.near = distance / 100
     this.camera.far = distance * 10
     this.camera.updateProjectionMatrix()

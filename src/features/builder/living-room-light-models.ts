@@ -4,7 +4,7 @@ import { BUILDER, ITEM_SHAPE } from "@/lib/constants"
 import type { PlanItem } from "./api"
 import type { Block } from "./cabinet-3d"
 import { spotGrid, trackHeads } from "./lights"
-import { catalogDesign } from "./living-room-designs"
+import { catalogDesign } from "./catalog-designs"
 
 type ShadeSize = { width: number; height: number; depth: number; x: number; y: number; z: number }
 
@@ -136,13 +136,21 @@ export function ceilingDesign(block: Block, item: PlanItem, top: number, drop: n
 
   const ceiling = item.shape === ITEM_SHAPE.CeilingLamp
   const multi = item.shape === ITEM_SHAPE.Chandelier || /cluster/i.test(item.label)
-  const count = multi ? (/starburst/i.test(item.label) ? 8 : /cluster|linear/i.test(item.label) ? 3 : 6) : 1
-  const size = multi ? 0.29 : 1
-  const height = drop * (ceiling ? 0.94 : 0.53)
   const linear = /linear/i.test(item.label)
+  const starburst = /starburst/i.test(item.label)
+  const count = multi ? (starburst ? 8 : /cluster|linear/i.test(item.label) ? 3 : 6) : 1
+  // Leave visible gaps around all eight shades instead of overlapping neighboring drums.
+  const size = starburst ? 0.21 : multi ? 0.29 : 1
+  const height = drop * (ceiling ? 0.94 : starburst ? 0.29 : 0.53)
+  const hub = top - drop * 0.13
 
-  if (multi) {
-    block(linear ? w * 0.83 : w * 0.70, drop * 0.06, linear ? d * 0.13 : d * 0.68, 0, top - drop * 0.13, 0, metal)
+  if (starburst) {
+    const stem = Math.min(w, d) * 0.034
+
+    block(stem, top - hub, stem, 0, (top + hub) / 2, 0, metal)
+    block(stem * 3, drop * 0.075, stem * 3, 0, hub, 0, metal)
+  } else if (multi) {
+    block(linear ? w * 0.83 : w * 0.70, drop * 0.06, linear ? d * 0.13 : d * 0.68, 0, hub, 0, metal)
   }
 
   for (let light = 0; light < count; light++) {
@@ -152,7 +160,17 @@ export function ceilingDesign(block: Block, item: PlanItem, top: number, drop: n
     const y = top - drop + height / 2 + (/cluster|starburst/i.test(item.label) ? (light % 3) * drop * 0.11 : 0)
     const stem = top - y - height / 2
 
-    if (ceiling) {
+    if (starburst) {
+      const from = new THREE.Vector3(0, hub, 0)
+      const at = new THREE.Vector3(x, y + height / 2, z)
+      const span = at.clone().sub(from)
+      const middle = from.clone().lerp(at, 0.5)
+      const radius = Math.min(w, d) * 0.016
+      const arm = block(1, 1, 1, middle.x, middle.y, middle.z, metal,
+        new THREE.CylinderGeometry(radius, radius, span.length(), 12))
+
+      arm.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), span.normalize())
+    } else if (ceiling) {
       const height = Math.max(0.003, stem)
       const base = block(1, 1, 1, x, top - height / 2, z, metal, new THREE.CylinderGeometry(0.5, 0.5, 1, 36))
 

@@ -830,11 +830,11 @@ try {
 
   await page.click('[data-view-pick="0:Left"]')
   await page.click('[data-style-toggle]')
-  await page.waitForSelector('[data-photo-style=Boho]')
-  await sleep(300) // the list slides open (its cards move until then)
-  // Brought clear of the dialog's pinned footer first, which would take a click at the scroll's bottom edge.
-  await page.$eval('[data-photo-style=Boho]', (b) => b.scrollIntoView({ block: 'center' }))
-  await page.click('[data-photo-style=Boho]')
+  await page.waitForSelector('[data-photo-style=Boho]', { visible: true })
+  // Use keyboard activation so the settled selection is independent of the pinned footer's pointer hit area.
+  await page.focus('[data-photo-style=Boho]')
+  await page.keyboard.press('Enter')
+  await page.waitForSelector('[data-photo-style=Boho][aria-checked=true]')
   const noDecorateChoice = await page.evaluate(() => !document.querySelector('[data-generate-dialog] [data-decorate]'))
 
   await page.type('#photo-instructions', 'warm evening light')

@@ -1,7 +1,9 @@
 import type { ObjectStyle } from "@/lib/constants"
+import { kitchenDesigns, kitchenFamilies } from "./kitchen-designs"
 
 /** Construction presets grouped by the kind of product they model. */
 const designs = {
+  ...kitchenDesigns,
   rug: ["BorderedRug", "StripedRug", "DiamondRug", "RibbedRug", "MedallionRug"],
   bookshelf: ["OpenBookcase", "GridBookcase", "LadderBookcase", "DrawerBookcase", "AsymmetricBookcase"],
   lamp: ["DrumShade", "ConeShade", "GlobeShade", "PleatedShade", "CageShade"],
@@ -30,8 +32,9 @@ const designs = {
 
 type Family = keyof typeof designs
 
-/** Catalog variant names encountered when adding or editing a living-room object. */
+/** Catalog variant names encountered when adding or editing an object with construction choices. */
 const catalogFamilies: Readonly<Record<string, Family | undefined>> = {
+  ...kitchenFamilies,
   "three-seat sofa": "sofa",
   "l-shaped corner sofa": "sofa",
   "p-shaped corner sofa": "sofa",
@@ -169,7 +172,7 @@ const catalogFamilies: Readonly<Record<string, Family | undefined>> = {
   "slim round column": "column",
 }
 
-/** Finds the construction options for a living-room catalog variant. */
+/** Finds the construction options for a catalog variant. */
 export function catalogDesigns(label: string): readonly ObjectStyle[] | undefined {
   const key = label.toLowerCase()
   const family = Object.hasOwn(catalogFamilies, key) ? catalogFamilies[key] : undefined
