@@ -12,6 +12,7 @@ import {
   type Casing,
   type CeilingStyle,
   type CoveringKind,
+  type CurtainStyle,
   type CurtainLength,
   type FloorType,
   type HandleStyle,
@@ -96,6 +97,7 @@ export type Worktop = {
 /** What a window is dressed with (mirrors WindowCoveringRequest). */
 export type WindowCovering = {
   kind: CoveringKind
+  style?: CurtainStyle
   color: string
   /** What it is made of, such as "linen"; empty for none named. */
   fabric: string

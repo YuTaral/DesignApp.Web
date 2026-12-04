@@ -4,9 +4,9 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 
 import { BUILDER, ITEM_SHAPE } from "@/lib/constants"
 import type { Plan, PlanItem } from "./api"
-import { isWallShape } from "./builder-store"
+import { isWallItem, isWallShape } from "./builder-store"
 import { isCeilingLight } from "./lights"
-import { dispose, objectModel } from "./scene-3d"
+import { dispose, objectModel, openingWallModel } from "./scene-3d"
 
 /**
  * One object in 3D on its own, for the add dialog: lit without a ground shadow, turned all the way round (and over) by dragging,
@@ -26,6 +26,7 @@ export class ObjectPreview {
   private context: THREE.Group | null = null
   private shown: THREE.Object3D | null = null
   private fitted = false
+  private wallKey: string | null = null
   private initialPolar: number = BUILDER.preview.polar
 
   /**
@@ -82,9 +83,15 @@ export class ObjectPreview {
    * Shows a version of the object, in place of the one shown.
    * @param plan - The room, for its ceiling, light and fittings.
    * @param item - The object as it is chosen in the dialog.
+   * @param wallContext - Draw the actual wall, omitting the item whose draft is being previewed.
    */
-  show(plan: Plan, item: PlanItem) {
-    const next = objectModel(plan, item)
+  show(plan: Plan, item: PlanItem, wallContext?: { replaced?: PlanItem }) {
+    const P = BUILDER.preview
+    const onWall = !!wallContext && isWallItem(item)
+    const wallKey = onWall ? plan.id + "/" + item.wall : null
+    const keepWallView = wallKey !== null && wallKey === this.wallKey && this.fitted
+    const next = onWall ? openingWallModel(plan, item, this.renderer.capabilities.getMaxAnisotropy(), wallContext.replaced)
+      : objectModel(plan, item)
     const bounds = new THREE.Box3().setFromObject(next)
     const radius = Math.max(0.1, bounds.getBoundingSphere(new THREE.Sphere()).radius)
     const shadow = this.sun.shadow.camera
@@ -93,11 +100,17 @@ export class ObjectPreview {
     const ceilingView = item.shape === ITEM_SHAPE.Spotlight || item.shape === ITEM_SHAPE.CeilingLamp || (this.withPlacement && ceiling)
     const floorToCeiling = this.withPlacement && /(?:column|pillar)$/i.test(item.label) && Math.abs(item.height / 100 - plan.height) <= 0.01
     const polar = BUILDER.preview.polar
-    const initialPolar = ceilingView ? Math.PI - polar * (item.shape === ITEM_SHAPE.Chandelier ? 1 : 0.62)
+    const initialPolar = onWall ? P.wallPolar : ceilingView ? Math.PI - polar * (item.shape === ITEM_SHAPE.Chandelier ? 1 : 0.62)
       : floorToCeiling ? Math.PI / 2 - 0.06 : polar
 
-    if (initialPolar !== this.initialPolar) {
+    if (initialPolar !== this.initialPolar || wallKey !== this.wallKey) {
       this.initialPolar = initialPolar
+      this.wallKey = wallKey
+      this.controls.enablePan = onWall
+      this.controls.minAzimuthAngle = onWall ? -P.wallSwing : -Infinity
+      this.controls.maxAzimuthAngle = onWall ? P.wallSwing : Infinity
+      this.controls.minPolarAngle = onWall ? P.wallMinPolar : 0
+      this.controls.maxPolarAngle = onWall ? Math.PI / 2 : Math.PI
       this.fitted = false
     }
 
@@ -118,7 +131,12 @@ export class ObjectPreview {
 
     this.shown = next
     this.scene.add(next)
-    this.fit()
+
+    if (keepWallView) {
+      this.draw()
+    } else {
+      this.fit()
+    }
   }
 
   /**
@@ -210,7 +228,7 @@ export class ObjectPreview {
     const half = Math.tan(THREE.MathUtils.degToRad(P.fov) / 2)
     const from = this.fitted
       ? this.camera.position.clone().sub(this.controls.target).normalize()
-      : new THREE.Vector3().setFromSphericalCoords(1, this.initialPolar, P.azimuth)
+      : new THREE.Vector3().setFromSphericalCoords(1, this.initialPolar, this.wallKey !== null ? 0 : P.azimuth)
 
     const right = new THREE.Vector3().crossVectors(this.camera.up, from).normalize()
     const up = new THREE.Vector3().crossVectors(from, right)

@@ -5,7 +5,6 @@ import { BUILDER, ITEM_FORM, ITEM_SHAPE, LEG_SIDE } from "@/lib/constants"
 import type { CatalogObject, ItemParts, Plan, PlanItem } from "./api"
 import { isMountedShape, partsOf } from "./builder-store"
 import { ChoiceChips } from "./choice-chips"
-import { CoveringFields } from "./covering-fields"
 import { NumberField } from "./fields"
 import { LightSwitch } from "./light-switch"
 import { PanelSection } from "./panel-section"
@@ -94,11 +93,6 @@ export function EditObjectFields({ plan, item, worktopSpot, onChange }: {
               />
             )}
           </div>
-        </PanelSection>
-      )}
-      {isWindow && (
-        <PanelSection name="settings-covering" title="Curtains & blinds">
-          <CoveringFields covering={item.covering ?? null} onChange={(covering) => onChange({ covering })} />
         </PanelSection>
       )}
       <LightSwitch plan={plan} item={item} onChange={(lit) => onChange({ lit })} />

@@ -1,4 +1,4 @@
-import { BUILDER, COVERING, COVERING_KIND, COVERING_KIND_NAMES, CURTAIN_LENGTH, CURTAIN_LENGTH_NAMES, type CoveringKind, type CurtainLength } from "@/lib/constants"
+import { BUILDER, COVERING, COVERING_KIND, COVERING_KIND_NAMES, CURTAIN_LENGTH, CURTAIN_LENGTH_NAMES, CURTAIN_STYLE, CURTAIN_STYLE_NAMES, type CoveringKind, type CurtainLength } from "@/lib/constants"
 import type { WindowCovering } from "./api"
 import { ChoiceChips } from "./choice-chips"
 import { isCurtains } from "./covering"
@@ -9,6 +9,9 @@ const KIND_CHIPS = [
   { value: BUILDER.none, name: "None" },
   ...Object.values(COVERING_KIND).map((kind) => ({ value: kind, name: COVERING_KIND_NAMES[kind] })),
 ]
+
+/** The curtain headings as chips. */
+const STYLE_CHIPS = Object.values(CURTAIN_STYLE).map((style) => ({ value: style, name: CURTAIN_STYLE_NAMES[style] }))
 
 /** The curtain lengths as chips. */
 const LENGTH_CHIPS = Object.values(CURTAIN_LENGTH).map((length) => ({ value: length, name: CURTAIN_LENGTH_NAMES[length] }))
@@ -35,7 +38,7 @@ export function CoveringFields({ covering, onChange }: { covering: WindowCoverin
     const list: readonly string[] = isCurtains(kind) ? COVERING.curtainFabrics : COVERING.blindFabrics
     const fabric = covering && list.includes(covering.fabric) ? covering.fabric : list[0]
 
-    onChange({ kind, fabric, color: covering?.color ?? COVERING.start.color, length: covering?.length ?? COVERING.start.length })
+    onChange({ kind, fabric, style: covering?.style ?? CURTAIN_STYLE.RodPocket, color: covering?.color ?? COVERING.start.color, length: covering?.length ?? COVERING.start.length })
   }
 
   return (
@@ -43,6 +46,10 @@ export function CoveringFields({ covering, onChange }: { covering: WindowCoverin
       <ChoiceChips label="Kind" chips={KIND_CHIPS} value={covering?.kind ?? BUILDER.none} onPick={pickKind} attribute="covering" />
       {covering && (
         <>
+          {isCurtains(covering.kind) && (
+            <ChoiceChips label="Curtain style" chips={STYLE_CHIPS} value={covering.style ?? CURTAIN_STYLE.RodPocket}
+              onPick={(style) => onChange({ ...covering, style })} attribute="curtain-style" />
+          )}
           <ChoiceChips label="Made of" chips={fabricChips} value={covering.fabric} onPick={(fabric) => onChange({ ...covering, fabric })} attribute="covering-fabric" />
           {isCurtains(covering.kind) && (
             <ChoiceChips
@@ -54,6 +61,7 @@ export function CoveringFields({ covering, onChange }: { covering: WindowCoverin
             />
           )}
           <ColorChoice
+            compact
             label={isCurtains(covering.kind) ? "Curtains" : "Blind"}
             value={covering.color}
             colors={COVERING.colors}

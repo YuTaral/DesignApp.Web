@@ -582,6 +582,18 @@ export const COVERING_KIND_NAMES: Record<CoveringKind, string> = {
   VenetianBlind: "Venetian blind", VerticalBlinds: "Vertical blinds",
 }
 
+/** The heading that attaches curtains to a rod or track (Domain Constants.CurtainStyle). */
+export const CURTAIN_STYLE = {
+  RodPocket: "RodPocket", Eyelet: "Eyelet", PinchPleat: "PinchPleat", Wave: "Wave", TabTop: "TabTop", PencilPleat: "PencilPleat",
+} as const
+
+export type CurtainStyle = (typeof CURTAIN_STYLE)[keyof typeof CURTAIN_STYLE]
+
+/** Curtain heading labels shown in the window editor and summary. */
+export const CURTAIN_STYLE_NAMES: Record<CurtainStyle, string> = {
+  RodPocket: "Rod pocket", Eyelet: "Eyelet", PinchPleat: "Pinch pleat", Wave: "Wave track", TabTop: "Tab top", PencilPleat: "Pencil pleat",
+}
+
 /** How far a window's curtains hang (Domain Constants.CurtainLength). */
 export const CURTAIN_LENGTH = { Sill: "Sill", Floor: "Floor" } as const
 
@@ -945,7 +957,7 @@ export const BUILDER = {
    * the angle it is first seen from (radians: up from straight down, and round from the front), how much room it is
    * given in the picture, and how near and far it can be zoomed (shares of the distance that fits it).
    */
-  preview: { fov: 35, sky: 0.55, sun: 1.3, environment: 0.45, sunAt: [2, 4, 3] as [number, number, number], polar: 1.2, azimuth: 0.6, margin: 1.1, closest: 0.45, farthest: 3 },
+  preview: { wallFurnitureGap: 12, wallSwing: 0.42, wallMinPolar: 1.25, wallPolar: 1.5, fov: 35, sky: 0.55, sun: 1.3, environment: 0.45, sunAt: [2, 4, 3] as [number, number, number], polar: 1.2, azimuth: 0.6, margin: 1.1, closest: 0.45, farthest: 3 },
   /** What names a seat with a curved back wrapping round the sitter (a barrel or horseshoe back). */
   curvedBackWords: /\b(curved|barrel|horseshoe|round)[- ]back/i,
   /** What names a Windsor (spindle-back) seat: a wooden back of thin spindles under a curved rail. */

@@ -9,7 +9,8 @@ import { Input } from "@/components/ui/input"
 import { BUILDER, ITEM_FORM, ITEM_SHAPE, MESSAGES, SWATCHES } from "@/lib/constants"
 import { withArticle } from "@/lib/utils"
 import type { CatalogObject, Plan, PlanItem } from "./api"
-import { hasParts, inVariation, isDoorway, isMountedShape, isWallShape, itemOf, toVariation, useBuilderStore, withParts } from "./builder-store"
+import { hasParts, inVariation, isDoorway, isMountedShape, isWallShape, itemOf, placeItem, toVariation, useBuilderStore, withParts } from "./builder-store"
+import { CoveringFields } from "./covering-fields"
 import { DecorationChoice } from "./decoration-choice"
 import { EditObjectFields } from "./edit-object-fields"
 import { ColorChoice, NumberField } from "./fields"
@@ -81,13 +82,17 @@ export function AddObjectChoices({ plan, object, wall, edit, onClose, onBack }: 
     const first = variants[0]
     const base = itemOf(inVariation(object!, first), plan)
 
-    return { ...base, x: 0, y: 0, wall: isWallShape(first.shape) ? wall : null, elevation: first.elevation, style: null }
+    const wallItem = isWallShape(first.shape)
+
+    return { ...base, x: wallItem ? wallLength(plan, wall) / 2 : 0, y: 0, wall: wallItem ? wall : null, elevation: first.elevation, style: null }
   })
   const draft = useMemo(() => withParts(value), [value])
   const variant = variants[chosen]
   const onWall = draft.wall != null
   const hung = isMountedShape(draft.shape)
   const hanging = isCeilingLight(draft.shape)
+  const wallContext = onWall && (draft.shape === ITEM_SHAPE.Window || isDoorway(draft.shape))
+  const previewItem = useMemo(() => wallContext ? placeItem(plan, draft, !edit) : draft, [plan, draft, wallContext, edit])
   const decorations = draft.decorations ?? []
   const material = draft.material ?? ""
   const materials = [...new Set([...(object?.materials ?? []), ...(material ? [material] : [])])]
@@ -105,7 +110,7 @@ export function AddObjectChoices({ plan, object, wall, edit, onClose, onBack }: 
     setValue((previous) => {
       if (isWallShape(next.shape)) {
         const place = previous.wall != null ? { wall: previous.wall, along: previous.x }
-          : edit ? nearestWall(plan, previous.x, previous.y) : { wall, along: 0 }
+          : edit ? nearestWall(plan, previous.x, previous.y) : { wall, along: wallLength(plan, wall) / 2 }
         const elevation = isDoorway(next.shape) ? 0
           : edit && previous.wall != null && !isDoorway(previous.shape) ? previous.elevation : next.elevation
 
@@ -130,7 +135,7 @@ export function AddObjectChoices({ plan, object, wall, edit, onClose, onBack }: 
       const { color, style, width, depth, height } = draft
 
       add({ ...inVariation(object, variant), color, material, style, width, depth, height },
-        onWall ? { wall, along: wallLength(plan, wall) / 2 } : undefined, decorations)
+        onWall ? { wall, along: wallLength(plan, wall) / 2 } : undefined, decorations, draft.covering)
 
       if (onWall) {
         toast.success(MESSAGES.wallItemAdded(variant.label, wallName(plan, wall)))
@@ -147,7 +152,14 @@ export function AddObjectChoices({ plan, object, wall, edit, onClose, onBack }: 
         <DialogDescription>{edit ? "Review the preview and save your changes." : "Choose its type, color, material, style, size and decorations."}</DialogDescription>
       </DialogHeader>
 
-      <ObjectPreviewView plan={plan} item={draft} />
+      <ObjectPreviewView plan={plan} item={previewItem} wallContext={wallContext} replaced={edit?.item} />
+
+      {draft.shape === ITEM_SHAPE.Window && (
+        <fieldset className="min-w-0 space-y-2 rounded-lg border px-3 py-2">
+          <legend className="px-1 text-sm font-medium">Curtains &amp; blinds</legend>
+          <CoveringFields covering={draft.covering ?? null} onChange={(covering) => update({ covering })} />
+        </fieldset>
+      )}
 
       {edit && (
         <label className="grid gap-1 text-sm font-medium">

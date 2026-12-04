@@ -1,7 +1,7 @@
 import { create } from "zustand"
 
 import { BACKSPLASH, BUILDER, ITEM_FORM, ITEM_SHAPE, WORKTOP, WORKTOP_SPOT, ZONE } from "@/lib/constants"
-import type { CatalogObject, CatalogVariant, ItemParts, Plan, PlanItem } from "./api"
+import type { CatalogObject, CatalogVariant, ItemParts, Plan, PlanItem, WindowCovering } from "./api"
 import { isCeilingLight } from "./lights"
 import { extent, fitInside, fromWall, isValidOutline, nearestWall, normalize, rectangle, stretch, wallLength, wallPoint, walls, type Reshaped } from "./room-outline"
 
@@ -41,7 +41,7 @@ type BuilderState = {
    * Adds an object and selects it: on the floor at a point (the room's middle when missing), or, for a window or door,
    * on a wall (the one nearest the point, else the wall the photo looks at) at a point along it.
    */
-  add: (object: CatalogObject, at?: { x: number; y: number } | { wall: number; along: number }, decorations?: string[]) => void
+  add: (object: CatalogObject, at?: { x: number; y: number } | { wall: number; along: number }, decorations?: string[], covering?: WindowCovering | null) => void
   /**
    * Adds an area in its own material and color, selected: of the floor, in the room's middle, or of a wall (the one
    * given), as tall as it and in the middle of it.
@@ -220,7 +220,7 @@ export const useBuilderStore = create<BuilderState>((set, get) => {
         get().reshape(plan, { outline: rectangle(plan.width, plan.length), move: (_, p) => p })
       }
     },
-    add: (object, at, decorations) => {
+    add: (object, at, decorations, covering) => {
       const { plan } = get()
 
       if (!plan || plan.items.length >= BUILDER.maxItems) {
@@ -234,18 +234,15 @@ export const useBuilderStore = create<BuilderState>((set, get) => {
         const placed = at && "wall" in at ? at : at ? nearestWall(plan, at.x, at.y) : { wall: plan.view, along: wallLength(plan, plan.view) / 2 }
         const elevation = isDoorway(object.shape) ? 0 : object.elevation
 
-        item = { ...base, wall: placed.wall, x: placed.along, y: 0, elevation }
+        item = { ...base, wall: placed.wall, x: placed.along, y: 0, elevation,
+          ...(object.shape === ITEM_SHAPE.Window && covering ? { covering } : {}) }
       } else {
         const point = at && "x" in at ? at : { x: plan.width * 50, y: plan.length * 50 }
 
         item = { ...base, wall: null, elevation: 0, x: toGrid(point.x), y: toGrid(point.y) }
       }
 
-      const placed = inside(snap(withParts(item)), plan)
-
-      // A window, door or hung thing goes to the free place on its wall nearest where it was asked for, not on top of
-      // another.
-      change([...plan.items, isWallItem(placed) ? { ...placed, x: freeAlong(plan, placed) } : placed])
+      change([...plan.items, placeItem(plan, item, true)])
       set({ selected: plan.items.length })
     },
     addZone: (kind, wall) => {
@@ -287,7 +284,7 @@ export const useBuilderStore = create<BuilderState>((set, get) => {
         return
       }
 
-      change(plan.items.map((item, i) => (i === index ? inside(snap(withParts({ ...item, ...update })), plan) : item)))
+      change(plan.items.map((item, i) => (i === index ? placeItem(plan, { ...item, ...update }) : item)))
     },
     rotate: (index) => {
       const item = get().plan?.items[index]
@@ -619,6 +616,13 @@ function inside(item: PlanItem, plan: Pick<Plan, "outline" | "height">): PlanIte
  */
 export function clashingItems(plan: Pick<Plan, "items">) {
   return new Set(plan.items.flatMap((a, i) => (plan.items.some((b, j) => i !== j && overlaps(a, b)) ? [i] : [])))
+}
+
+/** Normalizes an item for the room and finds free wall space for new objects. */
+export function placeItem(plan: Plan, item: PlanItem, isNew = false): PlanItem {
+  const placed = inside(snap(withParts(item)), plan)
+
+  return isNew && isWallItem(placed) ? { ...placed, x: freeAlong(plan, placed) } : placed
 }
 
 /**

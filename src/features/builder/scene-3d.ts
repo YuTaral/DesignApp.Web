@@ -12,6 +12,7 @@ import {
   CEILING_STYLE,
   COVERING_KIND,
   CURTAIN_LENGTH,
+  CURTAIN_STYLE,
   ITEM_FORM,
   ITEM_SHAPE,
   KITCHEN_SINK,
@@ -30,7 +31,7 @@ import {
 } from "@/lib/constants"
 import type { ItemBox, OutlinePoint, Plan, PlanItem, PlanShot, RoomFittings, WindowCovering, Worktop } from "./api"
 import { applianceFront, basinModel, builtInAppliances, cabinetFront, drawerFront, hobModel, shelfModel, sinkModel, type CabinetModelFittings } from "./cabinet-3d"
-import { isCurtains } from "./covering"
+import { curtainHeading, isCurtains } from "./covering"
 import { isCabinet } from "./fittings"
 import { catalogDesign } from "./catalog-designs"
 import { ceilingDesign, shadePreset } from "./living-room-light-models"
@@ -46,7 +47,7 @@ import { contactShadow, cornerShading, isShared, metricUvs, surface, toRelief } 
 import { CUBE_FACES, type Vec3 } from "./panorama"
 import type { PanoramaJob } from "./panorama.worker"
 import { hasParts, isMountedShape, isWallItem, legSide, partsOf } from "./builder-store"
-import { cameraStand, wallLength, wallOf, wallPoint, walls, type OutlineWall } from "./room-outline"
+import { cameraStand, fromWall, seenFrom, wallLength, wallOf, wallPoint, walls, type OutlineWall } from "./room-outline"
 import { FLOOR_TILE_METRES, paintFloor, shade } from "./floor-texture"
 import type { Frame } from "./use-view-zoom"
 import { archRadius, casingFor, trimBands, trimRuns } from "./trim"
@@ -272,6 +273,56 @@ export function objectModel(plan: Plan, item: PlanItem) {
   group.position.sub(middle)
 
   return holder
+}
+
+/** Draws an opening and the actual wall around it, facing the preview camera along its local Z axis. */
+export function openingWallModel(plan: Plan, item: PlanItem & { wall: number }, anisotropy: number, replaced?: PlanItem) {
+  const wall = wallOf(plan, item.wall)
+  const items = replaced && plan.items.includes(replaced)
+    ? plan.items.map((neighbor) => neighbor === replaced ? item : neighbor)
+    : [...plan.items, item]
+  const previewPlan = { ...plan, items }
+  const wallScene = new THREE.Group()
+  const origin = wallPoint(plan, wall.index, wall.length / 2)
+  const axis = new THREE.Vector3(0, 1, 0)
+  const turn = -wallTurn(wall)
+  const mesh = wallMesh(plan, wall, wallPaint(plan, wall, anisotropy))
+
+  mesh.receiveShadow = true
+  wallScene.add(mesh, trim(previewPlan, wall), opening(previewPlan, item))
+
+  for (const neighbor of items) {
+    if (neighbor === item) {
+      continue
+    }
+
+    if (neighbor.wall === item.wall && isWallItem(neighbor)) {
+      const drawn = neighbor.shape === ITEM_SHAPE.WallZone
+        ? wallZone(plan, neighbor, anisotropy)
+        : isMountedShape(neighbor.shape) ? hung(plan, neighbor) : opening(plan, neighbor)
+
+      if (isLightOn(neighbor, plan.finish.timeOfDay)) {
+        switchOn(plan, neighbor, drawn, false)
+      }
+
+      wallScene.add(drawn)
+    } else if (neighbor.wall == null && neighbor.shape !== ITEM_SHAPE.FloorZone && !isCeilingLight(neighbor.shape)) {
+      const behind = neighbor.worktop ? behindUnit(previewPlan, neighbor) : OPEN_BEHIND
+      const { away } = fromWall(plan, wall.index, neighbor.x, neighbor.y)
+      const relative = turn - THREE.MathUtils.degToRad(neighbor.rotation)
+      const halfDepth = (Math.abs(Math.sin(relative)) * neighbor.width + Math.abs(Math.cos(relative)) * neighbor.depth) / 2
+      const against = away - halfDepth <= BUILDER.preview.wallFurnitureGap && seenFrom(plan, wall.index, neighbor.x, neighbor.y)
+
+      if (against || behind.wall === wall.index) {
+        wallScene.add(model(neighbor, behind, plan.finish.fittings))
+      }
+    }
+  }
+
+  wallScene.rotation.y = turn
+  wallScene.position.set(-origin.x / 100, -plan.height / 2, -origin.y / 100).applyAxisAngle(axis, turn)
+
+  return wallScene
 }
 
 /**
@@ -1601,12 +1652,15 @@ function windowCovering(covering: WindowCovering, w: number, h: number, bottom: 
   const drop = h * C.blindShare
   const put = placer(group)
   // A curtain panel with soft folds across it.
-  const panel = (width: number, height: number) => {
-    const geometry = new THREE.PlaneGeometry(width, height, C.folds * 4, 1)
+  const panel = (width: number, height: number, heading: ReturnType<typeof curtainHeading>, folds: number) => {
+    const geometry = new THREE.PlaneGeometry(width, height, folds * 12, 1)
     const at = geometry.attributes.position
 
     for (let i = 0; i < at.count; i++) {
-      at.setZ(i, Math.sin((at.getX(i) / width + 0.5) * C.folds * Math.PI * 2) * C.foldDepth)
+      const phase = (at.getX(i) / width + 0.5) * folds * Math.PI * 2
+      const wave = heading.style === CURTAIN_STYLE.PinchPleat ? (Math.cos(phase) + Math.cos(phase * 3) * 0.35) / 1.35 : Math.sin(phase)
+
+      at.setZ(i, wave * heading.depth)
     }
 
     geometry.computeVertexNormals()
@@ -1621,17 +1675,41 @@ function windowCovering(covering: WindowCovering, w: number, h: number, bottom: 
     const end = covering.length === CURTAIN_LENGTH.Floor ? 0.02 : Math.max(0.02, bottom - C.belowSill)
     const [left, right] = [-w / 2 - Math.min(C.rodPast, Math.max(0, room.left - C.rodGap)), w / 2 + Math.min(C.rodPast, Math.max(0, room.right - C.rodGap))]
     const [span, middle] = [right - left, (left + right) / 2]
-    const side = Math.max(C.minPanel, w * C.panelShare)
+    const side = Math.min(span / 2, Math.max(C.minPanel, w * C.panelShare))
+    const heading = curtainHeading(covering.style)
+    const metal = material(BUILDER.scene.metal)
+    const track = heading.style === CURTAIN_STYLE.Wave
+    const fabricPanel = (width: number, x: number, look: THREE.Material, z: number, header: typeof heading, folds = header.folds) => {
+      const start = rod - header.gap
 
-    put(new THREE.CylinderGeometry(C.rodRadius, C.rodRadius, span), material(BUILDER.scene.metal), middle, rod, C.out).rotation.z = Math.PI / 2
+      put(panel(width, start - end, header, folds), look, x, (start + end) / 2, z)
+
+      for (let i = 0; i < folds; i++) {
+        const at = x - width / 2 + width * (i + 0.5) / folds
+
+        if (header.style === CURTAIN_STYLE.Eyelet) {
+          put(new THREE.TorusGeometry(0.018, 0.004, 8, 16), metal, at, rod, z + 0.021)
+        } else if (header.style === CURTAIN_STYLE.TabTop) {
+          put(new THREE.BoxGeometry(Math.min(0.044, width / folds / 2), header.gap + 0.012, 0.013), look, at, rod - header.gap / 2, z)
+        }
+      }
+    }
+
+    if (track) {
+      put(new THREE.BoxGeometry(span, 0.023, 0.045), metal, middle, rod, C.out)
+    } else {
+      put(new THREE.CylinderGeometry(C.rodRadius, C.rodRadius, span), metal, middle, rod, C.out).rotation.z = Math.PI / 2
+    }
 
     if (covering.kind !== COVERING_KIND.Curtains) {
-      put(panel(span, rod - end), sheer, middle, (rod + end) / 2, C.out - 0.03)
+      const liner = covering.kind === COVERING_KIND.Sheers ? heading : curtainHeading()
+
+      fabricPanel(span, middle, sheer, C.out - 0.03, liner, Math.max(liner.folds, Math.round(span / side * liner.folds)))
     }
 
     if (covering.kind !== COVERING_KIND.Sheers) {
-      put(panel(side, rod - end), fabric, left + side / 2, (rod + end) / 2, C.out)
-      put(panel(side, rod - end), fabric, right - side / 2, (rod + end) / 2, C.out)
+      fabricPanel(side, left + side / 2, fabric, C.out, heading)
+      fabricPanel(side, right - side / 2, fabric, C.out, heading)
     }
 
     metricUvs(group)

@@ -2,7 +2,7 @@ import type { ReactNode } from "react"
 import { PlusIcon, Trash2Icon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
-import { BACKSPLASH, BACKSPLASH_NAMES, COVERING_KIND_NAMES, CURTAIN_LENGTH_NAMES, ITEM_FORM, ITEM_SHAPE, SHEEN_NAMES } from "@/lib/constants"
+import { BACKSPLASH, BACKSPLASH_NAMES, COVERING_KIND_NAMES, CURTAIN_LENGTH_NAMES, CURTAIN_STYLE, CURTAIN_STYLE_NAMES, ITEM_FORM, ITEM_SHAPE, SHEEN_NAMES } from "@/lib/constants"
 import { useCatalog, type Plan } from "./api"
 import { isMountedShape, partsOf, useBuilderStore, variationOf } from "./builder-store"
 import { CeilingLightList } from "./ceiling-lights"
@@ -60,7 +60,8 @@ export function ProductSummary({ plan, index }: { plan: Plan; index: number }) {
     if (covering) {
       rows.push({ name: "Fabric", value: covering.fabric || "None" }, { name: "Covering color", value: <ColorValue color={covering.color} /> })
       if (isCurtains(covering.kind)) {
-        rows.push({ name: "Curtain length", value: CURTAIN_LENGTH_NAMES[covering.length] })
+        rows.push({ name: "Curtain style", value: CURTAIN_STYLE_NAMES[covering.style ?? CURTAIN_STYLE.RodPocket] },
+          { name: "Curtain length", value: CURTAIN_LENGTH_NAMES[covering.length] })
       }
     }
   }

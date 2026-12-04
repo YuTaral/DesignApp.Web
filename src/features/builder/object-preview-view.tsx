@@ -3,6 +3,7 @@ import { Rotate3dIcon } from "lucide-react"
 
 import type { Plan, PlanItem } from "./api"
 import { ObjectPreview } from "./object-preview"
+import { wallName } from "./room-outline"
 
 /**
  * The object being added, in 3D in the middle of the dialog, drawn as the room will draw it and redrawn as its type,
@@ -10,8 +11,15 @@ import { ObjectPreview } from "./object-preview"
  * WebGL it says so, and the dialog works as before.
  * @param props.plan - The room, for its light and fittings.
  * @param props.item - The object as it is chosen in the dialog.
+ * @param props.wallContext - Include the selected wall and its contents.
+ * @param props.replaced - The saved item replaced by the draft in the preview.
  */
-export function ObjectPreviewView({ plan, item }: { plan: Plan; item: PlanItem }) {
+export function ObjectPreviewView({ plan, item, wallContext = false, replaced }: {
+  plan: Plan
+  item: PlanItem
+  wallContext?: boolean
+  replaced?: PlanItem
+}) {
   const frame = useRef<HTMLElement>(null)
   const preview = useRef<ObjectPreview | null>(null)
   const shown = useRef(0)
@@ -30,7 +38,6 @@ export function ObjectPreviewView({ plan, item }: { plan: Plan; item: PlanItem }
     const element = document.createElement("canvas")
 
     element.className = "block h-56 w-full cursor-grab touch-none active:cursor-grabbing sm:h-72"
-    element.setAttribute("aria-label", "The object in 3D: drag to turn it, scroll or pinch to zoom")
     box.prepend(element)
     const viewer = new ObjectPreview(element, setAngle)
     const fit = new ResizeObserver(() => viewer.resize(element.clientWidth, element.clientHeight))
@@ -52,24 +59,28 @@ export function ObjectPreviewView({ plan, item }: { plan: Plan; item: PlanItem }
       return
     }
 
-    preview.current.show(plan, item)
+    const label = wallContext && item.wall != null ? wallName(plan, item.wall) + " in 3D: drag to look around, scroll or pinch to zoom"
+      : "The object in 3D: drag to turn it, scroll or pinch to zoom"
+
+    frame.current?.querySelector("canvas")?.setAttribute("aria-label", label)
+    preview.current.show(plan, item, wallContext ? { replaced } : undefined)
     shown.current++
 
     // How many versions it has shown, for the end-to-end passes to tell it redrew.
     if (frame.current) {
       frame.current.dataset.previewVersion = String(shown.current)
     }
-  }, [plan, item])
+  }, [plan, item, wallContext, replaced])
 
   if (failed) {
     return <p className="rounded-xl border bg-muted/40 p-4 text-center text-sm text-muted-foreground">This browser can't show the object in 3D.</p>
   }
 
   return (
-    <figure className="relative overflow-hidden rounded-xl border bg-gradient-to-b from-[#eeece8] via-[#f5f3ef] to-[#ddd9d2]" data-object-preview data-preview-angle={angle} ref={frame}>
+    <figure className="relative overflow-hidden rounded-xl border bg-gradient-to-b from-[#eeece8] via-[#f5f3ef] to-[#ddd9d2]" data-object-preview data-preview-wall={wallContext ? item.wall : undefined} data-preview-angle={angle} ref={frame}>
       <figcaption className="pointer-events-none absolute top-2 right-2 flex items-center gap-1.5 rounded-full bg-background/80 px-2.5 py-1 text-xs text-muted-foreground backdrop-blur-sm">
         <Rotate3dIcon className="size-3.5" aria-hidden />
-        Drag to turn · scroll to zoom
+        {wallContext ? "Drag to look around · zoom in" : "Drag to turn · scroll to zoom"}
       </figcaption>
     </figure>
   )

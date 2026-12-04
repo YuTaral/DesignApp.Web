@@ -1,6 +1,6 @@
-import { BACKSPLASH, BUILDER, COVERING_KIND, CURTAIN_LENGTH, WALL_FINISH, type TilePattern } from "@/lib/constants"
+import { BACKSPLASH, BUILDER, COVERING_KIND, CURTAIN_LENGTH, CURTAIN_STYLE, WALL_FINISH, type TilePattern } from "@/lib/constants"
 import type { Worktop, WindowCovering } from "./api"
-import { isCurtains } from "./covering"
+import { curtainHeading, isCurtains } from "./covering"
 import { wallTileUrl } from "./wall-texture"
 import { ownSplashColor, SPLASH_TILE_METRES } from "./worktop"
 
@@ -45,25 +45,39 @@ export function WindowDressing({
     const [rodLeft, rodRight] = [left - reach(room.left), left + width + reach(room.right)]
     const rod = top - C.rodAbove * 100
     const end = covering.length === CURTAIN_LENGTH.Floor ? floor - 2 : Math.min(floor - 2, bottom + C.belowSill * 100)
-    const side = Math.max(C.minPanel * 100, width * C.panelShare)
-    const sheer = covering.kind === COVERING_KIND.Sheers ? covering.color : C.sheer
-    const panels = [rodLeft, rodRight - side]
+    const span = rodRight - rodLeft
+    const side = Math.min(span / 2, Math.max(C.minPanel * 100, width * C.panelShare))
+    const heading = curtainHeading(covering.style)
+    const liner = covering.kind === COVERING_KIND.Sheers ? heading : curtainHeading()
+    const drawPanel = (x: number, panelWidth: number, color: string, header: typeof heading, opacity: number) => {
+      const start = rod + header.gap * 100
+      const folds = Math.round(panelWidth / side * header.folds)
+
+      return (
+        <g key={x + "/" + opacity} opacity={opacity}>
+          <rect x={x} y={start} width={panelWidth} height={end - start} fill={color} stroke="black" strokeOpacity="0.2" />
+          {Array.from({ length: folds }, (_, fold) => {
+            const at = x + panelWidth * (fold + 0.5) / folds
+
+            return (
+              <g key={fold}>
+                <line x1={at} y1={start} x2={at} y2={end} stroke="black" strokeOpacity="0.14" strokeWidth={header.depth * 45} />
+                {header.style === CURTAIN_STYLE.TabTop && <rect x={at - 1.8} y={rod} width={3.6} height={start - rod} fill={color} />}
+                {header.style === CURTAIN_STYLE.Eyelet && <circle cx={at} cy={rod} r={1.7} stroke={BUILDER.scene.metal} fill="none" />}
+              </g>
+            )
+          })}
+        </g>
+      )
+    }
 
     return (
-      <g className="pointer-events-none" data-wall-covering={covering.kind}>
-        {covering.kind !== COVERING_KIND.Curtains && (
-          <rect x={rodLeft} y={rod} width={rodRight - rodLeft} height={end - rod} fill={sheer} opacity={C.sheerOpacity} />
-        )}
-        {covering.kind !== COVERING_KIND.Sheers &&
-          panels.map((x) => (
-            <g key={x}>
-              <rect x={x} y={rod} width={side} height={end - rod} fill={covering.color} stroke="black" strokeOpacity="0.2" />
-              {Array.from({ length: C.folds }, (_, fold) => (
-                <line key={fold} x1={x + (side * (fold + 0.5)) / C.folds} y1={rod} x2={x + (side * (fold + 0.5)) / C.folds} y2={end} stroke="black" strokeOpacity="0.12" strokeWidth={1.5} />
-              ))}
-            </g>
-          ))}
-        <line x1={rodLeft} y1={rod} x2={rodRight} y2={rod} stroke={BUILDER.scene.metal} strokeWidth={3} strokeLinecap="round" />
+      <g className="pointer-events-none" data-wall-covering={covering.kind} data-wall-curtain-style={heading.style}>
+        {covering.kind !== COVERING_KIND.Curtains && drawPanel(rodLeft, span,
+          covering.kind === COVERING_KIND.Sheers ? covering.color : C.sheer, liner, C.sheerOpacity)}
+        {covering.kind !== COVERING_KIND.Sheers && [rodLeft, rodRight - side].map((x) => drawPanel(x, side, covering.color, heading, 1))}
+        <line x1={rodLeft} y1={rod} x2={rodRight} y2={rod} stroke={BUILDER.scene.metal} strokeWidth={3}
+          strokeLinecap={heading.style === CURTAIN_STYLE.Wave ? "butt" : "round"} />
       </g>
     )
   }
