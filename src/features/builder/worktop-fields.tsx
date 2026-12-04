@@ -1,6 +1,5 @@
 import { BACKSPLASH, BACKSPLASH_NAMES, BUILDER, WORKTOP, WORKTOP_SPOT, type Backsplash } from "@/lib/constants"
-import { useCatalog, type Plan } from "./api"
-import { useBuilderStore, variationOf } from "./builder-store"
+import type { CatalogObject, Worktop } from "./api"
 import { ChoiceChips } from "./choice-chips"
 import { ColorChoice } from "./fields"
 import { naturalColor } from "./materials"
@@ -13,17 +12,13 @@ const BACKSPLASH_CHIPS = Object.values(BACKSPLASH).map((kind) => ({ value: kind,
  * A kitchen unit's worktop, apart from the unit's own color: what it is made of (or none), its color, and, along a
  * wall, the backsplash behind it (an island has none), with its own color for tiles or glass. Shown only for the
  * catalog's kitchen units (base cabinets, a sink unit, a dishwasher, an island).
- * @param props.plan - The room.
- * @param props.index - The unit's position in the plan's objects.
+ * @param props.worktop - The draft's worktop, if any.
+ * @param props.known - The catalog's intended worktop placement.
+ * @param props.onChange - Updates the draft.
  */
-export function WorktopFields({ plan, index }: { plan: Plan; index: number }) {
-  const update = useBuilderStore((state) => state.update)
-  const catalog = useCatalog(plan.roomType).data ?? []
-  const item = plan.items[index]
-  const worktop = item.worktop ?? null
-  // Found in the catalog by its name; one renamed or brought from another room type keeps its worktop's panel, an island
-  // known by its having no backsplash.
-  const known = variationOf(catalog, item)?.object.worktop ?? null
+export function WorktopFields({ worktop, known, onChange }: { worktop: Worktop | null; known: CatalogObject["worktop"]; onChange: (value: Worktop | null) => void }) {
+  // A renamed unit with a worktop can still edit it.
+
   const spot = known ?? (worktop ? (worktop.backsplash === BACKSPLASH.None ? WORKTOP_SPOT.Island : WORKTOP_SPOT.Wall) : null)
   // A material typed elsewhere is still shown, as picked.
   const materials = [...new Set([...WORKTOP.materials, ...(worktop ? [worktop.material] : [])])]
@@ -35,11 +30,11 @@ export function WorktopFields({ plan, index }: { plan: Plan; index: number }) {
     // Tiles or glass in the worktop's own color would look like the worktop: they start in a color of their own.
     const backsplashColor = own && worktop!.backsplashColor === worktop!.color ? WORKTOP.ownStart : worktop!.backsplashColor
 
-    update(index, { worktop: { ...worktop!, backsplash, backsplashColor } })
+    onChange({ ...worktop!, backsplash, backsplashColor })
   }
   const pickMaterial = (material: string) => {
     if (material === BUILDER.none) {
-      update(index, { worktop: null })
+      onChange(null)
 
       return
     }
@@ -48,7 +43,7 @@ export function WorktopFields({ plan, index }: { plan: Plan; index: number }) {
     const color = naturalColor(material)
     const start = { ...WORKTOP.start, backsplash: spot === WORKTOP_SPOT.Island ? BACKSPLASH.None : WORKTOP.start.backsplash }
 
-    update(index, { worktop: { ...(worktop ?? start), material, ...(color ? { color } : {}) } })
+    onChange({ ...(worktop ?? start), material, ...(color ? { color } : {}) })
   }
 
   if (!spot) {
@@ -61,7 +56,7 @@ export function WorktopFields({ plan, index }: { plan: Plan; index: number }) {
         <ChoiceChips label="Material" chips={chips} value={worktop?.material ?? BUILDER.none} onPick={pickMaterial} attribute="worktop" />
         {worktop && (
           <>
-            <ColorChoice label="Color" value={worktop.color} colors={WORKTOP.colors} onPick={(color) => update(index, { worktop: { ...worktop, color } })} />
+            <ColorChoice label="Color" value={worktop.color} colors={WORKTOP.colors} onPick={(color) => onChange({ ...worktop, color })} />
             {spot === WORKTOP_SPOT.Wall && (
               <ChoiceChips
                 label="Backsplash"
@@ -76,7 +71,7 @@ export function WorktopFields({ plan, index }: { plan: Plan; index: number }) {
                 label="Backsplash color"
                 value={worktop.backsplashColor}
                 colors={WORKTOP.backsplashColors}
-                onPick={(backsplashColor) => update(index, { worktop: { ...worktop, backsplashColor } })}
+                onPick={(backsplashColor) => onChange({ ...worktop, backsplashColor })}
               />
             )}
           </>

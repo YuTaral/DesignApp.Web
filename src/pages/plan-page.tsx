@@ -89,10 +89,10 @@ function Builder({ plan }: { plan: Plan }) {
 
   // Choosing a window or door shows its wall, where it is placed exactly (adjusted while rendering, when the
   // selection changes).
-  const [shownFor, setShownFor] = useState(selected)
+  const [shownFor, setShownFor] = useState({ selected, wall: openingWall })
 
-  if (shownFor !== selected) {
-    setShownFor(selected)
+  if (shownFor.selected !== selected || shownFor.wall !== openingWall) {
+    setShownFor({ selected, wall: openingWall })
 
     if (openingWall !== null) {
       setWall(openingWall)

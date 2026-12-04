@@ -1,4 +1,4 @@
-import type { ObjectStyle } from "@/lib/constants"
+import { OBJECT_STYLES, type ObjectStyle } from "@/lib/constants"
 import { kitchenDesigns, kitchenFamilies } from "./kitchen-designs"
 
 /** Construction presets grouped by the kind of product they model. */
@@ -193,4 +193,35 @@ export function catalogDesign(label: string, style?: ObjectStyle | null) {
   const index = choices.indexOf(style)
 
   return index < 0 ? null : { family, index }
+}
+
+/** Uses product terminology where two catalog pieces share the same construction. */
+export function objectStyleName(label: string, style: ObjectStyle) {
+  if (/^glass-front upper cabinets$/i.test(label)) {
+    const glassNames: Partial<Record<ObjectStyle, string>> = {
+      SlabBarFront: "Glass doors · long bar pulls",
+      ShakerKnobFront: "Framed glass · knobs",
+      FlutedEdgeFront: "Fluted glass · edge pulls",
+      HandlelessFront: "Glass doors · recessed pulls",
+      ShakerCupFront: "Framed glass · cup pulls",
+    }
+
+    return glassNames[style] ?? OBJECT_STYLES[style]
+  }
+
+  if (/armchair|club chair/i.test(label) && style === "BenchSeat") {
+    return "Single seat cushion · slim arms"
+  }
+
+  if (/sideboard|highboard/i.test(label)) {
+    if (style === "OpenMedia") {
+      return "Open display shelves · low plinth"
+    }
+
+    if (style === "ShakerMedia") {
+      return "Framed doors · open display shelf"
+    }
+  }
+
+  return OBJECT_STYLES[style]
 }

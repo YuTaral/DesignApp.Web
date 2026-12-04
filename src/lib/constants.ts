@@ -898,6 +898,7 @@ export const BUILDER = {
   /** How far a pasted object lands from the one copied, in centimetres (a window or door: a third of it past it). */
   pasteOffset: 30,
   labelLength: 60,
+  materialLength: 40,
   /** The most decorations on one object, and the longest name of one (Domain Constants.Plans). */
   maxDecorations: 8,
   decorationLength: 60,
@@ -1410,6 +1411,7 @@ export const RAL_FAMILIES: Record<string, string> = {
 
 /** Messages shown to people: toasts, errors, empty states and confirm dialogs. */
 export const MESSAGES = {
+  editObjectUnavailable: "This product changed while the editor was open. Reopen it to try again.",
   network: "Can't reach DesignApp right now. Check your connection and try again.",
   notFound: "We couldn't find that.",
   tooLarge: `That photo is too large. Use one under ${LIMITS.photoMegabytes} MB.`,

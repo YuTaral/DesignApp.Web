@@ -5,98 +5,136 @@ import { cn } from "cn"
 
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { BUILDER, ITEM_FORM, ITEM_SHAPE, MESSAGES, SWATCHES, type ObjectStyle } from "@/lib/constants"
+import { Input } from "@/components/ui/input"
+import { BUILDER, ITEM_FORM, ITEM_SHAPE, MESSAGES, SWATCHES } from "@/lib/constants"
 import { withArticle } from "@/lib/utils"
 import type { CatalogObject, Plan, PlanItem } from "./api"
-import { hasParts, inVariation, isMountedShape, isWallShape, itemOf, useBuilderStore, withParts } from "./builder-store"
+import { hasParts, inVariation, isDoorway, isMountedShape, isWallShape, itemOf, toVariation, useBuilderStore, withParts } from "./builder-store"
 import { DecorationChoice } from "./decoration-choice"
-import { ObjectStyleChoice, productSelectClass } from "./object-style"
-import { isCeilingLight } from "./lights"
-import { ObjectPreviewView } from "./object-preview-view"
-import { pickedMaterial } from "./materials"
-import { wallLength, wallName } from "./room-outline"
+import { EditObjectFields } from "./edit-object-fields"
 import { ColorChoice, NumberField } from "./fields"
+import { isCeilingLight } from "./lights"
+import { pickedMaterial } from "./materials"
+import { ObjectPreviewView } from "./object-preview-view"
+import { ObjectStyleChoice, productSelectClass } from "./object-style"
+import { nearestWall, wallLength, wallName, wallPoint } from "./room-outline"
 
-/**
- * Asked when the user clicks an object in the catalog: the object in 3D in the middle (turned all the way round by
- * dragging, and redrawn as the choices change), which type of it (its variations with their sizes),
- * its color, style, material, size and its decorations (its five most popular, or the user's own), then "Add to room"
- * puts it in the middle of the room (a window, door or hung thing in the middle of the wall shown), selected.
- * @param props.plan - The room being built.
- * @param props.object - The catalog object; the dialog is closed while it is null.
- * @param props.wall - The wall shown in the Wall tab, where a window, door or hung thing goes (the wall the photo looks
- *   at when there is none).
- * @param props.onClose - Closes the dialog.
- */
-export function AddObjectDialog({ plan, object, wall, onClose }: { plan: Plan; object: CatalogObject | null; wall: number | null; onClose: () => void }) {
+type EditSource = { item: PlanItem; variantIndex: number; onSave: (item: PlanItem) => void }
+
+/** Opens the shared 3D product dialog for a catalog addition or an edit of an existing plan item. */
+export function AddObjectDialog({ plan, object, wall, edit, loading = false, onClose, returnFocus }: {
+  plan: Plan
+  object: CatalogObject | null
+  wall: number | null
+  edit?: EditSource
+  loading?: boolean
+  onClose: () => void
+  returnFocus?: () => void
+}) {
   return (
-    <Dialog open={object !== null} onOpenChange={(next) => !next && onClose()}>
+    <Dialog open={object !== null || edit !== undefined} onOpenChange={(next) => !next && onClose()}>
       <DialogContent
         className="max-h-[90dvh] grid-cols-1 overflow-y-auto p-3 sm:max-w-2xl sm:p-6"
         data-add-object-dialog
+        data-edit-object-dialog={edit ? "" : undefined}
         onOpenAutoFocus={(event) => {
-          // Focus the chosen type rather than the first button, so only the choice looks picked.
-          event.preventDefault()
-          ;(event.currentTarget as HTMLElement).querySelector<HTMLElement>("select")?.focus()
+          const field = (event.currentTarget as HTMLElement).querySelector<HTMLElement>("select, input")
+
+          if (field) {
+            event.preventDefault()
+            field.focus()
+          }
         }}
+        onCloseAutoFocus={returnFocus ? (event) => {
+          event.preventDefault()
+          returnFocus()
+        } : undefined}
       >
-        {object && <AddObjectChoices key={object.key} plan={plan} object={object} wall={wall ?? plan.view} onClose={onClose} />}
+        {loading ? (
+          <DialogHeader>
+            <DialogTitle>Edit {edit?.item.label}</DialogTitle>
+            <DialogDescription>Loading product choices…</DialogDescription>
+          </DialogHeader>
+        ) : (object || edit) && <AddObjectChoices key={object?.key ?? edit?.item.label} plan={plan} object={object} wall={wall ?? plan.view} edit={edit} onClose={onClose} />}
       </DialogContent>
     </Dialog>
   )
 }
 
-/**
- * A dialog's choices for one catalog object, then "Add" puts it in; they start from its first type and its usual color
- * and material. Shown by {@link AddObjectDialog}, and inside the Other dialog after picking an object there.
- * @param props.plan - The room being built.
- * @param props.object - The catalog object.
- * @param props.wall - The wall a window, door or hung thing goes on.
- * @param props.onClose - Closes the dialog (after adding, or on Cancel).
- * @param props.onBack - Goes back to where the object was picked; given, it takes Cancel's place.
- */
-export function AddObjectChoices({
-  plan,
-  object,
-  wall,
-  onClose,
-  onBack,
-}: {
+/** Edits the product in a local draft, shared by the catalog, Other objects, and editing from the plan. */
+export function AddObjectChoices({ plan, object, wall, edit, onClose, onBack }: {
   plan: Plan
-  object: CatalogObject
+  object: CatalogObject | null
   wall: number
+  edit?: EditSource
   onClose: () => void
   onBack?: () => void
 }) {
   const add = useBuilderStore((state) => state.add)
-  const variants = object.variants
-  const [chosen, setChosen] = useState(0)
-  const [color, setColor] = useState(object.color)
-  const [material, setMaterial] = useState(object.material ?? "")
-  const [style, setStyle] = useState<ObjectStyle | null>(null)
-  const [decorations, setDecorations] = useState<string[]>([])
-  const [size, setSize] = useState({ width: variants[0].width, depth: variants[0].depth, height: variants[0].height })
-  const variant = variants[chosen]
-  // The object as chosen so far, as it will go into the room, for the 3D preview.
-  const draft = useMemo<PlanItem>(() => {
-    const chosenObject = { ...inVariation(object, variant), color, material, style, ...size }
+  const variants = object?.variants ?? []
+  const [chosen, setChosen] = useState(edit?.variantIndex ?? 0)
+  const [value, setValue] = useState<PlanItem>(() => {
+    if (edit) {
+      return edit.item
+    }
 
-    return withParts({ ...itemOf(chosenObject, plan, decorations), x: 0, y: 0, wall: isWallShape(variant.shape) ? wall : null, elevation: variant.elevation ?? 0 })
-  }, [object, variant, color, material, style, decorations, size, plan, wall])
-  const onWall = isWallShape(variant.shape)
-  const hung = isMountedShape(variant.shape)
-  const name = variant.label.charAt(0).toUpperCase() + variant.label.slice(1)
+    const first = variants[0]
+    const base = itemOf(inVariation(object!, first), plan)
+
+    return { ...base, x: 0, y: 0, wall: isWallShape(first.shape) ? wall : null, elevation: first.elevation, style: null }
+  })
+  const draft = useMemo(() => withParts(value), [value])
+  const variant = variants[chosen]
+  const onWall = draft.wall != null
+  const hung = isMountedShape(draft.shape)
+  const hanging = isCeilingLight(draft.shape)
+  const decorations = draft.decorations ?? []
+  const material = draft.material ?? ""
+  const materials = [...new Set([...(object?.materials ?? []), ...(material ? [material] : [])])]
+  const name = draft.label.charAt(0).toUpperCase() + draft.label.slice(1)
+  const maxWidth = edit && draft.wall != null ? Math.round(wallLength(plan, draft.wall)) : BUILDER.item.max
+  const maxHeight = edit && onWall ? Math.round(plan.height * 100) : BUILDER.item.max
+  const update = (change: Partial<PlanItem>) => setValue((previous) => ({ ...previous, ...change }))
 
   const choose = (index: number) => {
+    const next = variants[index]
+    const change = toVariation(next, plan.height * 100)
+    const acceptsDecorations = next.shape !== ITEM_SHAPE.Archway && !isCeilingLight(next.shape)
+
     setChosen(index)
-    setSize({ width: variants[index].width, depth: variants[index].depth, height: variants[index].height })
+    setValue((previous) => {
+      if (isWallShape(next.shape)) {
+        const place = previous.wall != null ? { wall: previous.wall, along: previous.x }
+          : edit ? nearestWall(plan, previous.x, previous.y) : { wall, along: 0 }
+        const elevation = isDoorway(next.shape) ? 0
+          : edit && previous.wall != null && !isDoorway(previous.shape) ? previous.elevation : next.elevation
+
+        return { ...previous, ...change, wall: place.wall, x: place.along, y: 0, elevation, rotation: 0,
+          covering: next.shape === ITEM_SHAPE.Window ? previous.covering : null, worktop: null,
+          decorations: acceptsDecorations ? previous.decorations : [] }
+      }
+
+      const point = edit && previous.wall != null ? wallPoint(plan, previous.wall, previous.x) : { x: previous.x, y: previous.y }
+
+      return { ...previous, ...change, ...point, wall: null, elevation: 0, covering: null,
+        worktop: next.shape === ITEM_SHAPE.Box ? previous.worktop : null, decorations: acceptsDecorations ? previous.decorations : [] }
+    })
   }
 
   const confirm = () => {
-    add({ ...inVariation(object, variant), color, material, style, ...size }, onWall ? { wall, along: wallLength(plan, wall) / 2 } : undefined, decorations)
+    if (edit) {
+      if (value !== edit.item) {
+        edit.onSave({ ...draft, label: draft.label.trim(), material: draft.material?.trim() })
+      }
+    } else if (object && variant) {
+      const { color, style, width, depth, height } = draft
 
-    if (onWall) {
-      toast.success(MESSAGES.wallItemAdded(variant.label, wallName(plan, wall)))
+      add({ ...inVariation(object, variant), color, material, style, width, depth, height },
+        onWall ? { wall, along: wallLength(plan, wall) / 2 } : undefined, decorations)
+
+      if (onWall) {
+        toast.success(MESSAGES.wallItemAdded(variant.label, wallName(plan, wall)))
+      }
     }
 
     onClose()
@@ -105,71 +143,70 @@ export function AddObjectChoices({
   return (
     <>
       <DialogHeader>
-        <DialogTitle>Add {withArticle(variant.label)}</DialogTitle>
-        <DialogDescription>Choose its type, color, material, style, size and decorations. You can change all of them later, and move it on the plan.</DialogDescription>
+        <DialogTitle>{edit ? "Edit " + edit.item.label : "Add " + withArticle(draft.label)}</DialogTitle>
+        <DialogDescription>{edit ? "Review the preview and save your changes." : "Choose its type, color, material, style, size and decorations."}</DialogDescription>
       </DialogHeader>
 
       <ObjectPreviewView plan={plan} item={draft} />
 
-      <div className="grid gap-3 sm:grid-cols-3">
+      {edit && (
         <label className="grid gap-1 text-sm font-medium">
-          Type
-          <select aria-label="Type" className={productSelectClass} value={variant.key} onChange={(event) => choose(event.target.selectedIndex)}>
-            {variants.map((v) => (
-              <option key={v.key} value={v.key} data-object-type={v.key}>
-                {v.name} · {v.width} × {isWallShape(v.shape) ? v.height : v.depth} cm
-              </option>
-            ))}
-          </select>
+          Name
+          <Input aria-label="Name" value={draft.label} maxLength={BUILDER.labelLength} onChange={(event) => update({ label: event.target.value })} />
         </label>
+      )}
+      <div className="grid gap-3 sm:grid-cols-3">
+        {variant && (
+          <label className="grid gap-1 text-sm font-medium">
+            Type
+            <select aria-label="Type" className={productSelectClass} value={variant.key} onChange={(event) => choose(event.target.selectedIndex)}>
+              {variants.map((v) => (
+                <option key={v.key} value={v.key} data-object-type={v.key}>
+                  {v.name} · {v.width} × {isWallShape(v.shape) ? v.height : v.depth} cm
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <label className="grid gap-1 text-sm font-medium">
           Material
-          <select
-            className={productSelectClass}
-            aria-label="Material"
-            value={material}
-            onChange={(event) => {
-              const change = pickedMaterial(event.target.value)
-
-              setMaterial(change.material)
-              setColor(change.color ?? color)
-            }}
-          >
-            <option value="">None</option>
-            {object.materials.map((made) => <option key={made} value={made}>{made}</option>)}
-          </select>
+          {object ? (
+            <select className={productSelectClass} aria-label="Material" value={material} onChange={(event) => update(pickedMaterial(event.target.value))}>
+              <option value="">None</option>
+              {materials.map((made) => <option key={made} value={made}>{made}</option>)}
+            </select>
+          ) : (
+            <Input aria-label="Material" value={material} maxLength={BUILDER.materialLength} onChange={(event) => update({ material: event.target.value })} />
+          )}
         </label>
-        <ObjectStyleChoice shape={variant.shape} label={variant.label} value={style} onPick={setStyle} />
+        <ObjectStyleChoice shape={draft.shape} label={variant?.label ?? draft.label} value={draft.style} onPick={(style) => update({ style })} />
       </div>
 
-      <ColorChoice compact label="Color" value={color} colors={onWall && !hung ? BUILDER.frameColors : SWATCHES} onPick={setColor} />
+      <ColorChoice compact label="Color" value={draft.color} colors={onWall && !hung ? BUILDER.frameColors : SWATCHES} onPick={(color) => update({ color })} />
 
       <fieldset className="space-y-2">
         <legend className="text-sm font-medium">Size (cm)</legend>
         <div className={cn("grid gap-2", onWall && !hung ? "grid-cols-2" : "grid-cols-3")}>
-          <NumberField label="Width" value={size.width} min={BUILDER.item.min} max={BUILDER.item.max} onCommit={(width) => setSize({ ...size, width })} />
+          <NumberField label="Width" value={draft.width} min={BUILDER.item.min} max={maxWidth} onCommit={(width) => update({ width })} />
           {(!onWall || hung) && (
-            <NumberField
-              label={hung ? "Sticks out" : "Depth"}
-              value={size.depth}
-              min={BUILDER.item.min}
-              max={hung ? BUILDER.maxMountedDepth : BUILDER.item.max}
-              onCommit={(depth) => setSize({ ...size, depth })}
-            />
+            <NumberField label={hung ? "Sticks out" : "Depth"} value={draft.depth} min={BUILDER.item.min}
+              max={hung ? BUILDER.maxMountedDepth : BUILDER.item.max} onCommit={(depth) => update({ depth })} />
           )}
-          <NumberField label="Height" value={size.height} min={BUILDER.item.min} max={BUILDER.item.max} onCommit={(height) => setSize({ ...size, height })} />
+          <NumberField label={edit && hanging ? "Drop" : "Height"} value={draft.height} min={BUILDER.item.min} max={maxHeight} onCommit={(height) => update({ height })} />
         </div>
-        {hasParts(variant) && <p className="text-xs text-muted-foreground">Its parts (back run, corner leg{variant.form === ITEM_FORM.PShaped ? ", chaise" : ""}) can be resized one by one once it is in the room.</p>}
+        {!edit && hasParts(draft) && <p className="text-xs text-muted-foreground">Its parts (back run, corner leg{draft.form === ITEM_FORM.PShaped ? ", chaise" : ""}) can be resized one by one once it is in the room.</p>}
       </fieldset>
 
-      {!isCeilingLight(variant.shape) && variant.shape !== ITEM_SHAPE.Archway && (
+      {!hanging && draft.shape !== ITEM_SHAPE.Archway && (
         <details className="rounded-lg border px-3 py-2">
-          <summary className="cursor-pointer text-sm font-medium">Decorations{decorations.length > 0 && ` (${decorations.length})`}</summary>
+          <summary className="cursor-pointer text-sm font-medium">Decorations{decorations.length > 0 && " (" + decorations.length + ")"}</summary>
           <div className="pt-2">
-            <DecorationChoice suggestions={object.decorations ?? []} value={decorations} onChange={setDecorations} titled={false} />
+            <DecorationChoice suggestions={object?.decorations ?? []} value={decorations} onChange={(items) => update({ decorations: items })} titled={false} />
           </div>
         </details>
       )}
+
+      {edit && <EditObjectFields plan={plan} item={draft} worktopSpot={object?.worktop} onChange={update} />}
 
       <DialogFooter className="gap-2">
         {onBack ? (
@@ -178,14 +215,16 @@ export function AddObjectChoices({
             Back
           </Button>
         ) : (
-          <Button variant="outline" onClick={onClose}>
-            Cancel
+          <Button variant="outline" onClick={onClose}>Cancel</Button>
+        )}
+        {edit ? (
+          <Button once disabled={!draft.label.trim()} onClick={confirm} data-save-object>Save changes</Button>
+        ) : (
+          <Button className="h-auto min-h-9 whitespace-normal" once onClick={confirm} data-add-object>
+            <PlusIcon data-icon="inline-start" />
+            Add {name}
           </Button>
         )}
-        <Button className="h-auto min-h-9 whitespace-normal" once onClick={confirm} data-add-object>
-          <PlusIcon data-icon="inline-start" />
-          Add {name}
-        </Button>
       </DialogFooter>
     </>
   )

@@ -1,10 +1,10 @@
 // The room builder, in the browser: the walls step and the floor step (a new room is furnished for its type and size
 // unless the user unticks it), then the floor plan: an object dropped from the
-// catalog lands where it is let go; dragging moves it, its corner handle resizes it, the inspector sizes and colors it;
+// catalog lands where it is let go; dragging moves it, its corner handle resizes it, the edit dialog sizes and colors it;
 // overlapping objects are outlined; "Describe an object" (the fake AI) adds one; the plan is saved and comes back after
 // a reload; the catalog's sections collapse, and a click opens a dialog to choose an object's type, color and size;
 // a furnished room comes dressed (curtains, decorations, materials, things on its walls, a finish for its type); an
-// object's material is picked in the inspector; the walls' finish, an accent wall and the time of day redraw the 3D view;
+// object's material is picked in the edit dialog; the walls' finish, an accent wall and the time of day redraw the 3D view;
 // a P-shaped sofa's parts resize one by one; a window is placed exactly on its wall in the wall view, and a door dropped near a wall lands on it; the 3D
 // view draws the room, and clicking a wall turns it to look at that wall; Generate photo asks for a style and extra
 // instructions, then (the fake AI) makes the picked views' photos one room and opens its photo page; phone layout.
@@ -29,6 +29,44 @@ const clickInDialog = async (selector) => {
   await page.$eval(selector, (b) => b.scrollIntoView({ block: 'center' }))
   await page.click(selector)
 }
+/** Opens the selected product's dialog and waits for its editable draft. */
+const editDialog = '[data-edit-object-dialog]'
+const editObject = async () => {
+  await clickInDialog('[data-edit-object]')
+  await page.waitForSelector(editDialog + ' input[aria-label=Name]')
+}
+const closeEdit = () => until(page, () => !document.querySelector('[data-edit-object-dialog]'), { label: 'editor closed' })
+const saveObject = async () => {
+  await clickInDialog(editDialog + ' [data-save-object]')
+  await closeEdit()
+}
+const editNumber = async (label, value) => {
+  const selector = editDialog + ` input[aria-label="${label}"]`
+
+  await clickInDialog(selector)
+  await page.keyboard.down('Control')
+  await page.keyboard.press('a')
+  await page.keyboard.up('Control')
+  await page.keyboard.type(String(value))
+}
+
+/** A point of the plan where the pointer lands on what `hit` says (another object can lie over part of one). */
+const pointOn = (hit) => page.$eval('[data-plan-canvas]', (svg, hit) => {
+  const r = svg.getBoundingClientRect()
+
+  for (let fy = 0.1; fy < 1; fy += 0.05) {
+    for (let fx = 0.1; fx < 1; fx += 0.05) {
+      const [x, y] = [r.x + r.width * fx, r.y + r.height * fy]
+
+      if (document.elementFromPoint(x, y)?.matches(hit)) {
+        return { x, y }
+      }
+    }
+  }
+
+  return null
+}, hit)
+
 /** The saved plan once it passes a check (the builder saves a moment after a change), or as it is after 10 s. */
 const storedOnce = async (check) => {
   for (let tries = 0; tries < 40; tries++) {
@@ -220,16 +258,32 @@ try {
   await frame()
   step('Ctrl+C and Ctrl+V work on a Cyrillic keyboard too', cyrillic.items.length === countBefore + 1, `${countBefore} → ${cyrillic.items.length}`)
 
-  // 4. The inspector sets its height and color; turning swaps its footprint.
-  await page.click('[data-inspector-item] input[aria-label=Height]', { count: 3 })
-  await page.type('[data-inspector-item] input[aria-label=Height]', '90')
-  await page.click('[data-inspector-item] [aria-label="Color #4A6274"]')
-  await page.evaluate(() => [...document.querySelectorAll('[data-inspector-item] button')].find((b) => b.textContent.startsWith('Turn')).click())
+  // 4. Edit previews a draft; cancelling discards it and saving updates the selected product in place.
+  const beforeEdit = await stored()
+  await editObject()
+  const originalHeight = await page.$eval(editDialog + ' input[aria-label=Height]', (input) => Number(input.value))
+  await editNumber('Height', 91)
+  await page.keyboard.press('Escape')
+  await closeEdit()
+  const cancelled = await stored()
+  const readOnly = !(await page.$('[data-inspector-item] input, [data-inspector-item] select')) && !!(await page.$('[data-product-summary]'))
+
+  step('The edit dialog opens with the saved size; cancelling keeps it and the sidebar is read-only',
+    originalHeight === beforeEdit.items[0].height && JSON.stringify(cancelled.items) === JSON.stringify(beforeEdit.items) && readOnly)
+
+  await editObject()
+  await editNumber('Height', 90)
+  await clickInDialog(editDialog + ' [aria-label="Color #4A6274"]')
+  await clickInDialog(editDialog + ' [data-edit-rotate]')
+  await saveObject()
   await frame()
   await saved()
   const styled = (await stored()).items[0]
 
-  step('The inspector sets the height and color, and turns it', styled.height === 90 && styled.color === '#4A6274' && styled.rotation === 90, JSON.stringify(styled))
+  const summaryHeight = await page.$eval('[data-product-value=Height]', (value) => value.textContent)
+  step('Saving replaces the selected product and updates the right panel',
+    styled.height === 90 && styled.color === '#4A6274' && styled.rotation === 90 && summaryHeight === '90 cm'
+      && (await stored()).items.length === beforeEdit.items.length, JSON.stringify(styled))
   // Turned a quarter, its front (F) faces the left wall and its back (B) the right wall.
   const marks = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-plan-canvas] [data-item="0"] [data-facing-mark]')]
     .map((m) => [m.dataset.facingMark, m.getBoundingClientRect().x])))
@@ -266,7 +320,7 @@ try {
 
   // 7b. The catalog: its sections collapse and expand. Clicking the sofa opens a dialog with its three types, a color
   //     and a size; the P-shaped one is added in the chosen color, drawn as a P. Its parts resize one by one: the back
-  //     run by its handle on the plan, the chaise in the inspector. Choosing its first type in the inspector makes it a
+  //     run by its handle on the plan, the chaise in the edit dialog. Choosing its first type in the inspector makes it a
   //     three-seat sofa where it stands. Then it is deleted, so the room is as before.
   await page.click('[data-catalog-section=objects] [data-section-toggle]')
   // It slides shut, then its objects leave the page.
@@ -307,7 +361,7 @@ try {
     collapsed && types.join() === 'standard,corner,p-shaped' && corner.form === 'PShaped' && corner.width === 300 && corner.color === '#4A6274' && drawnP && !!corner.parts
       && firstMaterial === 'linen' && corner.material === 'wool' && corner.style === 'RolledTufted',
     `collapsed ${collapsed}; types ${types}; ${corner.label} ${corner.width}×${corner.depth} ${corner.color} ${firstMaterial} → ${corner.material} ${JSON.stringify(corner.parts)}`)
-  const inInspector = await page.evaluate(() => [...document.querySelectorAll('[data-inspector-item] [data-decoration][aria-checked=true]')].map((d) => d.dataset.decoration))
+  const inInspector = await page.$eval('[data-product-value=Decorations]', (value) => value.textContent.split(', '))
 
   step('The dialog offers five decorations and Other; the chosen ones are saved and shown in the inspector',
     offered.length === 5 && offered.includes('cushions') && JSON.stringify(corner.decorations) === '["cushions","candles","knitted pouf"]' && inInspector.join() === 'cushions,candles,knitted pouf',
@@ -320,43 +374,59 @@ try {
   await page.mouse.move(runHandle.x + runHandle.width / 2, runHandle.y + runHandle.height / 2 + 25, { steps: 5 })
   await page.mouse.up()
   await frame()
-  await page.click('[data-part-fields] input[aria-label="Chaise width"]', { count: 3 })
-  await page.type('[data-part-fields] input[aria-label="Chaise width"]', '200')
-  await page.keyboard.press('Tab')
+  await editObject()
+  const prefilled = await page.$eval(editDialog, (dialog) => ({
+    type: dialog.querySelector('select[aria-label=Type]').value,
+    material: dialog.querySelector('select[aria-label=Material]').value,
+    style: dialog.querySelector('select[aria-label=Style]').value,
+    color: dialog.querySelector('[aria-label="Color #4A6274"]').getAttribute('aria-checked'),
+  }))
+
+  step('The editor restores the saved type, style, material and color',
+    prefilled.type === 'p-shaped' && prefilled.material === 'wool' && prefilled.style === 'RolledTufted' && prefilled.color === 'true',
+    JSON.stringify(prefilled))
+  await editNumber('Chaise width', 200)
+  await saveObject()
   await frame()
   await saved()
   const resized = (await stored()).items[3]
 
   await shot('builder-parts')
-  step('A P-shaped sofa\'s parts resize one by one: the back run by its handle, the chaise in the inspector',
+  step('A P-shaped sofa\'s parts resize one by one: the back run by its handle, the chaise in the edit dialog',
     resized.parts.runDepth > corner.parts.runDepth && resized.parts.chaiseWidth === 200 && resized.parts.legWidth === corner.parts.legWidth && resized.width === 300,
     `${JSON.stringify(corner.parts)} → ${JSON.stringify(resized.parts)}`)
 
-  await page.click('[data-inspector-item] [data-variation=standard]')
+  await editObject()
+  await page.select(editDialog + ' select[aria-label=Type]', 'standard')
+  await saveObject()
   await frame()
   await saved()
   const straight = (await stored()).items[3]
 
-  step('Choosing another type in the inspector changes it where it stands',
+  step('Choosing another type in the edit dialog changes it where it stands',
     straight.label === 'three-seat sofa' && straight.form === 'Standard' && !straight.parts && straight.width === 220 && straight.x === resized.x,
     `${straight.label} ${straight.width}×${straight.depth}, parts ${JSON.stringify(straight.parts)}`)
 
   // 7b. Its material: the sofa's offered ones (wool, picked in the dialog), then velvet, then None.
-  const materials = await page.$$eval('[data-inspector-item] [data-material]', (b) => b.map((x) => x.dataset.material))
+  await editObject()
+  const materials = await page.$$eval(editDialog + ' select[aria-label=Material] option', (options) => options.map((option) => option.value))
   const startedIn = straight.material
 
-  await page.click('[data-inspector-item] [data-material=velvet]')
+  await page.select(editDialog + ' select[aria-label=Material]', 'velvet')
+  await saveObject()
   await frame()
   await saved()
   const velvet = (await stored()).items[3].material
 
-  await page.click('[data-inspector-item] [data-material=none]')
+  await editObject()
+  await page.select(editDialog + ' select[aria-label=Material]', '')
+  await saveObject()
   await frame()
   await saved()
   const plainSofa = (await stored()).items[3].material
 
-  step('The inspector offers the sofa\u2019s materials and saves the one picked, or none',
-    startedIn === 'wool' && materials.includes('velvet') && materials.at(-1) === 'none' && velvet === 'velvet' && plainSofa === '',
+  step('The edit dialog offers the sofa\u2019s materials and saves the one picked, or none',
+    startedIn === 'wool' && materials.includes('velvet') && materials[0] === '' && velvet === 'velvet' && plainSofa === '',
     `${materials.join(' ')}: ${startedIn} → ${velvet} → "${plainSofa}"`)
   await page.evaluate(() => [...document.querySelectorAll('[data-inspector-item] button')].find((b) => b.textContent.trim() === 'Delete').click())
   await frame()
@@ -387,7 +457,7 @@ try {
     JSON.stringify({ offOnPlan, onInWall }))
 
   // 8. A window: clicking it puts it on the wall shown (the back wall), straight on; dragging it there moves it along
-  //    the wall and up, and the inspector places it exactly from the wall's left corner.
+  //    the wall and up, and the edit dialog places it exactly from the wall's left corner.
   await addFromDialog('window')
   await page.waitForSelector('[data-wall-view="0"] [data-opening=Window]')
   await saved()
@@ -409,8 +479,9 @@ try {
   await saved()
   const dragged = (await stored()).items[3]
 
-  await page.click('[data-inspector-opening] input[aria-label="From left corner"]', { count: 3 })
-  await page.type('[data-inspector-opening] input[aria-label="From left corner"]', '30')
+  await editObject()
+  await editNumber('From left corner', 30)
+  await saveObject()
   await frame()
   await saved()
   const exact = (await stored()).items[3]
@@ -427,7 +498,7 @@ try {
 
   step('In the wall view, the objects in the room stand in front of the windows and doors',
     order.objects > 0 && order.opening < order.object && order.handle > order.object, JSON.stringify(order))
-  step('A window goes on the wall in view, drags into place, and sits exactly where the inspector says',
+  step('A window goes on the wall in view, drags into place, and sits exactly where the edit dialog sets it',
     added.wall === 0 && added.elevation === 90 && added.x === 200 && Math.abs(dragged.x - 250) <= 2 && Math.abs(dragged.elevation - 100) <= 2
       && exact.x === 90 && !!(await page.$('[data-wall-view] [data-measurements]')),
     `added ${added.wall} x ${added.x} at ${added.elevation}; dragged x ${dragged.x} at ${dragged.elevation}; exact x ${exact.x}`)
@@ -438,8 +509,9 @@ try {
   const twin = (await stored()).items.at(-1)
   const apart = await page.evaluate(() => document.querySelectorAll('[data-wall-view] [data-clash]').length)
 
-  await page.click('[data-inspector-opening] input[aria-label="From left corner"]', { count: 3 })
-  await page.type('[data-inspector-opening] input[aria-label="From left corner"]', '30')
+  await editObject()
+  await editNumber('From left corner', 30)
+  await saveObject()
   await frame()
   await saved()
   const together = await page.evaluate(() => ({ wall: document.querySelectorAll('[data-wall-view] [data-clash]').length }))
@@ -493,12 +565,11 @@ try {
     leftOf(capped) === leftOf(startWindow) && capped.elevation === startWindow.elevation && rightOf(capped) <= wallEnd && capped.elevation + capped.height <= roomTop
       && new Set(heldAt).size === 1 && Math.abs(leftOf(leftward2) - (leftOf(capped) - 20)) <= 2 && rightOf(leftward2) === rightOf(capped),
     `${leftOf(startWindow)}–${rightOf(startWindow)} → ${leftOf(capped)}–${rightOf(capped)} (bottom ${capped.elevation}, top ${capped.elevation + capped.height}) → ${leftOf(leftward2)}–${rightOf(leftward2)}; positions ${heldAt.join(' ')}`)
-  await page.click('[data-inspector-opening] input[aria-label="Width"]', { count: 3 })
-  await page.type('[data-inspector-opening] input[aria-label="Width"]', String(startWindow.width))
-  await page.click('[data-inspector-opening] input[aria-label="Height"]', { count: 3 })
-  await page.type('[data-inspector-opening] input[aria-label="Height"]', String(startWindow.height))
-  await page.click('[data-inspector-opening] input[aria-label="From left corner"]', { count: 3 })
-  await page.type('[data-inspector-opening] input[aria-label="From left corner"]', String(leftOf(startWindow)))
+  await editObject()
+  await editNumber('Width', startWindow.width)
+  await editNumber('Height', startWindow.height)
+  await editNumber('From left corner', leftOf(startWindow))
+  await saveObject()
   await frame()
   await saved()
 
@@ -729,8 +800,9 @@ try {
     drawnFirst >= 1 && drawnAfter >= drawnFirst + 2 && turnedAngle !== startAngle, `versions ${drawnFirst} → ${drawnAfter}, angle ${startAngle} → ${turnedAngle}`)
   await clickInDialog('[data-add-object-dialog] [data-add-object]')
   await until(page, () => !document.querySelector('[data-add-object-dialog]'), { label: 'sofa added' })
-  await page.waitForSelector('[data-leg-side=Left]')
-  await page.click('[data-leg-side=Left]')
+  await editObject()
+  await clickInDialog(editDialog + ' [data-leg-side=Left]')
+  await saveObject()
   const withSofa = await storedOnce((plan) => plan.items.some((i) => i.parts?.legLeft))
   const pIndex = withSofa.items.findIndex((i) => i.form === 'PShaped')
   const mirrored = await page.evaluate((i) => !!document.querySelector(`[data-plan-canvas] [data-item="${i}"] g[transform*="scale(-1"]`), pIndex)
@@ -972,6 +1044,30 @@ try {
 
   step('The builder and its four view tabs fit a narrow phone', narrowFits)
 
+  // Select on the narrow phone, then check the editor with this same selection at both widths.
+  await page.waitForSelector('[data-plan-canvas] [data-item="0"]')
+  await page.$eval('[data-plan-canvas]', (svg) => svg.scrollIntoView({ block: 'center' }))
+  const productPoint = await pointOn('[data-item="0"] *')
+
+  if (!productPoint) throw new Error('No visible point on the sofa')
+  await page.mouse.click(productPoint.x, productPoint.y)
+
+  for (const [width, height] of [[320, 568], [390, 844]]) {
+    await page.setViewport({ width, height })
+    await editObject()
+    await editNumber('Height', 91)
+    const fits = await page.$eval(editDialog, (dialog) => {
+      const box = dialog.getBoundingClientRect()
+
+      return box.left >= 0 && box.right <= innerWidth && box.top >= 0 && box.bottom <= innerHeight
+        && dialog.scrollWidth <= dialog.clientWidth
+    })
+
+    await clickInDialog(editDialog + ' button::-p-text(Cancel)')
+    await closeEdit()
+    step(`Product editing fits at ${width}px, with Cancel reachable`, fits)
+  }
+
   // The furnished bedroom, for a look at its suggested layout.
   await page.setViewport({ width: 1440, height: 900 })
   await page.goto(`${WEB}/build/${furnished.id}`, { waitUntil: 'networkidle0' })
@@ -992,23 +1088,6 @@ try {
 
     return { x: r.x + r.width / 2, y: r.y + r.height / 2 }
   })
-  /** A point of the plan where the pointer lands on what `hit` says (another object can lie over part of one). */
-  const pointOn = (hit) => page.$eval('[data-plan-canvas]', (svg, hit) => {
-    const r = svg.getBoundingClientRect()
-
-    for (let fy = 0.1; fy < 1; fy += 0.05) {
-      for (let fx = 0.1; fx < 1; fx += 0.05) {
-        const [x, y] = [r.x + r.width * fx, r.y + r.height * fy]
-
-        if (document.elementFromPoint(x, y)?.matches(hit)) {
-          return { x, y }
-        }
-      }
-    }
-
-    return null
-  }, hit)
-
   await page.click('[role=tab]::-p-text(Plan)')
   await page.waitForSelector('[data-plan-canvas] [data-item]')
   const wholeBox = await viewBoxNow()
@@ -1156,14 +1235,16 @@ try {
   await page.click('[role=tab]::-p-text(Ceiling)')
   await page.waitForSelector('[data-ceiling-lights]')
   await page.click('[data-add-ceiling-light="Chandelier"]')
+  await editObject()
   await page.waitForSelector('[data-light-switch]')
   const lightPanel = await page.evaluate(() => ({
     drop: !!document.querySelector('input[aria-label="Drop"]'),
     switch: document.querySelector('[data-light-switch]')?.dataset.lightSwitch,
-    decorations: !!document.querySelector('[data-inspector-item] [data-decoration]'),
+    decorations: !!document.querySelector('[data-edit-object-dialog] details'),
   }))
 
-  await page.click('[data-light="on"]')
+  await clickInDialog(editDialog + ' [data-light="on"]')
+  await saveObject()
   const switchedOn = await storedOnce((plan) => plan.items.some((item) => item.shape === 'Chandelier' && item.lit === true))
   const brightness = () => page.$eval('[data-view-3d]', (canvas) => {
     const copy = document.createElement('canvas')
@@ -1366,9 +1447,10 @@ try {
   const tableAt = await page.$eval(`[data-plan-canvas] [data-item="${table}"]`, (el) => { const r = el.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 } })
 
   await page.mouse.click(tableAt.x, tableAt.y)
-  await page.waitForSelector('[data-material=walnut]')
-  await page.click('[data-material=walnut]')
-  await page.click('[data-sheen=Gloss]')
+  await editObject()
+  await page.select(editDialog + ' select[aria-label=Material]', 'walnut')
+  await clickInDialog(editDialog + ' [data-sheen=Gloss]')
+  await saveObject()
   const glossy = await storedOnce((plan) => plan.items[table].sheen === 'Gloss' && plan.items[table].material === 'walnut')
 
   await page.keyboard.press('Escape')

@@ -1,6 +1,6 @@
-import { ITEM_SHAPE, OBJECT_STYLES, type ItemShape, type ObjectStyle } from "@/lib/constants"
+import { ITEM_SHAPE, type ItemShape, type ObjectStyle } from "@/lib/constants"
 import { isCabinet } from "./fittings"
-import { catalogDesigns } from "./catalog-designs"
+import { catalogDesigns, objectStyleName } from "./catalog-designs"
 import { isCeilingLight } from "./lights"
 
 /** Retail style families drawn from Wayfair’s furniture and bed style guides and IKEA’s Shop by Style catalog. */
@@ -47,37 +47,6 @@ function stylesFor(shape: ItemShape, label: string): readonly ObjectStyle[] {
 /** Native select styling shared by the product choices. */
 export const productSelectClass = "h-10 w-full min-w-0 rounded-lg border border-input bg-background px-2 text-sm focus-visible:outline-primary"
 
-/** Uses product terminology where two catalog pieces share the same construction. */
-function designName(label: string, style: ObjectStyle) {
-  if (/^glass-front upper cabinets$/i.test(label)) {
-    const glassNames: Partial<Record<ObjectStyle, string>> = {
-      SlabBarFront: "Glass doors · long bar pulls",
-      ShakerKnobFront: "Framed glass · knobs",
-      FlutedEdgeFront: "Fluted glass · edge pulls",
-      HandlelessFront: "Glass doors · recessed pulls",
-      ShakerCupFront: "Framed glass · cup pulls",
-    }
-
-    return glassNames[style] ?? OBJECT_STYLES[style]
-  }
-
-  if (/armchair|club chair/i.test(label) && style === "BenchSeat") {
-    return "Single seat cushion · slim arms"
-  }
-
-  if (/sideboard|highboard/i.test(label)) {
-    if (style === "OpenMedia") {
-      return "Open display shelves · low plinth"
-    }
-
-    if (style === "ShakerMedia") {
-      return "Framed doors · open display shelf"
-    }
-  }
-
-  return OBJECT_STYLES[style]
-}
-
 /** Chooses an individual product’s design style, including its original catalog appearance. */
 export function ObjectStyleChoice({ shape, label, value, onPick }: { shape: ItemShape; label: string; value?: ObjectStyle | null; onPick: (style: ObjectStyle | null) => void }) {
   const styles = stylesFor(shape, label)
@@ -88,7 +57,7 @@ export function ObjectStyleChoice({ shape, label, value, onPick }: { shape: Item
       Style
       <select aria-label="Style" className={productSelectClass} value={value ?? ""} onChange={(event) => onPick((event.target.value || null) as ObjectStyle | null)}>
         <option value="">Catalog original</option>
-        {choices.map((style) => <option key={style} value={style}>{designName(label, style)}</option>)}
+        {choices.map((style) => <option key={style} value={style}>{objectStyleName(label, style)}</option>)}
       </select>
     </label>
   )
