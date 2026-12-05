@@ -6,6 +6,7 @@ import { cn } from "cn"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
+import { NativeSelect } from "@/components/ui/native-select"
 import { BUILDER, ITEM_FORM, ITEM_SHAPE, MESSAGES, SWATCHES } from "@/lib/constants"
 import { withArticle } from "@/lib/utils"
 import type { CatalogObject, Plan, PlanItem } from "./api"
@@ -18,7 +19,7 @@ import { ColorChoice, NumberField } from "./fields"
 import { isCeilingLight } from "./lights"
 import { pickedMaterial } from "./materials"
 import { ObjectPreviewView } from "./object-preview-view"
-import { ObjectStyleChoice, productSelectClass } from "./object-style"
+import { ObjectStyleChoice } from "./object-style"
 import { nearestWall, wallLength, wallName, wallPoint } from "./room-outline"
 import { hasCustomTableTop, hasEqualTableSides, hasTableTop, TABLE_TOP_NAMES, tableDisplayLabel, tableTopForm, type TableTopForm } from "./table-top"
 
@@ -186,22 +187,22 @@ export function AddObjectChoices({ plan, object, wall, edit, onClose, onBack }: 
         {variant && (
           <label className="grid gap-1 text-sm font-medium">
             Type
-            <select aria-label="Type" className={productSelectClass} value={variant.key} onChange={(event) => choose(event.target.selectedIndex)}>
+            <NativeSelect aria-label="Type" value={variant.key} onChange={(event) => choose(event.target.selectedIndex)}>
               {variants.map((v) => (
                 <option key={v.key} value={v.key} data-object-type={v.key}>
                   {v.name} · {v.width} × {isWallShape(v.shape) ? v.height : v.depth} cm
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </label>
         )}
         <label className="grid gap-1 text-sm font-medium">
           Material
           {object ? (
-            <select className={productSelectClass} aria-label="Material" value={material} onChange={(event) => update(pickedMaterial(event.target.value))}>
+            <NativeSelect aria-label="Material" value={material} onChange={(event) => update(pickedMaterial(event.target.value))}>
               <option value="">None</option>
               {materials.map((made) => <option key={made} value={made}>{made}</option>)}
-            </select>
+            </NativeSelect>
           ) : (
             <Input aria-label="Material" value={material} maxLength={BUILDER.materialLength} onChange={(event) => update({ material: event.target.value })} />
           )}
@@ -214,7 +215,7 @@ export function AddObjectChoices({ plan, object, wall, edit, onClose, onBack }: 
       {table && (
         <label className="grid gap-1 text-sm font-medium">
           Tabletop shape
-          <select aria-label="Tabletop shape" className={productSelectClass} value={topForm}
+          <NativeSelect aria-label="Tabletop shape" value={topForm}
             onChange={(event) => {
               const form = event.target.value as TableTopForm | typeof ITEM_FORM.LShaped
               const side = Math.max(draft.width, draft.depth)
@@ -225,7 +226,7 @@ export function AddObjectChoices({ plan, object, wall, edit, onClose, onBack }: 
               <option value={ITEM_FORM.LShaped}>L-shaped</option>
             )}
             {Object.entries(TABLE_TOP_NAMES).map(([form, label]) => <option key={form} value={form}>{label}</option>)}
-          </select>
+          </NativeSelect>
         </label>
       )}
 

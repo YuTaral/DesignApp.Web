@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { useQueryClient } from "@tanstack/react-query"
 import { Link, useNavigate, useSearch } from "@tanstack/react-router"
 import { ArrowLeftIcon, ArrowRightIcon, BoxIcon, ImageIcon } from "lucide-react"
 import { toast } from "sonner"
@@ -9,6 +10,8 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { createPlan } from "@/features/builder/api"
+import { BuildProgress } from "@/features/builder/build-progress"
+import { changeBuildStep } from "@/features/builder/build-motion"
 import { FloorChoice, FloorColorChoice } from "@/features/builder/floor-choice"
 import { PhotoStart } from "@/features/builder/photo-start"
 import { useDesign } from "@/features/designs/api"
@@ -22,11 +25,14 @@ import { ColorChoice, NumberField } from "@/features/builder/fields"
 import { useAiAvailability } from "@/features/rooms/api"
 import { useAiChoice } from "@/features/upload/use-ai-choice"
 import { errorMessage } from "@/lib/api"
-import { BUILD_STEP, BUILDER, FLOOR_TYPE_NAMES, MESSAGES, ROOM_TYPE, ROOM_TYPE_NAMES, ROUTES, type BuildStep, type FloorType, type RoomType } from "@/lib/constants"
+import { BUILD_MOTION, BUILD_STEP, BUILDER, FLOOR_TYPE_NAMES, MESSAGES, QUERY_KEYS, ROOM_TYPE, ROOM_TYPE_NAMES, ROUTES, type BuildStep, type FloorType, type RoomType } from "@/lib/constants"
 import { SwatchFan } from "@/components/swatch-fan"
 
 /** The steps before the floor plan: how to start, then the walls and the floor, or the photo. */
 type Step = "start" | BuildStep
+
+/** Where each step comes in Build a room, to tell going forward from going back. */
+const STEP_ORDER: Record<Step, number> = { start: 0, [BUILD_STEP.Walls]: 1, [BUILD_STEP.Photo]: 1, [BUILD_STEP.Floor]: 2 }
 
 /** The two ways to start, each with what it does. */
 const STARTS = [
@@ -54,6 +60,7 @@ const STARTS = [
  */
 export function BuildPage() {
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const availability = useAiAvailability().data
   const [ai] = useAiChoice(availability)
   const search = useSearch({ from: ROUTES.build })
@@ -81,9 +88,11 @@ export function BuildPage() {
   const banner = shownDesign && <TargetBanner design={shownDesign} what={"room\u2019s photos"} />
   const askingNew = asking || (signedIn && designs?.length === 0 && needsChoice && !dismissed)
 
-  /** Goes to a step, as a new page in the browser's history (so Back comes back). */
+  /** Goes to a step, as a new page in the browser's history (so Back comes back), sliding the way it goes. */
   const setStep = (next: Step) => {
-    void navigate({ to: ROUTES.build, search: { ...search, step: next === "start" ? undefined : next } })
+    const motion = STEP_ORDER[next] < STEP_ORDER[step] ? BUILD_MOTION.Back : BUILD_MOTION.Forward
+
+    void changeBuildStep(motion, () => navigate({ to: ROUTES.build, search: { ...search, step: next === "start" ? undefined : next } }))
   }
 
   /**
@@ -106,7 +115,9 @@ export function BuildPage() {
         availability?.canChoose ? ai : undefined
       )
 
-      await navigate({ to: ROUTES.plan, params: { planId: plan.id } })
+      // The plan is already known: the floor plan opens with it at once, as the page dives into it.
+      queryClient.setQueryData(QUERY_KEYS.plan(plan.id), plan)
+      await changeBuildStep(BUILD_MOTION.Enter, () => navigate({ to: ROUTES.plan, params: { planId: plan.id } }))
     } catch (error) {
       toast.error(errorMessage(error))
       setBusy(false)
@@ -218,8 +229,8 @@ export function BuildPage() {
           }
         }}
       >
+        <BuildProgress step={step === BUILD_STEP.Walls ? 1 : 2} />
         <PageTitle
-          eyebrow={`Step ${step === BUILD_STEP.Walls ? 1 : 2} of 3`}
           title={step === BUILD_STEP.Walls ? "Build a room" : "Choose the floor"}
           description={
             step === BUILD_STEP.Walls

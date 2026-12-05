@@ -1,3 +1,4 @@
+import { NativeSelect } from "@/components/ui/native-select"
 import { ITEM_SHAPE, type ItemShape, type ObjectStyle } from "@/lib/constants"
 import { isCabinet } from "./fittings"
 import { catalogDesigns, objectStyleName } from "./catalog-designs"
@@ -44,9 +45,6 @@ function stylesFor(shape: ItemShape, label: string, current?: ObjectStyle | null
   }
 }
 
-/** Native select styling shared by the product choices. */
-export const productSelectClass = "h-10 w-full min-w-0 rounded-lg border border-input bg-background px-2 text-sm outline-none transition-[color,box-shadow] focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-
 /** Chooses an individual product’s design style, including its original catalog appearance. */
 export function ObjectStyleChoice({ shape, label, value, onPick }: { shape: ItemShape; label: string; value?: ObjectStyle | null; onPick: (style: ObjectStyle | null) => void }) {
   const styles = stylesFor(shape, label, value)
@@ -55,10 +53,10 @@ export function ObjectStyleChoice({ shape, label, value, onPick }: { shape: Item
   return (
     <label className="grid gap-1 text-sm font-medium">
       Style
-      <select aria-label="Style" className={productSelectClass} value={value ?? ""} onChange={(event) => onPick((event.target.value || null) as ObjectStyle | null)}>
+      <NativeSelect aria-label="Style" value={value ?? ""} onChange={(event) => onPick((event.target.value || null) as ObjectStyle | null)}>
         <option value="">Catalog original</option>
         {choices.map((style) => <option key={style} value={style}>{objectStyleName(label, style)}</option>)}
-      </select>
+      </NativeSelect>
     </label>
   )
 }

@@ -476,6 +476,14 @@ export const BUILD_STEP = { Walls: "walls", Floor: "floor", Photo: "photo" } as 
 
 export type BuildStep = (typeof BUILD_STEP)[keyof typeof BUILD_STEP]
 
+/**
+ * How Build a room moves between its steps (see index.css): the next step slides in from the right, Back slides the
+ * earlier one in from the left, and the last step dives into the floor plan, the room's outline growing into it.
+ */
+export const BUILD_MOTION = { Forward: "forward", Back: "back", Enter: "enter" } as const
+
+export type BuildMotion = (typeof BUILD_MOTION)[keyof typeof BUILD_MOTION]
+
 /** Which end of an L- or P-shaped object's back run its corner leg is at (ItemPartsRequest.LegLeft). */
 export const LEG_SIDE = { Left: "Left", Right: "Right" } as const
 

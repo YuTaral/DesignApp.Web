@@ -2,6 +2,7 @@ import { PencilIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
+import { NativeSelect } from "@/components/ui/native-select"
 import type { Design } from "@/features/designs/api"
 import { roomCount } from "@/features/designs/format"
 import { LIMITS } from "@/lib/constants"
@@ -40,27 +41,28 @@ export function DesignPicker({
         Design
       </Label>
       <div className="flex flex-wrap items-center gap-2">
-        <select
-          id="build-design"
-          value={value}
-          onChange={(event) => (event.target.value === NEW ? onNew() : onPick(event.target.value))}
-          className="h-9 min-w-0 flex-1 rounded-lg border bg-background px-2.5 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50 sm:max-w-sm"
-          data-design-select
-        >
-          <option value="" disabled>
-            Choose the design the room goes into
-          </option>
-          {designs.map((design) => {
-            const full = design.rooms.length >= LIMITS.design.rooms
+        <div className="min-w-0 flex-1 sm:max-w-sm">
+          <NativeSelect
+            id="build-design"
+            value={value}
+            onChange={(event) => (event.target.value === NEW ? onNew() : onPick(event.target.value))}
+            data-design-select
+          >
+            <option value="" disabled>
+              Choose the design the room goes into
+            </option>
+            {designs.map((design) => {
+              const full = design.rooms.length >= LIMITS.design.rooms
 
-            return (
-              <option key={design.id} value={design.id} disabled={full}>
-                {design.name} ({full ? "full" : roomCount(design.rooms.length)})
-              </option>
-            )
-          })}
-          <option value={NEW}>{newDesign ? `New: ${newDesign.name}` : "+ New design\u2026"}</option>
-        </select>
+              return (
+                <option key={design.id} value={design.id} disabled={full}>
+                  {design.name} ({full ? "full" : roomCount(design.rooms.length)})
+                </option>
+              )
+            })}
+            <option value={NEW}>{newDesign ? `New: ${newDesign.name}` : "+ New design\u2026"}</option>
+          </NativeSelect>
+        </div>
         {newDesign && value === NEW && (
           <Button type="button" variant="ghost" size="sm" onClick={onNew}>
             <PencilIcon data-icon="inline-start" />

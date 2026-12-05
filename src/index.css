@@ -168,6 +168,134 @@
   }
 }
 /*
+ * Build a room's step transitions (view transitions started by changeBuildStep, which sets the direction as
+ * <html data-build-motion>). The header stays put. Forward: the step slides out to the left and the next one slides in
+ * from the right, slightly blurred; back is the mirror image. The progress bar stays still while its fills grow or
+ * shrink, and the room's outline keeps its place. Into the floor plan: the page dives forward (grows and fades) while
+ * the plan rises into view, and the room's outline grows into the floor plan. The page itself (root) is what slides:
+ * Firefox doesn't let clicks reach an element with its own view-transition-name while it plays, so only parts nobody
+ * clicks are named. Clicks pass through the transition layer (Chromium) to the page while it plays.
+ */
+::view-transition {
+  pointer-events: none;
+}
+html[data-build-motion] [data-site-header] { view-transition-name: site-header; }
+[data-build-progress] { view-transition-name: build-progress; }
+[data-build-progress-fill="0"] { view-transition-name: build-progress-0; }
+[data-build-progress-fill="1"] { view-transition-name: build-progress-1; }
+[data-build-progress-fill="2"] { view-transition-name: build-progress-2; }
+[data-room-outline], html[data-build-motion="enter"] [data-plan-canvas] { view-transition-name: room-outline; }
+
+html[data-build-motion]::view-transition-group(*) {
+  animation-duration: 420ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+html[data-build-motion="forward"]::view-transition-old(root) {
+  animation: 260ms cubic-bezier(0.4, 0, 1, 1) both build-out-left;
+}
+html[data-build-motion="forward"]::view-transition-new(root) {
+  animation: 420ms cubic-bezier(0.22, 1, 0.36, 1) 80ms both build-in-right;
+}
+html[data-build-motion="back"]::view-transition-old(root) {
+  animation: 260ms cubic-bezier(0.4, 0, 1, 1) both build-out-right;
+}
+html[data-build-motion="back"]::view-transition-new(root) {
+  animation: 420ms cubic-bezier(0.22, 1, 0.36, 1) 80ms both build-in-left;
+}
+html[data-build-motion="enter"]::view-transition-old(root) {
+  animation: 320ms cubic-bezier(0.4, 0, 1, 1) both build-dive-out;
+}
+html[data-build-motion="enter"]::view-transition-new(root) {
+  animation: 520ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both build-dive-in;
+}
+html[data-build-motion="enter"]::view-transition-group(room-outline) {
+  animation-duration: 600ms;
+}
+
+@keyframes build-out-left { to { opacity: 0; transform: translateX(-48px); filter: blur(4px); } }
+@keyframes build-out-right { to { opacity: 0; transform: translateX(48px); filter: blur(4px); } }
+@keyframes build-in-right { from { opacity: 0; transform: translateX(56px); filter: blur(6px); } }
+@keyframes build-in-left { from { opacity: 0; transform: translateX(-56px); filter: blur(6px); } }
+@keyframes build-dive-out { to { opacity: 0; transform: scale(1.06); filter: blur(6px); } }
+@keyframes build-dive-in { from { opacity: 0; transform: scale(0.97) translateY(12px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+/*
+ * Dropdown fields (NativeSelect): where the browser can style a select's open list (Chromium's base-select), it
+ * looks like the app's menus: popover panel, soft float shadow, rounded rows, accent hover, a check on the chosen row.
+ * Other browsers keep their own list; the closed field looks the same everywhere.
+ */
+@supports (appearance: base-select) {
+  select[data-slot="native-select"],
+  select[data-slot="native-select"]::picker(select) {
+    appearance: base-select;
+  }
+  select[data-slot="native-select"] {
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  select[data-slot="native-select"]::picker-icon {
+    display: none;
+  }
+  select[data-slot="native-select"]::picker(select) {
+    min-width: anchor-size(width);
+    margin-block: 6px;
+    padding: 4px;
+    max-height: min(20rem, 60dvh);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--popover);
+    color: var(--popover-foreground);
+    box-shadow: var(--shadow-float);
+    scrollbar-width: thin;
+    opacity: 0;
+    translate: 0 -4px;
+    transition: opacity 120ms ease-out, translate 120ms ease-out, display 120ms allow-discrete, overlay 120ms allow-discrete;
+  }
+  select[data-slot="native-select"]:open::picker(select) {
+    opacity: 1;
+    translate: 0 0;
+    @starting-style {
+      opacity: 0;
+      translate: 0 -4px;
+    }
+  }
+  select[data-slot="native-select"] option {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.625rem;
+    border-radius: var(--radius-md);
+    font-size: 0.875rem;
+    cursor: pointer;
+    outline: none;
+  }
+  select[data-slot="native-select"] option:hover,
+  select[data-slot="native-select"] option:focus-visible {
+    background: var(--accent);
+    color: var(--accent-foreground);
+  }
+  select[data-slot="native-select"] option:checked {
+    font-weight: 500;
+  }
+  select[data-slot="native-select"] option::checkmark {
+    order: 1;
+    margin-inline-start: auto;
+    color: var(--primary);
+  }
+  select[data-slot="native-select"] option:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+}
+/*
  * Loading indicators: the room sketch (a room drawing itself, then painted with a roller in one designer color after
  * another) for the AI's longer waits, and the swatch fan (three paint swatches fanning open and shut) for buttons.
  * Without animation (reduced motion) both rest fully drawn.

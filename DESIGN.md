@@ -72,8 +72,16 @@ Every color, radius and shadow comes from a token. Never write a hex color or a 
   with an arrow.
 - **Selected state** (chips, option cards, view tiles): `border-primary bg-accent text-accent-foreground`, cards add
   `ring-1 ring-primary`; a picked picture gets a check in a `bg-primary` circle.
-- **Fields:** `Input`, `Textarea`, `Label`. A native `<select>` uses `productSelectClass` (`object-style.tsx`): the
-  same border, height and focus ring as `Input`. Focus rings are always `focus-visible:ring-3 ring-ring/50`.
+- **Fields:** `Input`, `Textarea`, `Label`. Focus rings are always `focus-visible:ring-3 ring-ring/50`.
+- **Dropdown fields:** always `NativeSelect` (`components/ui/native-select.tsx`), never a bare `<select>`. It is a real
+  select (phones keep their own picker; the e2e passes use `page.select`) with `Input`'s height, border, shadow and
+  focus ring, a muted chevron that turns when open, and an ellipsis for long choices. In Chromium (`appearance:
+  base-select`, styled in `index.css`) the open list matches the menus: popover panel, `shadow-float`, rounded rows,
+  accent hover, a `text-primary` check on the chosen row. Other browsers show their own list.
+- **Menus** (`DropdownMenu`: account, theme, phone pages, a card's ⋯ actions): `rounded-xl border bg-popover p-1.5
+  shadow-float`, opening 6 px from the trigger; rows `rounded-lg px-2.5 py-2` with a muted icon, accent on focus, a
+  `text-primary` check for the chosen radio row, red rows (`variant="destructive"`) for deleting. Menus are for
+  actions and settings; a value inside a form is a `NativeSelect`.
 - **Sections that fold:** `FoldToggle` (full-width row, chevron turning) or a `<details>` with the same chevron
   (`list-none`, `group-open:rotate-0`). No bare ▸ markers.
 - **Empty, loading, error:** `EmptyState` (`look="framed"` in a list's place, `"page"` for a whole page;
@@ -100,6 +108,13 @@ Every color, radius and shadow comes from a token. Never write a hex color or a 
 
 - Subtle only: cards lift 2 px on hover, arrows nudge right, the home sections fade up (motion). Everything respects
   `prefers-reduced-motion` (`index.css` turns it off; use `motion-reduce:` on transitions).
+- **Step changes** (Build a room: start → walls → floor → floor plan) are view transitions, started with
+  `changeBuildStep(motion, navigate)` (`features/builder/build-motion.ts`; keyframes in `index.css`). Forward slides the
+  step out left and the next in from the right with a short blur (~0.4 s, ease-out); Back is the mirror; the last step
+  dives into the floor plan while the room outline grows into it. The header, the `BuildProgress` bar (its fills grow)
+  and the outline stay in place. A new step flow reuses `changeBuildStep`. Animate the page (`root`) and give a
+  `view-transition-name` only to parts nobody clicks: Firefox ignores clicks on named elements while a transition
+  plays. An interrupted transition is silently skipped.
 
 ## 7. Dark mode
 
