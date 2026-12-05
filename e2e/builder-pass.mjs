@@ -297,13 +297,29 @@ try {
 
   step('Each object shows its front and back, and they turn with it', marks.F < marks.B, JSON.stringify(marks))
 
-  // 5. A second object put on top of the first is outlined as overlapping.
+  // 5. A second object added from the list lands clear of the first. One dropped right on top of it is outlined as
+  //    overlapping, with the first; then that drop is undone.
   await addFromDialog('armchair')
+  await page.evaluate(() => document.querySelector('[data-plan-canvas]').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })))
+  await frame()
+  const clearOnAdd = await page.evaluate(() => document.querySelectorAll('[data-plan-canvas] [data-clash]').length)
+
+  await saved()
+  const sofaNow = (await stored()).items[0]
+  const armchair = await page.evaluate(() => fetch('/api/builder/catalog/LivingRoom').then((r) => r.json()).then((list) => list.find((o) => o.key === 'armchair')))
+
+  await dropCatalogObject(page, '[data-plan-canvas]', armchair, await toPage(sofaNow.x, sofaNow.y))
   await page.evaluate(() => document.querySelector('[data-plan-canvas]').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })))
   await frame()
   const clashes = await page.evaluate(() => document.querySelectorAll('[data-plan-canvas] [data-clash]').length)
 
-  step('Overlapping objects are outlined', clashes === 2, `${clashes} outlined`)
+  await page.click('[data-builder-undo]')
+  await frame()
+  await saved()
+  const afterUndo = (await stored()).items.length
+
+  step('An object added from the list lands clear of the others; one dropped on top of another is outlined with it',
+    clearOnAdd === 0 && clashes === 2 && afterUndo === 2, `${clearOnAdd} outlined on adding, ${clashes} after the drop, ${afterUndo} objects after undo`)
 
   // 6. Describe an object (the fake AI), at the bottom of the Other dialog: it is added with the size and color the
   //    words give, and the dialog closes.
@@ -1311,7 +1327,10 @@ try {
 
   await page.goto(`${WEB}/build/${kitchenId}`, { waitUntil: 'networkidle0' })
   await page.waitForSelector('[data-plan-canvas]')
-  const toggles = await page.$$eval('[data-section-toggle]', (all) => all.map((el) => el.getAttribute('aria-expanded')))
+  // The lists of objects to add and the room's own settings start open; the rest start closed.
+  const toggles = await page.$$eval('[data-section-toggle]', (all) => Object.fromEntries(all.map((el) => [el.closest('[data-panel-section], [data-catalog-section]')?.dataset.panelSection
+    ?? el.closest('[data-catalog-section]')?.dataset.catalogSection, el.getAttribute('aria-expanded')])))
+  const firstOpen = Object.entries(toggles).filter(([, open]) => open === 'true').map(([name]) => name).sort().join()
   const roomHintGone = await page.evaluate(() => !document.querySelector('[data-inspector-room]')?.textContent.includes('Drag objects from the left'))
 
   await page.click('[role=tab]::-p-text(Wall)')
@@ -1330,10 +1349,10 @@ try {
   await page.evaluate((value) => {
     localStorage.setItem('designapp.builder.collapsed', value)
   }, seeded)
-  step('On a first visit every section starts closed; the blue "i" by the tabs tells how the view shown works, on hover and on a tap',
-    toggles.length > 3 && toggles.every((open) => open === 'false') && roomHintGone && wallHint.startsWith('Click a window, door or hung thing')
+  step('On a first visit the objects to add and the room’s settings start open, the rest closed; the blue "i" by the tabs tells how the view shown works, on hover and on a tap',
+    Object.keys(toggles).length > 3 && firstOpen === 'ceiling,objects,settings-room' && roomHintGone && wallHint.startsWith('Click a window, door or hung thing')
       && /oklch\([\d.]+ [\d.]+ 2[56]\d/.test(hintColor) && tappedHint.startsWith('The room as the photo sees it'),
-    JSON.stringify({ toggles: toggles.length, closed: toggles.every((open) => open === 'false'), roomHintGone, wallHint: wallHint.slice(0, 30), hintColor, tappedHint: tappedHint.slice(0, 30) }))
+    JSON.stringify({ toggles: Object.keys(toggles).length, firstOpen, roomHintGone, wallHint: wallHint.slice(0, 30), hintColor, tappedHint: tappedHint.slice(0, 30) }))
 
   // 17. Architecture: in a 2.4 m high living room a column is added as tall as the room, an archway and a niche go on
   //     the wall shown. Crown and picture rail, raised-panel wainscoting and ornate casings are chosen with the walls,

@@ -180,7 +180,7 @@ function RoomInspector({
 
   return (
     <div className="space-y-5" data-inspector-room={focus}>
-      <PanelSection name="settings-room" title="Room" summary={`${plan.width} × ${plan.length} m, ${plan.height} m high`}>
+      <PanelSection name="settings-room" title="Room" summary={`${plan.width} × ${plan.length} m, ${plan.height} m high`} defaultOpen>
         {shows.name && (
           <div className="space-y-1.5">
             <Label htmlFor="room-name">{ROOM_TYPE_NAMES[plan.roomType]} name</Label>

@@ -144,6 +144,7 @@ function Builder({ plan }: { plan: Plan }) {
 
   return (
     <div className="flex w-full flex-1 flex-col gap-4 px-3 py-4 lg:gap-3 lg:px-2 lg:h-[calc(100dvh-3.5rem-1px)] lg:flex-none lg:flex-row lg:overflow-hidden">
+      {/* On a phone the columns stack: the view first, then the objects to add, then the settings. */}
       <aside aria-label="Objects" className="order-2 rounded-2xl border bg-card p-4 shadow-soft lg:order-none lg:w-60 lg:p-3 lg:shrink-0 lg:overflow-y-auto lg:[scrollbar-gutter:stable]">
         <CatalogPanel plan={plan} wall={view === "wall" ? wall : null} roomObjects={view === "plan" || view === "wall"} />
       </aside>
@@ -260,7 +261,7 @@ function Builder({ plan }: { plan: Plan }) {
         }}
       />
 
-      <aside aria-label="Inspector" className="rounded-2xl border bg-card p-4 shadow-soft lg:w-72 lg:p-3 lg:shrink-0 lg:overflow-y-auto lg:[scrollbar-gutter:stable]">
+      <aside aria-label="Inspector" className="order-3 rounded-2xl lg:order-none border bg-card p-4 shadow-soft lg:w-72 lg:p-3 lg:shrink-0 lg:overflow-y-auto lg:[scrollbar-gutter:stable]">
         <Inspector plan={plan} focus={view === "plan" && shaping ? "shape" : view} shownWall={view === "wall" ? wall : null} onShowWall={showWall} onPlan={() => open("plan")} />
       </aside>
     </div>

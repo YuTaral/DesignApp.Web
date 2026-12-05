@@ -71,7 +71,7 @@ export function CatalogPanel({ plan, wall, roomObjects = true }: { plan: Plan; w
       <SearchField value={query} onChange={setQuery} label="Search the objects" placeholder="Search the objects" attribute="catalog-search" />
       {catalog.isError && <p className="text-sm text-destructive">{MESSAGES.catalogLoadFailed}</p>}
       {lists.map((list) => (
-        <PanelSection key={list.name} name={list.name} title={list.title} hint={list.hint} attributes={{ "data-catalog-section": list.name }} tight>
+        <PanelSection key={list.name} name={list.name} title={list.title} hint={list.hint} attributes={{ "data-catalog-section": list.name }} tight defaultOpen>
           {list.objects.length === 0 && catalog.data && (
             // A word left in the search empties every list, on every tab: say so, with a way out.
             <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground" data-list-empty={list.name}>

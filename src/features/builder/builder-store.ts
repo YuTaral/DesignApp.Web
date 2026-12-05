@@ -243,7 +243,10 @@ export const useBuilderStore = create<BuilderState>((set, get) => {
         item = { ...base, wall: null, elevation: 0, x: toGrid(point.x), y: toGrid(point.y) }
       }
 
-      change([...plan.items, placeItem(plan, item, true)])
+      const placed = placeItem(plan, item, true)
+
+      // Added without a spot (from the list, not dragged): the nearest place to the middle that is clear of the rest.
+      change([...plan.items, !at && !isWallShape(object.shape) ? freeOnFloor(plan, placed) : placed])
       set({ selected: plan.items.length })
     },
     addZone: (kind, wall) => {
@@ -625,6 +628,45 @@ export function placeItem(plan: Plan, item: PlanItem, isNew = false): PlanItem {
   const placed = inside(snap(withParts(item)), plan)
 
   return isNew && isWallItem(placed) ? { ...placed, x: freeAlong(plan, placed) } : placed
+}
+
+/**
+ * The nearest place to where a standing object is that keeps it clear of the others, searched on the plan's grid in
+ * growing rings around it and kept inside the walls; where it is when the room has no such place. A rug or a ceiling
+ * light gets in nobody's way (see `overlaps`), so it stays put.
+ * @param plan - The room.
+ * @param item - The object, already placed inside the walls.
+ */
+function freeOnFloor(plan: Plan, item: PlanItem): PlanItem {
+  const room = extent(plan)
+  const rings = Math.ceil(Math.max(room.width, room.length) / BUILDER.gridCm)
+  const clear = (candidate: PlanItem) => !plan.items.some((other) => overlaps(candidate, other))
+
+  if (clear(item)) {
+    return item
+  }
+
+  for (let ring = 1; ring <= rings; ring++) {
+    const steps: { dx: number; dy: number }[] = []
+
+    for (let dx = -ring; dx <= ring; dx++) {
+      for (let dy = -ring; dy <= ring; dy++) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) === ring) {
+          steps.push({ dx, dy })
+        }
+      }
+    }
+
+    steps.sort((a, b) => Math.hypot(a.dx, a.dy) - Math.hypot(b.dx, b.dy))
+
+    const found = steps.map(({ dx, dy }) => inside({ ...item, x: item.x + dx * BUILDER.gridCm, y: item.y + dy * BUILDER.gridCm }, plan)).find(clear)
+
+    if (found) {
+      return found
+    }
+  }
+
+  return item
 }
 
 /**
