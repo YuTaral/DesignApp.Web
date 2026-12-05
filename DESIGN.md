@@ -108,6 +108,9 @@ Every color, radius and shadow comes from a token. Never write a hex color or a 
 
 - Subtle only: cards lift 2 px on hover, arrows nudge right, the home sections fade up (motion). Everything respects
   `prefers-reduced-motion` (`index.css` turns it off; use `motion-reduce:` on transitions).
+- **Builder view tabs** (Plan, Wall, Ceiling, 3D view: `features/builder/view-tabs.tsx`): a highlight slides under
+  the chosen tab, and the new view fades in from its tab's side with a short blur (~0.3 s). The view stays mounted
+  and the motion starts after the next paint (`afterPaint`), since the 3D scene takes about half a second to build.
 - **Step changes** (Build a room: start → walls → floor → floor plan) are view transitions, started with
   `changeBuildStep(motion, navigate)` (`features/builder/build-motion.ts`; keyframes in `index.css`). Forward slides the
   step out left and the next in from the right with a short blur (~0.4 s, ease-out); Back is the mirror; the last step

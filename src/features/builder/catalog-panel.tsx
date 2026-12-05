@@ -14,15 +14,17 @@ import { PanelSection } from "./panel-section"
 
 /**
  * The objects to add, found by the search at the top and listed A to Z by name, in sections the user can collapse (remembered in this browser):
- * on the plan and in 3D, the room type's most common objects; in the Wall tab, where windows, doors and hung things are
+ * on the plan, the room type's most common objects and the ceiling lights (on the Ceiling and 3D tabs, the ceiling lights
+ * only: the room's objects are placed on the plan); in the Wall tab, where windows, doors and hung things are
  * placed (on the wall it shows), the windows and doors and the things to hang. Each list shows all of the room type's
  * objects of its kind. Clicking one opens a dialog to choose its type,
  * color and size; dragging one puts its usual type where it is let go. Then "Other": every room type's objects in a
  * dialog with search, and describing an object for the AI.
  * @param props.plan - The room being built.
  * @param props.wall - The wall shown in the Wall tab, or null while another tab is open.
+ * @param props.roomObjects - Whether the room's objects are listed (false on the Ceiling and 3D tabs).
  */
-export function CatalogPanel({ plan, wall }: { plan: Plan; wall: number | null }) {
+export function CatalogPanel({ plan, wall, roomObjects = true }: { plan: Plan; wall: number | null; roomObjects?: boolean }) {
   const catalog = useCatalog(plan.roomType)
   const [chosen, setChosen] = useState<CatalogObject | null>(null)
   const [query, setQuery] = useState("")
@@ -32,7 +34,7 @@ export function CatalogPanel({ plan, wall }: { plan: Plan; wall: number | null }
   const found = (catalog.data ?? []).filter((o) => matchesSearch(o, query)).sort((a, b) => a.label.localeCompare(b.label, undefined, { sensitivity: "base" }))
   const lists = !onWall
     ? [
-        {
+        roomObjects && {
           name: "objects",
           title: `${ROOM_TYPE_NAMES[plan.roomType]} objects`,
           noun: "objects",
@@ -46,7 +48,7 @@ export function CatalogPanel({ plan, wall }: { plan: Plan; wall: number | null }
           objects: found.filter((o) => isCeilingLight(o.shape)),
           hint: "Pendants, spotlights, chandeliers and tracks. Click one to choose its type, or drag it onto the plan over what it lights.",
         },
-      ]
+      ].filter((list) => list !== false)
     : [
         {
           name: "openings",

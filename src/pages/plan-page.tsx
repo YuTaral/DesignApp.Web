@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react"
 import { Link, useNavigate, useParams, useSearch } from "@tanstack/react-router"
 import { useQueryClient } from "@tanstack/react-query"
-import { AlertTriangleIcon, ArrowLeftIcon, BoxIcon, CheckIcon, ImageIcon, LampCeilingIcon, MapIcon, PanelTopIcon, RulerIcon } from "lucide-react"
+import { AlertTriangleIcon, ArrowLeftIcon, CheckIcon, ImageIcon, RulerIcon } from "lucide-react"
 import { toast } from "sonner"
 import { cn } from "cn"
 
@@ -22,14 +22,13 @@ import { View3d } from "@/features/builder/view-3d"
 import { ViewChoice } from "@/features/builder/view-choice"
 import { useBuilderShortcuts } from "@/features/builder/use-builder-shortcuts"
 import { WallView } from "@/features/builder/wall-view"
+import { ViewStage, ViewTabs, type BuilderView } from "@/features/builder/view-tabs"
 import { useRoom } from "@/features/rooms/api"
 import { errorMessage, isMissing } from "@/lib/api"
 import { AI_MODE, BUILDER, MESSAGES, PHOTO_LOOK, QUERY_KEYS, ROOM_TYPE_NAMES, ROUTES, type PhotoLook, type PhotoStyle } from "@/lib/constants"
 import { RoomLoader } from "@/components/room-loader"
 import { SwatchFan } from "@/components/swatch-fan"
 
-/** The middle of the builder: the floor plan, one wall seen straight on, or the 3D view. */
-type View = "plan" | "wall" | "ceiling" | "3d"
 
 /**
  * Route `/build/$planId`: step 3 of building a room. Windows, doors and common objects on the left; the floor plan, a
@@ -82,7 +81,7 @@ export function PlanPage() {
  * @param props.plan - The room as shown.
  */
 function Builder({ plan }: { plan: Plan }) {
-  const [view, setView] = useState<View>("plan")
+  const [view, setView] = useState<BuilderView>("plan")
   // Room shape mode on the plan: the walls are edited instead of the objects.
   const [shaping, setShaping] = useState(false)
   const [wall, setWall] = useState<number>(plan.view)
@@ -118,7 +117,7 @@ function Builder({ plan }: { plan: Plan }) {
    * Opens a tab; on the Wall tab an object selected on the floor is let go, so the right column shows the wall's.
    * @param next - The tab.
    */
-  const open = (next: View) => {
+  const open = (next: BuilderView) => {
     if ((next === "wall" && opening && !isWallItem(opening)) || (next === "ceiling" && opening)) {
       select(-1)
     }
@@ -146,7 +145,7 @@ function Builder({ plan }: { plan: Plan }) {
   return (
     <div className="flex w-full flex-1 flex-col gap-4 px-3 py-4 lg:gap-3 lg:px-2 lg:h-[calc(100dvh-3.5rem-1px)] lg:flex-none lg:flex-row lg:overflow-hidden">
       <aside aria-label="Objects" className="order-2 rounded-2xl border bg-card p-4 shadow-soft lg:order-none lg:w-60 lg:p-3 lg:shrink-0 lg:overflow-y-auto lg:[scrollbar-gutter:stable]">
-        <CatalogPanel plan={plan} wall={view === "wall" ? wall : null} />
+        <CatalogPanel plan={plan} wall={view === "wall" ? wall : null} roomObjects={view === "plan" || view === "wall"} />
       </aside>
 
       <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
@@ -205,59 +204,37 @@ function Builder({ plan }: { plan: Plan }) {
               Generate photo
             </Button>
           </div>
-          <div role="tablist" aria-label="View" className="flex w-full gap-1 rounded-xl border bg-muted/40 p-1 text-sm sm:w-auto">
-            {(
-              [
-                ["plan", "Plan", MapIcon],
-                ["wall", "Wall", PanelTopIcon],
-                ["ceiling", "Ceiling", LampCeilingIcon],
-                ["3d", "3D view", BoxIcon],
-              ] as const
-            ).map(([value, label, Icon]) => (
-              <button
-                key={value}
-                type="button"
-                role="tab"
-                aria-selected={view === value}
-                onClick={() => open(value)}
-                className={cn(
-                  "flex flex-auto items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-1 font-medium sm:px-3 outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50",
-                  view === value ? "bg-card shadow-soft" : "text-muted-foreground hover:text-foreground"
-                )}
-              >
-                <Icon className="hidden size-4 min-[360px]:block" aria-hidden />
-                {label}
-              </button>
-            ))}
-          </div>
+          <ViewTabs view={view} onOpen={open} />
         </div>
         {/* The 3D view needs room for its 4:3 picture and the choices under it, which wrap on a phone. */}
         <div className={cn("relative min-h-80 flex-1 overflow-hidden rounded-2xl border bg-muted/40 p-2 shadow-soft lg:min-h-0", (view === "3d" || view === "ceiling") && "min-h-[28rem]")}>
-          {view === "plan" ? (
-            // The plan, and under it the view the photo takes (marked on the plan), as under the 3D view.
-            <div className="flex size-full flex-col gap-3">
-              <div className="min-h-0 flex-1">
-                <PlanCanvas
-                  plan={plan}
-                  shaping={shaping}
-                  onWall={(next) => {
-                    showWall(next)
-                    open("wall")
-                  }}
-                />
-              </div>
-              {!shaping && (
-                <div className="pb-2" data-plan-view-choice>
-                  <ViewChoice plan={plan} place="view" />
+          <ViewStage view={view}>
+            {view === "plan" ? (
+              // The plan, and under it the view the photo takes (marked on the plan), as under the 3D view.
+              <div className="flex size-full flex-col gap-3">
+                <div className="min-h-0 flex-1">
+                  <PlanCanvas
+                    plan={plan}
+                    shaping={shaping}
+                    onWall={(next) => {
+                      showWall(next)
+                      open("wall")
+                    }}
+                  />
                 </div>
-              )}
-            </div>
-          ) : view === "wall" ? (
-            <WallView plan={plan} wall={wall} onWall={showWall} />
-          ) : (
-            // The ceiling's own tab shows the room in 3D tilted up, where its color and light are seen.
-            <View3d plan={plan} tilt={view === "ceiling" ? BUILDER.scene.ceilingTilt : 0} />
-          )}
+                {!shaping && (
+                  <div className="pb-2" data-plan-view-choice>
+                    <ViewChoice plan={plan} place="view" />
+                  </div>
+                )}
+              </div>
+            ) : view === "wall" ? (
+              <WallView plan={plan} wall={wall} onWall={showWall} />
+            ) : (
+              // The ceiling's own tab shows the room in 3D tilted up, where its color and light are seen.
+              <View3d plan={plan} tilt={view === "ceiling" ? BUILDER.scene.ceilingTilt : 0} />
+            )}
+          </ViewStage>
         </div>
         <p className="text-xs text-muted-foreground">
           {plan.items.length === 0
