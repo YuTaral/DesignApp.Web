@@ -135,10 +135,13 @@ try {
   const firstPage = await listed()
   const planSections = await sections()
   const floorType = (await stored()).floorType
+  // Each list A to Z by its shown name, all of it at once.
+  const sortedLists = await page.evaluate(() => [...document.querySelectorAll('[data-catalog-section]')].every((section) => {
+    const names = [...section.querySelectorAll('[data-catalog]')].map((b) => b.textContent.trim().toLowerCase())
 
-  await page.click('[data-show-more=objects]')
-  const secondPage = await listed()
-  const moreLeft = await page.$('[data-show-more]')
+    return names.join() === [...names].sort((a, b) => a.localeCompare(b)).join()
+  }))
+  const showMore = await page.$('[data-show-more]')
 
   await page.type('[data-catalog-search]', 'lamp')
   const lamps = await listed()
@@ -153,13 +156,13 @@ try {
   await page.click('[data-list-empty=objects] [data-clear-search]')
   const afterClear = await listed()
 
-  // The room's objects ten at a time, then the five ceiling lights.
-  step('The plan opens with the living room\u2019s objects (no windows or things to hang), ten at a time, then the ceiling lights, and a search',
-    planSections === 'objects,ceiling' && firstPage.length === 17 && firstPage.includes('sofa') && !firstPage.includes('window') && firstPage.includes('pendant-light')
-      && secondPage.length === 26 && moreLeft === null && lamps.join() === 'floor-lamp,ceiling-lamp' && outline[1] === '200px' && floorType === 'Tiles',
-    `${planSections}: ${firstPage.length} then ${secondPage.length}, lamps ${lamps}, outline ${outline}, floor ${floorType}`)
+  // All the room's objects at once, A to Z, then the ceiling lights.
+  step('The plan opens with the living room\u2019s objects (no windows or things to hang), all at once A to Z, then the ceiling lights, and a search',
+    planSections === 'objects,ceiling' && firstPage.length === 26 && firstPage.includes('sofa') && !firstPage.includes('window') && firstPage.includes('pendant-light')
+      && sortedLists && showMore === null && lamps.join() === 'floor-lamp,ceiling-lamp' && outline[1] === '200px' && floorType === 'Tiles',
+    `${planSections}: ${firstPage.length}, sorted ${sortedLists}, lamps ${lamps}, outline ${outline}, floor ${floorType}`)
   step('A search that empties a list says so and clears with one click (or the box’s ×)',
-    cleared === '' && emptyText.startsWith('No objects match “zzz”') && afterClear.length === 17, `${emptyText} | ${afterClear.length} after clearing`)
+    cleared === '' && emptyText.startsWith('No objects match “zzz”') && afterClear.length === 26, `${emptyText} | ${afterClear.length} after clearing`)
 
   // 1b. A furnished room (the default): a 4 × 4 m bedroom gets a door, windows on the back wall and a bed with two
   //     nightstands, all inside the walls.
@@ -453,7 +456,7 @@ try {
   step('On the plan, windows, doors and hung things aren\u2019t listed; clicking a wall opens it in the Wall tab, which lists them only',
     offOnPlan.window === undefined && offOnPlan.painting === undefined && offOnPlan.sofa === false
       && onInWall.window === false && onInWall.sofa === undefined
-      && onInWall.hangable.slice(0, 3).join() === 'painting,mirror,wall-shelf' && onInWall.hangable.includes('radiator') && (await stored()).view === 0,
+      && onInWall.hangable.includes('painting') && onInWall.hangable.includes('mirror') && onInWall.hangable.includes('radiator') && (await stored()).view === 0,
     JSON.stringify({ offOnPlan, onInWall }))
 
   // 8. A window: clicking it puts it on the wall shown (the back wall), straight on; dragging it there moves it along

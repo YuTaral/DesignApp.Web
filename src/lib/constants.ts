@@ -970,8 +970,6 @@ export const BUILDER = {
   maxDecorations: 8,
   decorationLength: 60,
   descriptionLength: 300,
-  /** How many objects a catalog list shows at first, and how many more each "Show more" adds. */
-  catalogPage: 10,
   /** The longest extra instructions for the photo (Application Constants.Builder.MaxInstructionsLength). */
   instructionsLength: 500,
   gridCm: 10,

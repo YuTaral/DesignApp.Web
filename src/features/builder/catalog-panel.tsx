@@ -1,5 +1,4 @@
 import { useState } from "react"
-import { ChevronsDownIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { BUILDER, MESSAGES, ROOM_TYPE_NAMES } from "@/lib/constants"
@@ -14,10 +13,10 @@ import { OtherObjects } from "./other-objects"
 import { PanelSection } from "./panel-section"
 
 /**
- * The objects to add, found by the search at the top, in sections the user can collapse (remembered in this browser):
+ * The objects to add, found by the search at the top and listed A to Z by name, in sections the user can collapse (remembered in this browser):
  * on the plan and in 3D, the room type's most common objects; in the Wall tab, where windows, doors and hung things are
- * placed (on the wall it shows), the windows and doors and the things to hang. Each list shows its first
- * `BUILDER.catalogPage` objects and its own "Show more" (hidden while it is collapsed) adds as many again. Clicking one opens a dialog to choose its type,
+ * placed (on the wall it shows), the windows and doors and the things to hang. Each list shows all of the room type's
+ * objects of its kind. Clicking one opens a dialog to choose its type,
  * color and size; dragging one puts its usual type where it is let go. Then "Other": every room type's objects in a
  * dialog with search, and describing an object for the AI.
  * @param props.plan - The room being built.
@@ -27,11 +26,10 @@ export function CatalogPanel({ plan, wall }: { plan: Plan; wall: number | null }
   const catalog = useCatalog(plan.roomType)
   const [chosen, setChosen] = useState<CatalogObject | null>(null)
   const [query, setQuery] = useState("")
-  // How many objects each list shows, by its name; one page when missing.
-  const [shown, setShown] = useState<Record<string, number>>({})
   const full = plan.items.length >= BUILDER.maxItems
   const onWall = wall !== null
-  const found = (catalog.data ?? []).filter((o) => matchesSearch(o, query))
+  // A to Z by name in every list, whatever the case of the first letter.
+  const found = (catalog.data ?? []).filter((o) => matchesSearch(o, query)).sort((a, b) => a.label.localeCompare(b.label, undefined, { sensitivity: "base" }))
   const lists = !onWall
     ? [
         {
@@ -65,16 +63,10 @@ export function CatalogPanel({ plan, wall }: { plan: Plan; wall: number | null }
           hint: "Paintings, mirrors, shelves and cabinets. Click one to add it to this wall, or drag it onto the wall.",
         },
       ]
-  const shownIn = (name: string) => shown[name] ?? BUILDER.catalogPage
-
-  const search = (text: string) => {
-    setQuery(text)
-    setShown({})
-  }
 
   return (
     <div className="flex flex-col gap-5">
-      <SearchField value={query} onChange={search} label="Search the objects" placeholder="Search the objects" attribute="catalog-search" />
+      <SearchField value={query} onChange={setQuery} label="Search the objects" placeholder="Search the objects" attribute="catalog-search" />
       {catalog.isError && <p className="text-sm text-destructive">{MESSAGES.catalogLoadFailed}</p>}
       {lists.map((list) => (
         <PanelSection key={list.name} name={list.name} title={list.title} hint={list.hint} attributes={{ "data-catalog-section": list.name }} tight>
@@ -83,25 +75,13 @@ export function CatalogPanel({ plan, wall }: { plan: Plan; wall: number | null }
             <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground" data-list-empty={list.name}>
               {query.trim() ? MESSAGES.searchNoMatch(list.noun, query.trim()) : MESSAGES.listNoMatch}
               {query.trim() && (
-                <Button variant="outline" size="xs" onClick={() => search("")} data-clear-search>
+                <Button variant="outline" size="xs" onClick={() => setQuery("")} data-clear-search>
                   Clear search
                 </Button>
               )}
             </p>
           )}
-          <ObjectList objects={list.objects.slice(0, shownIn(list.name))} disabled={() => full} onChoose={setChosen} />
-          {list.objects.length > shownIn(list.name) && (
-            <Button
-              variant="ghost"
-              size="sm"
-              className="mt-1 w-full"
-              onClick={() => setShown({ ...shown, [list.name]: shownIn(list.name) + BUILDER.catalogPage })}
-              data-show-more={list.name}
-            >
-              <ChevronsDownIcon data-icon="inline-start" />
-              Show more
-            </Button>
-          )}
+          <ObjectList objects={list.objects} disabled={() => full} onChoose={setChosen} />
         </PanelSection>
       ))}
       <OtherObjects plan={plan} full={full} wall={wall} />
