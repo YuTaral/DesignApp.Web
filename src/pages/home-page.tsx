@@ -3,6 +3,10 @@ import { ArrowRightIcon, LayoutGridIcon, RulerIcon, SofaIcon, SparklesIcon } fro
 import { motion } from "motion/react"
 
 import heroPhoto from "@/assets/home-room.jpg"
+import heroAvif from "@/assets/home-room-1600.avif"
+import heroAvifSmall from "@/assets/home-room-960.avif"
+import heroWebp from "@/assets/home-room-1600.webp"
+import heroWebpSmall from "@/assets/home-room-960.webp"
 import { Button } from "@/components/ui/button"
 import { PhotoStart } from "@/features/builder/photo-start"
 import { TargetBanner } from "@/features/designs/target-banner"
@@ -11,6 +15,9 @@ import { SampleStrip } from "@/features/library/sample-strip"
 import { useAiAvailability } from "@/features/rooms/api"
 import { useAiChoice } from "@/features/upload/use-ai-choice"
 import { ROUTES } from "@/lib/constants"
+
+/** How wide the hero photo is shown: its column on a wide screen, the page's width below that. */
+const HERO_SIZES = "(min-width: 1024px) 570px, 100vw"
 
 /** The room builder's steps, under the hero. */
 const steps = [
@@ -100,11 +107,20 @@ export function HomePage() {
         <div className="relative">
           {/* A soft glow in the accent color behind the photo. */}
           <div className="absolute -inset-6 -z-10 rounded-[3rem] bg-primary/15 blur-3xl" aria-hidden />
-          <img
-            src={heroPhoto}
-            alt="A bright living room: a linen sofa, a wooden armchair, a round oak coffee table and tall windows with sheer curtains"
-            className="aspect-[4/3] w-full rounded-3xl border object-cover shadow-float"
-          />
+          {/* AVIF, else WebP (each in two widths for the screen), else the JPEG; it's the first thing seen, so it loads first. */}
+          <picture>
+            <source type="image/avif" srcSet={`${heroAvifSmall} 960w, ${heroAvif} 1600w`} sizes={HERO_SIZES} />
+            <source type="image/webp" srcSet={`${heroWebpSmall} 960w, ${heroWebp} 1600w`} sizes={HERO_SIZES} />
+            <img
+              src={heroPhoto}
+              alt="A bright living room: a linen sofa, a wooden armchair, a round oak coffee table and tall windows with sheer curtains"
+              width={1600}
+              height={1195}
+              fetchPriority="high"
+              decoding="async"
+              className="aspect-[4/3] w-full rounded-3xl border object-cover shadow-float"
+            />
+          </picture>
         </div>
       </motion.section>
 

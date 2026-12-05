@@ -49,6 +49,8 @@ export default defineConfig({
       '@': path.resolve(import.meta.dirname, './src'),
     },
   },
+  // The 3D engine (three.js) is one ~590 kB chunk, loaded only by the builder's pages: warn only above it.
+  build: { chunkSizeWarningLimit: 600 },
   server: { proxy: apiProxy },
   preview: { proxy: apiProxy },
 })

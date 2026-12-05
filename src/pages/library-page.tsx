@@ -164,6 +164,8 @@ function HouseCard({ house, designId }: { house: LibraryDesign; designId: string
         <img
           src={apiUrl(house.coverUrl)}
           alt=""
+          loading="lazy"
+          decoding="async"
           className="aspect-[2/1] w-full object-cover transition-transform duration-300 group-hover:scale-[1.02] motion-reduce:transition-none"
         />
       </div>
@@ -231,6 +233,7 @@ function HouseSection({
                   src={apiUrl(room.layouts[0].thumbnailUrl)}
                   alt=""
                   loading="lazy"
+                  decoding="async"
                   className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transition-none"
                 />
                 {pendingRoom === room.id && (
@@ -293,7 +296,7 @@ function LayoutDialog({
                     className="group block w-full overflow-hidden rounded-2xl border bg-card text-left shadow-soft outline-none transition-all hover:-translate-y-0.5 hover:shadow-float focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-progress disabled:hover:translate-y-0"
                   >
                     <div className="relative aspect-[4/3] overflow-hidden bg-muted">
-                      <img src={apiUrl(layout.thumbnailUrl)} alt="" className="size-full object-cover" />
+                      <img src={apiUrl(layout.thumbnailUrl)} alt="" loading="lazy" decoding="async" className="size-full object-cover" />
                       {pendingLayout === layout.id && (
                         <div className="absolute inset-0 flex items-center justify-center bg-background/50">
                           <RoomLoader label="Reading the room" className="size-16 rounded-xl bg-card/85 p-1.5 text-foreground shadow-soft" />

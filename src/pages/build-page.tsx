@@ -14,18 +14,17 @@ import { BuildProgress } from "@/features/builder/build-progress"
 import { changeBuildStep } from "@/features/builder/build-motion"
 import { FloorChoice, FloorColorChoice } from "@/features/builder/floor-choice"
 import { PhotoStart } from "@/features/builder/photo-start"
-import { useDesign } from "@/features/designs/api"
-import { TargetBanner } from "@/features/designs/target-banner"
 import { NewDesignDialog } from "@/features/designs/new-design-dialog"
 import { useAccount } from "@/features/account/api"
 import { useDesigns } from "@/features/designs/api"
 import { DesignPicker } from "@/features/builder/design-picker"
 import type { DesignChoice, NewDesign } from "@/features/builder/api"
 import { ColorChoice, NumberField } from "@/features/builder/fields"
+import { TileShapeChoice } from "@/features/builder/tile-shape-choice"
 import { useAiAvailability } from "@/features/rooms/api"
 import { useAiChoice } from "@/features/upload/use-ai-choice"
 import { errorMessage } from "@/lib/api"
-import { BUILD_MOTION, BUILD_STEP, BUILDER, FLOOR_TYPE_NAMES, MESSAGES, QUERY_KEYS, ROOM_TYPE, ROOM_TYPE_NAMES, ROUTES, type BuildStep, type FloorType, type RoomType } from "@/lib/constants"
+import { BUILD_MOTION, BUILD_STEP, BUILDER, FLOOR_TYPE, FLOOR_TYPE_NAMES, MESSAGES, QUERY_KEYS, ROOM_TYPE, ROOM_TYPE_NAMES, ROUTES, TILE_PATTERN, type BuildStep, type FloorType, type RoomType, type TilePattern } from "@/lib/constants"
 import { SwatchFan } from "@/components/swatch-fan"
 
 /** The steps before the floor plan: how to start, then the walls and the floor, or the photo. */
@@ -64,7 +63,6 @@ export function BuildPage() {
   const availability = useAiAvailability().data
   const [ai] = useAiChoice(availability)
   const search = useSearch({ from: ROUTES.build })
-  const target = useDesign(search.design).data
   const account = useAccount().data
   const signedIn = account?.signedIn === true
   const designsQuery = useDesigns(signedIn)
@@ -74,6 +72,8 @@ export function BuildPage() {
   const [walls, setWalls] = useState<{ width: number; length: number; height: number }>({ width: BUILDER.start.width, length: BUILDER.start.length, height: BUILDER.start.height })
   const [wallColor, setWallColor] = useState<string>(BUILDER.start.wall)
   const [floor, setFloor] = useState<{ type: FloorType; color: string }>({ type: BUILDER.start.floorType, color: BUILDER.start.floor })
+  // A tiled floor's pattern; the room default (a square grid) when not chosen.
+  const [floorTiles, setFloorTiles] = useState<TilePattern | null>(null)
   const [furnish, setFurnish] = useState(true)
   const [busy, setBusy] = useState(false)
   // The New design dialog: asked for, or closed by the user (it opens by itself while they have no design).
@@ -84,8 +84,6 @@ export function BuildPage() {
   // A signed-in user chooses the design first (guests have none: their rooms are kept when they sign up).
   const needsChoice = signedIn && !search.design && !newDesign
   const step: Step = needsChoice ? "start" : (search.step ?? "start")
-  const shownDesign = target ?? (newDesign && { name: newDesign.name })
-  const banner = shownDesign && <TargetBanner design={shownDesign} what={"room\u2019s photos"} />
   const askingNew = asking || (signedIn && designs?.length === 0 && needsChoice && !dismissed)
 
   /** Goes to a step, as a new page in the browser's history (so Back comes back), sliding the way it goes. */
@@ -111,7 +109,7 @@ export function BuildPage() {
 
     try {
       const plan = await createPlan(
-        { name: name.trim(), roomType, ...walls, wallColor, floorColor: floor.color, floorType: floor.type, furnish, ...choice },
+        { name: name.trim(), roomType, ...walls, wallColor, floorColor: floor.color, floorType: floor.type, furnish, ...choice, floorTiles: floor.type === FLOOR_TYPE.Tiles ? floorTiles : null },
         availability?.canChoose ? ai : undefined
       )
 
@@ -145,7 +143,6 @@ export function BuildPage() {
               : "A photo of the whole room, taken from near a wall, works best. The plan opens seen from where the photo was taken, with your photo beside it."
           }
         />
-        {step !== "start" && banner}
         {step === "start" && signedIn && designs && (
           <DesignPicker
             designs={designs}
@@ -238,7 +235,6 @@ export function BuildPage() {
               : "What the floor is made of, and its color. You can change both later."
           }
         />
-        {banner}
 
         {step === BUILD_STEP.Walls ? (
           <>
@@ -298,6 +294,11 @@ export function BuildPage() {
             <div className="max-w-md">
               <FloorColorChoice type={floor.type} value={floor.color} onPick={(color) => setFloor({ ...floor, color })} />
             </div>
+            {floor.type === FLOOR_TYPE.Tiles && (
+              <div className="max-w-md" data-build-floor-tiles>
+                <TileShapeChoice label="Tile shape" value={floorTiles} fallback={TILE_PATTERN.Grid} color={floor.color} onPick={setFloorTiles} roomDefault={false} />
+              </div>
+            )}
             <label className="flex max-w-md items-start gap-3 rounded-xl border p-3 text-sm" data-furnish>
               <input type="checkbox" className="mt-0.5 size-4 accent-primary" checked={furnish} onChange={(event) => setFurnish(event.target.checked)} />
               <span>

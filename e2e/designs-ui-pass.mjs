@@ -42,6 +42,8 @@ const photoToPlan = async (file) => {
 }
 // Makes a photo of the plan open in the builder (the fake AI), and returns its room's id from the photos page.
 const generate = async () => {
+  // The builder's code loads when it opens: its toolbar comes a moment after the address.
+  await page.waitForSelector('::-p-text(Generate photo)', { timeout: 15000 })
   await page.click('::-p-text(Generate photo)')
   // The button is ready once every view's picture is drawn (the first time, after the furniture models load).
   await page.waitForSelector('[data-generate-confirm]:not([disabled])', { timeout: 30000 })
@@ -135,8 +137,8 @@ try {
   step('Removing a room deletes it; the design keeps the others', gone === 404, `room answers ${gone}`)
   await shot('designs-page-2')
 
-  // 9b. Add room at the top of the design's page builds a room in 3D for it: Build a room says where its photos go
-  //     (through its steps), and the room made from its first photo is in the design.
+  // 9b. Add room at the top of the design's page builds a room in 3D for it: Build a room has the design chosen (its
+  //     steps no longer repeat it in a banner), and the room made from its first photo is in the design.
   await page.goto(`${WEB}/designs/${design}`, { waitUntil: 'networkidle0' })
   await page.click('[data-add-room]')
   await until(page, `location.pathname === '/build' && document.querySelector('[data-design-select]')?.value === '${design}'`, { label: 'design chosen' })
@@ -144,7 +146,7 @@ try {
 
   await page.click('[data-build-choice=walls]')
   await page.waitForSelector('form[data-build-step=walls]')
-  const stepsBanner = await hasText('will be added to Flat, final')
+  const stepsBanner = !(await hasText('will be added to'))
 
   await page.click('form[aria-label="New room"] button[type=submit]')
   await page.waitForSelector('form[data-build-step=floor]')
@@ -152,6 +154,7 @@ try {
   await until(page, () => /^\/build\/[0-9a-f-]{36}$/.test(location.pathname), { timeout: 20000, label: 'builder' })
   const builtPlan = await page.evaluate(async () => (await fetch(`/api/plans/${location.pathname.split('/').at(-1)}`)).json())
 
+  await page.waitForSelector('::-p-text(Generate photo)', { timeout: 15000 })
   await page.click('::-p-text(Generate photo)')
   // The button is ready once every view's picture is drawn (the first time, after the furniture models load).
   await page.waitForSelector('[data-generate-confirm]:not([disabled])', { timeout: 30000 })
@@ -188,6 +191,7 @@ try {
   await page.click('[data-open-builder]')
   await page.waitForSelector('[data-replace-banner]')
   await page.waitForSelector('[data-plan-canvas]')
+  await page.waitForSelector('::-p-text(Generate photo)', { timeout: 15000 })
   await page.click('::-p-text(Generate photo)')
   // The button is ready once every view's picture is drawn (the first time, after the furniture models load).
   await page.waitForSelector('[data-generate-confirm]:not([disabled])', { timeout: 30000 })

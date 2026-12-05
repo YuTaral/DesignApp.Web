@@ -1,18 +1,74 @@
-import { createRootRoute, createRoute, createRouter, redirect } from "@tanstack/react-router"
+import { createRootRoute, createRoute, createRouter, lazyRouteComponent, redirect } from "@tanstack/react-router"
+import { AlertTriangleIcon, RotateCwIcon } from "lucide-react"
 
 import { AppShell } from "@/components/app-shell"
-import { BuildPage } from "@/pages/build-page"
-import { PlanPage } from "@/pages/plan-page"
-import { PhotosPage } from "@/pages/photos-page"
-import { SignInPage, SignUpPage } from "@/pages/auth-page"
-import { DesignsPage } from "@/pages/designs-page"
+import { EmptyState } from "@/components/empty-state"
+import { Button } from "@/components/ui/button"
 import { HomePage } from "@/pages/home-page"
-import { DesignPage } from "@/pages/design-page"
-import { LibraryPage } from "@/pages/library-page"
-import { BUILD_STEP, isEnumValue, ROUTES } from "@/lib/constants"
+import { BUILD_STEP, isEnumValue, MESSAGES, ROUTES } from "@/lib/constants"
 
-/** The root route: every page renders inside the app shell (header + main). */
-const rootRoute = createRootRoute({ component: AppShell })
+/** The site's name, after each page's own name in the browser tab. */
+const SITE = "DesignApp"
+
+/**
+ * A page's tab title: its name, then the site's.
+ * @param page - The page's name.
+ */
+const title = (page: string) => ({ meta: [{ title: `${page} · ${SITE}` }] })
+
+/** Set once the browser starts leaving the app (another address typed, a reload): see `whileHere`. */
+let leaving = false
+
+window.addEventListener("beforeunload", () => {
+  leaving = true
+})
+window.addEventListener("pageshow", () => {
+  leaving = false
+})
+
+/**
+ * Loads a page's code, unless the browser is leaving: leaving cancels the download, which the router would take for a
+ * failed one and answer by reloading the page, cancelling where the visitor was going. Then it just never finishes.
+ * @param load - Imports the page's module.
+ */
+const whileHere = <T,>(load: () => Promise<T>) => () => {
+  return load().catch((error: unknown) => (leaving ? new Promise<T>(() => undefined) : Promise.reject(error)))
+}
+
+/**
+ * The pages but the home page load their code when first opened (or when a link to them is hovered), so the home page
+ * doesn't wait for the 3D builder and the photo viewer.
+ */
+const BuildPage = lazyRouteComponent(whileHere(() => import("@/pages/build-page")), "BuildPage")
+const PlanPage = lazyRouteComponent(whileHere(() => import("@/pages/plan-page")), "PlanPage")
+const PhotosPage = lazyRouteComponent(whileHere(() => import("@/pages/photos-page")), "PhotosPage")
+const SignInPage = lazyRouteComponent(whileHere(() => import("@/pages/auth-page")), "SignInPage")
+const SignUpPage = lazyRouteComponent(whileHere(() => import("@/pages/auth-page")), "SignUpPage")
+const DesignsPage = lazyRouteComponent(whileHere(() => import("@/pages/designs-page")), "DesignsPage")
+const DesignPage = lazyRouteComponent(whileHere(() => import("@/pages/design-page")), "DesignPage")
+const LibraryPage = lazyRouteComponent(whileHere(() => import("@/pages/library-page")), "LibraryPage")
+
+/** A page that failed to load (its code or a render error): says so, with a reload, inside the app shell. */
+function PageFailed() {
+  return (
+    <EmptyState
+      look="page"
+      tone="error"
+      icon={AlertTriangleIcon}
+      title={MESSAGES.pageFailed}
+      text={MESSAGES.pageFailedHint}
+      action={
+        <Button size="lg" onClick={() => window.location.reload()}>
+          <RotateCwIcon data-icon="inline-start" />
+          Reload
+        </Button>
+      }
+    />
+  )
+}
+
+/** The root route: every page renders inside the app shell (header + main), titled "DesignApp" unless it has its own. */
+const rootRoute = createRootRoute({ component: AppShell, head: () => ({ meta: [{ title: `${SITE} — AI room styler` }] }) })
 
 /**
  * Reads an optional text search parameter.
@@ -23,9 +79,9 @@ const optionalText = (value: unknown) => (typeof value === "string" && value.len
 /** `/sign-in` and `/sign-up` take `?redirect=` (where to go afterwards). */
 const authSearch = (search: Record<string, unknown>) => ({ redirect: optionalText(search.redirect) })
 
-const signInRoute = createRoute({ getParentRoute: () => rootRoute, path: ROUTES.signIn, validateSearch: authSearch, component: SignInPage })
+const signInRoute = createRoute({ getParentRoute: () => rootRoute, path: ROUTES.signIn, validateSearch: authSearch, head: () => title("Sign in"), component: SignInPage })
 
-const signUpRoute = createRoute({ getParentRoute: () => rootRoute, path: ROUTES.signUp, validateSearch: authSearch, component: SignUpPage })
+const signUpRoute = createRoute({ getParentRoute: () => rootRoute, path: ROUTES.signUp, validateSearch: authSearch, head: () => title("Create an account"), component: SignUpPage })
 
 /**
  * The pages: `/` home (start from a photo; `?design=` puts its plan's photos in that design), `/rooms/$roomId` (the old
@@ -48,13 +104,14 @@ const routeTree = rootRoute.addChildren([
       throw redirect({ to: ROUTES.photos, params: { roomId: params.roomId }, replace: true })
     },
   }),
-  createRoute({ getParentRoute: () => rootRoute, path: ROUTES.photos, component: PhotosPage }),
-  createRoute({ getParentRoute: () => rootRoute, path: ROUTES.designs, component: DesignsPage }),
-  createRoute({ getParentRoute: () => rootRoute, path: ROUTES.design, component: DesignPage }),
+  createRoute({ getParentRoute: () => rootRoute, path: ROUTES.photos, head: () => title("Photos"), component: PhotosPage }),
+  createRoute({ getParentRoute: () => rootRoute, path: ROUTES.designs, head: () => title("My designs"), component: DesignsPage }),
+  createRoute({ getParentRoute: () => rootRoute, path: ROUTES.design, head: () => title("Design"), component: DesignPage }),
   createRoute({
     getParentRoute: () => rootRoute,
     path: ROUTES.library,
     validateSearch: (search: Record<string, unknown>) => ({ design: optionalText(search.design), house: optionalText(search.house) }),
+    head: () => title("Sample houses"),
     component: LibraryPage,
   }),
   createRoute({
@@ -68,6 +125,7 @@ const routeTree = rootRoute.addChildren([
       newDesign: optionalText(search.newDesign),
       newDescription: optionalText(search.newDescription),
     }),
+    head: () => title("Build a room"),
     component: BuildPage,
   }),
   createRoute({
@@ -75,14 +133,15 @@ const routeTree = rootRoute.addChildren([
     path: ROUTES.plan,
     // ?replace= the design's room which the photos generated next replace (Edit in 3D on a design's page).
     validateSearch: (search: Record<string, unknown>): { replace?: string } => ({ replace: optionalText(search.replace) }),
+    head: () => title("Room builder"),
     component: PlanPage,
   }),
   signInRoute,
   signUpRoute,
 ])
 
-/** The app's router. Links preload their page's code on hover (`defaultPreload: "intent"`). */
-export const router = createRouter({ routeTree, defaultPreload: "intent" })
+/** The app's router. Links preload their page's code on hover (`defaultPreload: "intent"`); a page that fails shows `PageFailed`. */
+export const router = createRouter({ routeTree, defaultPreload: "intent", defaultErrorComponent: PageFailed })
 
 declare module "@tanstack/react-router" {
   /** Registers the router's type so links and params are type-checked. */

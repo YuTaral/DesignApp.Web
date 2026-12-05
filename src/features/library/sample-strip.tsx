@@ -36,6 +36,7 @@ export function SampleStrip({ designId }: { designId?: string }) {
             src={apiUrl(house.rooms[0].layouts[0].thumbnailUrl)}
             alt=""
             loading="lazy"
+            decoding="async"
             // On a phone only the first two, so the text keeps its room.
             className={cn("size-12 rounded-xl border-2 border-card object-cover", index >= 2 && "hidden sm:block")}
           />

@@ -25,6 +25,7 @@ export function DesignCover({ design }: { design: Design }) {
           src={apiUrl(room.photoUrl)}
           alt=""
           loading="lazy"
+          decoding="async"
           className={
             "h-full w-full bg-muted object-cover" +
             // Three photos: the first fills the left column.

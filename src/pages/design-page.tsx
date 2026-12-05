@@ -209,7 +209,7 @@ function RoomCard({ design, room, number }: { design: Design; room: DesignRoom; 
         </RoomPhotos>
       ) : (
         <>
-          <img src={apiUrl(room.photoUrl)} alt="" loading="lazy" className="aspect-[4/3] w-full bg-muted object-cover" />
+          <img src={apiUrl(room.photoUrl)} alt="" loading="lazy" decoding="async" className="aspect-[4/3] w-full bg-muted object-cover" />
           <div className="flex items-center gap-2 p-4">
             <p className="min-w-0 flex-1 truncate font-medium">{label}</p>
             <BuildFromPhotoButton roomId={room.roomId} choice={choice} />

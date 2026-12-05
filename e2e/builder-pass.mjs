@@ -125,6 +125,9 @@ try {
   await page.click('form[aria-label="New room"] button[type=submit]')
   await page.waitForSelector('form[data-build-step=floor] [data-floor-type=Tiles]')
   await page.click('[data-floor-type=Tiles]')
+  // A tiled floor's shape is chosen with it.
+  await page.waitForSelector('[data-build-floor-tiles] select')
+  await page.select('[data-build-floor-tiles] select', 'Hexagon')
   await page.click('[data-furnish] input') // this pass starts with an empty room
   await page.click('form[aria-label="New room"] button[type=submit]')
   await until(page, () => /^\/build\/[0-9a-f-]{36}$/.test(location.pathname), { label: 'plan page' })
@@ -135,6 +138,7 @@ try {
   const firstPage = await listed()
   const planSections = await sections()
   const floorType = (await stored()).floorType
+  const floorTiles = (await stored()).finish.fittings.floorTiles
   // Each list A to Z by its shown name, all of it at once.
   const sortedLists = await page.evaluate(() => [...document.querySelectorAll('[data-catalog-section]')].every((section) => {
     const names = [...section.querySelectorAll('[data-catalog]')].map((b) => b.textContent.trim().toLowerCase())
@@ -159,8 +163,8 @@ try {
   // All the room's objects at once, A to Z, then the ceiling lights.
   step('The plan opens with the living room\u2019s objects (no windows or things to hang), all at once A to Z, then the ceiling lights, and a search',
     planSections === 'objects,ceiling' && firstPage.length === 26 && firstPage.includes('sofa') && !firstPage.includes('window') && firstPage.includes('pendant-light')
-      && sortedLists && showMore === null && lamps.join() === 'floor-lamp,ceiling-lamp' && outline[1] === '200px' && floorType === 'Tiles',
-    `${planSections}: ${firstPage.length}, sorted ${sortedLists}, lamps ${lamps}, outline ${outline}, floor ${floorType}`)
+      && sortedLists && showMore === null && lamps.join() === 'floor-lamp,ceiling-lamp' && outline[1] === '200px' && floorType === 'Tiles' && floorTiles === 'Hexagon',
+    `${planSections}: ${firstPage.length}, sorted ${sortedLists}, lamps ${lamps}, outline ${outline}, floor ${floorType} ${floorTiles}`)
   step('A search that empties a list says so and clears with one click (or the box’s ×)',
     cleared === '' && emptyText.startsWith('No objects match “zzz”') && afterClear.length === 26, `${emptyText} | ${afterClear.length} after clearing`)
 

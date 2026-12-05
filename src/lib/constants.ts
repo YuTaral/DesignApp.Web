@@ -1485,6 +1485,8 @@ export const MESSAGES = {
   tooLarge: `That photo is too large. Use one under ${LIMITS.photoMegabytes} MB.`,
   tooManyRequests: "That's a lot of tries in a short time. Try again in a little while.",
   serverError: "Something went wrong on our side. Try again in a moment.",
+  pageFailed: "This page didn't load",
+  pageFailedHint: "Reload to try again. If it keeps happening, check your connection.",
   unknownError: "Something went wrong. Try again.",
   uploadCancelled: "The upload was cancelled.",
   wrongFileType: "Use a JPG, PNG or WebP photo.",

@@ -21,6 +21,8 @@ Every color, radius and shadow comes from a token. Never write a hex color or a 
 | `border`, `input`, `ring` | lines, field borders, focus rings |
 
 - Light and dark are both defined (`:root` and `.dark`); a new token needs both.
+- **Contrast:** text pairs meet WCAG AA (4.5:1) in both themes. The light terracotta is `oklch(0.55 0.15 42)` for
+  that (about 5:1 for white on it and for it on the page); don't lighten it. Check a new color pair before using it.
 - **Radius:** `rounded-lg` buttons, fields, chips; `rounded-xl` small tiles, option cards, boxes inside a card;
   `rounded-2xl` cards, dialogs, empty states; `rounded-3xl` only hero images and the home page's closing section.
 - **Shadow:** `shadow-soft` at rest, `shadow-float` lifted (hover, dialogs, hero). Not `shadow-md`/`shadow-lg`.
@@ -125,7 +127,17 @@ Every color, radius and shadow comes from a token. Never write a hex color or a 
   no light-only backgrounds, no black text or strokes on dark, no white halos.
 - The floor plan and wall drawings keep black outlines: they sit on the room's own floor and wall colors.
 
-## 8. Checking a UI change
+## 8. Performance and page basics
+
+- **Code splitting:** only the home page is in the first load; every other page is `lazyRouteComponent` in
+  `router.tsx`, so the 3D engine (three.js) loads with the builder. A new page is lazy too.
+- **Titles:** each route sets its tab title with `head: () => title("…")` ("Page · DesignApp"); `HeadContent` in the
+  app shell writes it.
+- **Images:** a list or thumbnail `<img>` takes `loading="lazy" decoding="async"`; the page's main picture loads at
+  once. A static picture ships as AVIF and WebP in two widths in a `<picture>` with `srcSet`/`sizes`, the JPEG as the
+  fallback, `width`/`height` set, and `fetchPriority="high"` when it is the first thing seen (the home hero).
+
+## 9. Checking a UI change
 
 1. `npx tsc -b`, `npx oxlint`, `npx vite build`, and `npx jscpd` on the changed files.
 2. Screenshots (Firefox, against the Visual Studio F5 run), every page and dialog, desktop and phone, light and dark:

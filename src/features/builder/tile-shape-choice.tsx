@@ -4,13 +4,17 @@ import type { Plan } from "./api"
 import { useBuilderStore } from "./builder-store"
 import { floorTileUrl } from "./floor-texture"
 
-/** Chooses an independent tile shape or uses the room default, with a swatch from the scene's tile painter. */
-export function TileShapeChoice({ label, value, fallback, color, onPick }: {
+/**
+ * Chooses an independent tile shape or uses the room default, with a swatch from the scene's tile painter. Without
+ * `roomDefault` (a room not made yet) there is no default to offer: the fallback is shown as chosen.
+ */
+export function TileShapeChoice({ label, value, fallback, color, onPick, roomDefault = true }: {
   label: string
   value?: TilePattern | null
   fallback: TilePattern
   color: string
   onPick: (pattern: TilePattern | null) => void
+  roomDefault?: boolean
 }) {
   const pattern = value ?? fallback
   const swatch = floorTileUrl(FLOOR_TYPE.Tiles, color, 128, pattern)
@@ -18,9 +22,9 @@ export function TileShapeChoice({ label, value, fallback, color, onPick }: {
   return (
     <label className="grid min-w-0 gap-2 text-sm font-medium">
       {label}
-      <NativeSelect aria-label={label} value={value ?? ""}
+      <NativeSelect aria-label={label} value={value ?? (roomDefault ? "" : fallback)}
         onChange={(event) => onPick((event.target.value || null) as TilePattern | null)}>
-        <option value="">Room default · {TILE_PATTERN_NAMES[fallback].name}</option>
+        {roomDefault && <option value="">Room default · {TILE_PATTERN_NAMES[fallback].name}</option>}
         {Object.entries(TILE_PATTERN_NAMES).map(([pattern, option]) => (
           <option key={pattern} value={pattern}>{pattern === TILE_PATTERN.Grid ? "Square grid" : option.name}</option>
         ))}

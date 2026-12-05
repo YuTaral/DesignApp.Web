@@ -316,6 +316,8 @@ export type NewPlan = Pick<Plan, "name" | "roomType" | "width" | "length" | "hei
   furnish: boolean
   /** The design the room is started from (Add room on its page): its photos go into it. */
   designId?: string
+  /** A tiled floor's own pattern, chosen with the floor; the room default when missing or null. */
+  floorTiles?: TilePattern | null
   /** Without a design: the new design its photos go into, made with the first one (mirrors NewDesignRequest). */
   newDesign?: NewDesign
 }

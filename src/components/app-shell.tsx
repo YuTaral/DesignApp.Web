@@ -1,4 +1,4 @@
-import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router"
+import { HeadContent, Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router"
 import { HouseIcon, LayoutGridIcon, LogInIcon, LogOutIcon, MenuIcon, UserRoundIcon, RulerIcon, ImagesIcon } from "lucide-react"
 import { toast } from "sonner"
 
@@ -40,6 +40,8 @@ export function AppShell() {
 
   return (
     <div className="flex min-h-dvh flex-col">
+      {/* Each page's title in the browser tab (set on its route). */}
+      <HeadContent />
       <header data-site-header className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur-md supports-[backdrop-filter]:bg-background/60">
         <div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-2 px-4 sm:px-6">
           {/* A flex box rather than an inline link, so the logo sits on the same middle line as the page links. */}

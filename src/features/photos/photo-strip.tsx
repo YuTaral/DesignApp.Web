@@ -50,7 +50,7 @@ export function PhotoStrip({ takes, shown, onShow }: { takes: PhotoTake[]; shown
             )}
             data-photo-thumb={take.id}
           >
-            <img src={apiUrl(take.photoUrl)} alt="" className="h-16 w-auto object-cover sm:h-20" style={{ aspectRatio: `${take.width} / ${take.height}` }} />
+            <img src={apiUrl(take.photoUrl)} alt="" loading="lazy" decoding="async" className="h-16 w-auto object-cover sm:h-20" style={{ aspectRatio: `${take.width} / ${take.height}` }} />
           </button>
         </li>
       ))}
