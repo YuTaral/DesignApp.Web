@@ -782,7 +782,7 @@ try {
   const shower = withShower.items.find((i) => i.label === 'glass shower screen')
 
   step('Other lists every room type\u2019s objects by room in lists that open (the room\u2019s own open), with search, and adds a bathroom\u2019s glass shower with its choices',
-    groups.join() === 'Every room,LivingRoom+,Bedroom,Kitchen,Bathroom,DiningRoom,HomeOffice,KidsRoom,OpenPlan,Hallway,Laundry,WalkInCloset,Studio' && bathroom > 5
+    groups.join() === 'Every room,LivingRoom+,Bedroom,Kitchen,Bathroom,DiningRoom,HomeOffice,KidsRoom,Hallway,Laundry,WalkInCloset' && bathroom > 5
       && showerTypes.join() === 'screen,cubicle,large' && withShower.items.length === before + 1 && shower?.form === 'GlassScreen',
     `groups ${groups.join()}, bathroom ${bathroom}, types ${showerTypes.join()}, form ${shower?.form}`)
 

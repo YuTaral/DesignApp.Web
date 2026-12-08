@@ -5,11 +5,9 @@ import { launch, sleep, until, WEB } from '../../e2e/ff.mjs'
 
 const out = process.argv[2]
 const ROOMS = [
-  { type: 'OpenPlan', width: 6, length: 7 },
   { type: 'Hallway', width: 1.8, length: 4.5 },
   { type: 'Laundry', width: 2.6, length: 3 },
   { type: 'WalkInCloset', width: 3, length: 3 },
-  { type: 'Studio', width: 5, length: 6 },
 ]
 const only = process.argv[3]
 const picked = only ? ROOMS.filter((r) => r.type === only) : ROOMS

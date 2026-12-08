@@ -156,8 +156,8 @@ export type AiMode = (typeof AI_MODE)[keyof typeof AI_MODE]
 /** The kinds of room the builder makes (Domain Constants.RoomType), each with its own common objects. */
 export const ROOM_TYPE = {
   LivingRoom: "LivingRoom", Bedroom: "Bedroom", Kitchen: "Kitchen", Bathroom: "Bathroom",
-  DiningRoom: "DiningRoom", HomeOffice: "HomeOffice", KidsRoom: "KidsRoom", OpenPlan: "OpenPlan", Hallway: "Hallway",
-  Laundry: "Laundry", WalkInCloset: "WalkInCloset", Studio: "Studio",
+  DiningRoom: "DiningRoom", HomeOffice: "HomeOffice", KidsRoom: "KidsRoom", Hallway: "Hallway",
+  Laundry: "Laundry", WalkInCloset: "WalkInCloset",
 } as const
 
 export type RoomType = (typeof ROOM_TYPE)[keyof typeof ROOM_TYPE]
@@ -165,8 +165,8 @@ export type RoomType = (typeof ROOM_TYPE)[keyof typeof ROOM_TYPE]
 /** How each room type is shown to the user. */
 export const ROOM_TYPE_NAMES: Record<RoomType, string> = {
   LivingRoom: "Living room", Bedroom: "Bedroom", Kitchen: "Kitchen", Bathroom: "Bathroom",
-  DiningRoom: "Dining room", HomeOffice: "Home office", KidsRoom: "Kids' room", OpenPlan: "Open-plan living", Hallway: "Hallway",
-  Laundry: "Laundry room", WalkInCloset: "Walk-in closet", Studio: "Studio",
+  DiningRoom: "Dining room", HomeOffice: "Home office", KidsRoom: "Kids' room", Hallway: "Hallway",
+  Laundry: "Laundry room", WalkInCloset: "Walk-in closet",
 }
 
 /**
