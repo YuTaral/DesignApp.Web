@@ -33,6 +33,7 @@ import { applianceFront, basinModel, builtInAppliances, cabinetFront, drawerFron
 import { bathroomFloorPreset, bathroomWallPreset } from "./bathroom-models"
 import { diningFloorPreset } from "./dining-models"
 import { officeFloorPreset, officeWallPreset } from "./office-models"
+import { kidsFloorPreset, kidsWallPreset } from "./kids-models"
 import { curtainHeading, isCurtains } from "./covering"
 import { isCabinet } from "./fittings"
 import { catalogDesign } from "./catalog-designs"
@@ -1967,7 +1968,7 @@ function hung(plan: Plan, item: PlanItem & { wall: number }) {
       : name.split(/\W+/).includes(BUILDER.screenWord)
         ? new THREE.MeshStandardMaterial({ color: "#1E1E1E", roughness: 0.25 })
         : material(BUILDER.scene.art)
-    if (!officeWallPreset(block, item, wallSize, paint) && !livingWallPreset(block, item, wallSize, paint, face)) {
+    if (!kidsWallPreset(block, item, wallSize, paint) && !officeWallPreset(block, item, wallSize, paint) && !livingWallPreset(block, item, wallSize, paint, face)) {
       const panel = new THREE.Mesh(new THREE.PlaneGeometry(w - 2 * frame, h - 2 * frame), face)
 
       // The guide treats the picture surface as content rather than as the frame's paint.
@@ -2247,7 +2248,7 @@ function piece(
 
   const dimensions = { w, d, h }
 
-  if (officeFloorPreset(block, item, dimensions, paint) || diningFloorPreset(block, item, dimensions, paint) || bathroomFloorPreset(block, item, dimensions, paint, options.fittings) || coffeeTablePreset(block, item, dimensions, paint) || mediaStandPreset(block, item, dimensions, paint)
+  if (kidsFloorPreset(block, item, dimensions, paint) || officeFloorPreset(block, item, dimensions, paint) || diningFloorPreset(block, item, dimensions, paint) || bathroomFloorPreset(block, item, dimensions, paint, options.fittings) || coffeeTablePreset(block, item, dimensions, paint) || mediaStandPreset(block, item, dimensions, paint)
     || bedroomFloorPreset(block, item, dimensions, paint) || livingFloorPreset(block, item, dimensions, paint) || kitchenFurniture(block, item, dimensions, paint)
     || kitchenAppliance(block, item, { ...dimensions, h: bodyHeight }, paint)
     || (options.fittings && kitchenIsland(block, item, { ...dimensions, h: bodyHeight }, paint, options.fittings))) {
