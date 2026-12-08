@@ -1,7 +1,11 @@
 import * as THREE from "three"
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js"
 
+import { BUILDER } from "@/lib/constants"
+import type { PlanItem } from "./api"
 import type { Block } from "./cabinet-3d"
+import { catalogDesign } from "./catalog-designs"
+import { shade } from "./floor-texture"
 
 /** A box with rounded edges. */
 export function rounded(block: Block, w: number, h: number, d: number, x: number, y: number, z: number, radius: number, look: THREE.Material) {
@@ -27,4 +31,36 @@ export function disk(block: Block, w: number, h: number, d: number, x: number, y
   mesh.scale.set(w, h, d)
 
   return mesh
+}
+
+/** Runs a drawing at each of the four corners, given as which side (left or right) and which end (back or front). */
+export function atCorners(draw: (side: number, end: number) => void) {
+  for (const side of [-1, 1]) {
+    for (const end of [-1, 1]) {
+      draw(side, end)
+    }
+  }
+}
+
+/** The shaded, black metal and white finishes a construction adds to a product of a color. */
+export function trimLooks(color: string) {
+  return {
+    dark: new THREE.MeshStandardMaterial({ color: shade(color, 0.6), roughness: 0.78 }),
+    black: new THREE.MeshStandardMaterial({ color: "#262829", metalness: 0.45, roughness: 0.4 }),
+    white: new THREE.MeshStandardMaterial({ color: BUILDER.scene.fittings.bowl, roughness: 0.25 }),
+  }
+}
+
+/** Draws a product's chosen construction when its family is one of the given ones, and says whether it did. */
+export function drawPreset(item: Pick<PlanItem, "label" | "style">, models: Partial<Record<string, (index: number) => void>>) {
+  const design = catalogDesign(item.label, item.style)
+  const model = design ? models[design.family] : undefined
+
+  if (!design || !model) {
+    return false
+  }
+
+  model(design.index)
+
+  return true
 }

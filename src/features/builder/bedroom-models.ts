@@ -403,7 +403,7 @@ function hamper(block: Block, { w, h, d }: Size, index: number, round: boolean, 
   }
 }
 
-function swivel(block: Block, { w, h, d }: Size, index: number, paint: THREE.Material, dark: THREE.Material, metal: THREE.Material) {
+function swivel(block: Block, { w, h, d }: Size, index: number, paint: THREE.Material, dark: THREE.Material, metal: THREE.Material, armed = false) {
   const seat = h * 0.49
   const edge = Math.min(w, d, h) * 0.08
   const pad = seat * (index === 1 ? 0.09 : 0.18)
@@ -442,7 +442,7 @@ function swivel(block: Block, { w, h, d }: Size, index: number, paint: THREE.Mat
 
     rest.rotation.x = index === 1 ? -0.18 : -0.10
   }
-  if (index !== 1) {
+  if (index !== 1 || armed) {
     for (const x of [-w * 0.40, w * 0.40]) {
       if (index === 4) {
         softened(block, edge * 2.4, back * 0.69, d * 0.69, x * 0.89, seat + back * 0.32, -d * 0.07, paint)
@@ -486,7 +486,7 @@ export function bedroomFloorPreset(block: Block, item: Product, size: Size, pain
       hamper(block, size, index, item.shape === ITEM_SHAPE.Cylinder, paint, dark, metal, !/square laundry/i.test(item.label))
       break
     case "bedroomSwivel":
-      swivel(block, size, index, paint, dark, metal)
+      swivel(block, size, index, paint, dark, metal, /with armrests/i.test(item.label))
       break
     default:
       return false

@@ -3,9 +3,7 @@ import * as THREE from "three"
 import { BUILDER } from "@/lib/constants"
 import type { PlanItem } from "./api"
 import type { Block } from "./cabinet-3d"
-import { catalogDesign } from "./catalog-designs"
-import { shade } from "./floor-texture"
-import { disk, rod, rounded } from "./model-parts"
+import { atCorners, disk, drawPreset, rod, rounded, trimLooks } from "./model-parts"
 import { plantModel } from "./plant-3d"
 
 type Size = { w: number; d: number; h: number }
@@ -18,11 +16,9 @@ type Bay = { x: number; y: number; w: number; h: number }
 function looksFor(color: string, paint: THREE.Material): Looks {
   return {
     paint,
-    dark: new THREE.MeshStandardMaterial({ color: shade(color, 0.6), roughness: 0.78 }),
+    ...trimLooks(color),
     metal: new THREE.MeshStandardMaterial({ color: "#B89A5E", metalness: 0.7, roughness: 0.3 }),
-    black: new THREE.MeshStandardMaterial({ color: "#262829", metalness: 0.45, roughness: 0.4 }),
     glass: new THREE.MeshStandardMaterial({ color: BUILDER.scene.glass, transparent: true, opacity: 0.28, roughness: 0.05, metalness: 0.1, depthWrite: false }),
-    white: new THREE.MeshStandardMaterial({ color: BUILDER.scene.fittings.bowl, roughness: 0.25 }),
   }
 }
 
@@ -152,11 +148,9 @@ function display(block: Block, { w, d, h }: Size, index: number, looks: Looks) {
   if (base > legs) {
     baseUnit(block, w, d, base, looks)
   } else {
-    for (const side of [-1, 1]) {
-      for (const end of [-1, 1]) {
-        block(0.045, legs, 0.045, side * (w / 2 - 0.04), legs / 2, end * (d / 2 - 0.04), looks.paint)
-      }
-    }
+    atCorners((side, end) => {
+      block(0.045, legs, 0.045, side * (w / 2 - 0.04), legs / 2, end * (d / 2 - 0.04), looks.paint)
+    })
   }
 
   if (index === 2) {
@@ -240,12 +234,10 @@ function bar(block: Block, { w, d, h }: Size, index: number, looks: Looks) {
   const middle = legs + body / 2
   const front = d / 2
 
-  for (const side of [-1, 1]) {
-    for (const end of [-1, 1]) {
-      rod(block, [side * (w / 2 - 0.07), legs, end * (d / 2 - 0.07)], [side * (w / 2 - 0.035), 0, end * (d / 2 - 0.035)], 0.018,
-        index === 3 ? looks.black : looks.metal)
-    }
-  }
+  atCorners((side, end) => {
+    rod(block, [side * (w / 2 - 0.07), legs, end * (d / 2 - 0.07)], [side * (w / 2 - 0.035), 0, end * (d / 2 - 0.035)], 0.018,
+      index === 3 ? looks.black : looks.metal)
+  })
   carcass(block, w, d, legs, body, looks)
 
   const split = legs + body * 0.48
@@ -426,11 +418,9 @@ function highChair(block: Block, item: Product, { w, d, h }: Size, index: number
     }
     block(w * 0.8, 0.025, d * 0.5, 0, h * 0.28, -d * 0.1, looks.paint)
   } else if (index === 4) {
-    for (const side of [-1, 1]) {
-      for (const end of [-1, 1]) {
-        rod(block, [side * w * 0.42, 0, end * d * 0.45], [side * w * 0.34, seat - 0.05, -end * d * 0.2], 0.014, looks.metal)
-      }
-    }
+    atCorners((side, end) => {
+      rod(block, [side * w * 0.42, 0, end * d * 0.45], [side * w * 0.34, seat - 0.05, -end * d * 0.2], 0.014, looks.metal)
+    })
   } else {
     for (const side of [-1, 1]) {
       for (const end of [-1, 1]) {
@@ -509,11 +499,9 @@ function support(block: Block, x: number, across: number, tall: number, index: n
   } else if (index === 3) {
     rounded(block, across * 0.68, tall, across * 0.68, x, tall / 2, 0, 0.008, looks.dark)
   } else {
-    for (const side of [-1, 1]) {
-      for (const end of [-1, 1]) {
-        rod(block, [x + side * across * 0.36, 0, end * across * 0.36], [x + side * across * 0.36, tall + 0.07, end * across * 0.36], 0.007, looks.metal)
-      }
-    }
+    atCorners((side, end) => {
+      rod(block, [x + side * across * 0.36, 0, end * across * 0.36], [x + side * across * 0.36, tall + 0.07, end * across * 0.36], 0.007, looks.metal)
+    })
     for (const y of [tall - 0.012, tall + 0.07]) {
       const hoop = block(1, 1, 1, x, y, 0, looks.metal, new THREE.TorusGeometry(across * 0.5, 0.009, 8, 36))
 
@@ -541,37 +529,14 @@ function plantStand(block: Block, item: Product, { w, d, h }: Size, index: numbe
 
 /** Models the dining room's cabinets, high chairs and plant stands in their chosen construction. */
 export function diningFloorPreset(block: Block, item: Product, size: Size, paint: THREE.Material) {
-  const design = catalogDesign(item.label, item.style)
-
-  if (!design) {
-    return false
-  }
-
-  const { index } = design
   const looks = looksFor(item.color, paint)
 
-  switch (design.family) {
-    case "diningDisplay":
-      display(block, size, index, looks)
-      break
-    case "diningHutch":
-      hutch(block, size, index, looks)
-      break
-    case "diningBar":
-      bar(block, size, index, looks)
-      break
-    case "diningWine":
-      wine(block, size, index, looks)
-      break
-    case "diningHighChair":
-      highChair(block, item, size, index, looks)
-      break
-    case "diningStand":
-      plantStand(block, item, size, index, looks)
-      break
-    default:
-      return false
-  }
-
-  return true
+  return drawPreset(item, {
+    diningDisplay: (index) => display(block, size, index, looks),
+    diningHutch: (index) => hutch(block, size, index, looks),
+    diningBar: (index) => bar(block, size, index, looks),
+    diningWine: (index) => wine(block, size, index, looks),
+    diningHighChair: (index) => highChair(block, item, size, index, looks),
+    diningStand: (index) => plantStand(block, item, size, index, looks),
+  })
 }

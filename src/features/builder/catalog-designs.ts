@@ -3,6 +3,7 @@ import { kitchenDesigns, kitchenFamilies } from "./kitchen-designs"
 import { bedroomDesigns, bedroomFamilies, bedroomFamilyForStyle } from "./bedroom-designs"
 import { bathroomDesigns, bathroomFamilies } from "./bathroom-designs"
 import { diningDesigns, diningFamilies } from "./dining-designs"
+import { officeDesigns, officeFamilies } from "./office-designs"
 
 /** Construction presets grouped by the kind of product they model. */
 const designs = {
@@ -10,6 +11,7 @@ const designs = {
   ...bedroomDesigns,
   ...bathroomDesigns,
   ...diningDesigns,
+  ...officeDesigns,
   rug: ["BorderedRug", "StripedRug", "DiamondRug", "RibbedRug", "MedallionRug"],
   bookshelf: ["OpenBookcase", "GridBookcase", "LadderBookcase", "DrawerBookcase", "AsymmetricBookcase"],
   lamp: ["DrumShade", "ConeShade", "GlobeShade", "PleatedShade", "CageShade"],
@@ -44,6 +46,7 @@ const catalogFamilies: Readonly<Record<string, Family | undefined>> = {
   ...bedroomFamilies,
   ...bathroomFamilies,
   ...diningFamilies,
+  ...officeFamilies,
   "three-seat sofa": "sofa",
   "l-shaped corner sofa": "sofa",
   "p-shaped corner sofa": "sofa",
@@ -256,6 +259,10 @@ export function objectStyleName(label: string, style: ObjectStyle) {
     }
 
     return boosterNames[style] ?? OBJECT_STYLES[style]
+  }
+
+  if (/^black mesh office chair with armrests$/i.test(label) && style === "ShellSwivel") {
+    return "Mesh back · slim arms"
   }
 
   if (/^step stool$/i.test(label)) {

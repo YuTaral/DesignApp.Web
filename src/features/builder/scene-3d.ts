@@ -32,6 +32,7 @@ import type { ItemBox, OutlinePoint, Plan, PlanItem, PlanShot, RoomFittings, Win
 import { applianceFront, basinModel, builtInAppliances, cabinetFront, drawerFront, hobModel, shelfModel, sinkModel, type CabinetModelFittings } from "./cabinet-3d"
 import { bathroomFloorPreset, bathroomWallPreset } from "./bathroom-models"
 import { diningFloorPreset } from "./dining-models"
+import { officeFloorPreset, officeWallPreset } from "./office-models"
 import { curtainHeading, isCurtains } from "./covering"
 import { isCabinet } from "./fittings"
 import { catalogDesign } from "./catalog-designs"
@@ -1966,7 +1967,7 @@ function hung(plan: Plan, item: PlanItem & { wall: number }) {
       : name.split(/\W+/).includes(BUILDER.screenWord)
         ? new THREE.MeshStandardMaterial({ color: "#1E1E1E", roughness: 0.25 })
         : material(BUILDER.scene.art)
-    if (!livingWallPreset(block, item, wallSize, paint, face)) {
+    if (!officeWallPreset(block, item, wallSize, paint) && !livingWallPreset(block, item, wallSize, paint, face)) {
       const panel = new THREE.Mesh(new THREE.PlaneGeometry(w - 2 * frame, h - 2 * frame), face)
 
       // The guide treats the picture surface as content rather than as the frame's paint.
@@ -1975,7 +1976,7 @@ function hung(plan: Plan, item: PlanItem & { wall: number }) {
       panel.position.set(0, bottom + h / 2, d + 0.002)
       group.add(panel)
     }
-  } else if (bathroomWallPreset(block, item, wallSize, paint) || kitchenHood(block, item, wallSize, paint) || kitchenWallDetail(block, item, wallSize, paint)
+  } else if (officeWallPreset(block, item, wallSize, paint) || bathroomWallPreset(block, item, wallSize, paint) || kitchenHood(block, item, wallSize, paint) || kitchenWallDetail(block, item, wallSize, paint)
     || livingWallPreset(block, item, wallSize, paint)) {
     // The selected wall unit has its own construction.
   } else if (name.includes(BUILDER.rangeHoodWords)) {
@@ -2246,7 +2247,7 @@ function piece(
 
   const dimensions = { w, d, h }
 
-  if (diningFloorPreset(block, item, dimensions, paint) || bathroomFloorPreset(block, item, dimensions, paint, options.fittings) || coffeeTablePreset(block, item, dimensions, paint) || mediaStandPreset(block, item, dimensions, paint)
+  if (officeFloorPreset(block, item, dimensions, paint) || diningFloorPreset(block, item, dimensions, paint) || bathroomFloorPreset(block, item, dimensions, paint, options.fittings) || coffeeTablePreset(block, item, dimensions, paint) || mediaStandPreset(block, item, dimensions, paint)
     || bedroomFloorPreset(block, item, dimensions, paint) || livingFloorPreset(block, item, dimensions, paint) || kitchenFurniture(block, item, dimensions, paint)
     || kitchenAppliance(block, item, { ...dimensions, h: bodyHeight }, paint)
     || (options.fittings && kitchenIsland(block, item, { ...dimensions, h: bodyHeight }, paint, options.fittings))) {
