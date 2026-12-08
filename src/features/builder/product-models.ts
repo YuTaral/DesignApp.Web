@@ -91,7 +91,7 @@ export function coffeeTablePreset(block: Block, item: Product, { w, d, h }: Size
 export function mediaStandPreset(block: Block, item: Product, { w, d, h }: Size, paint: THREE.Material) {
   const design = item.style
 
-  if (!/\b(?:TV (?:stand|media unit)|sideboard|highboard)\b/i.test(item.label) || (design !== "OpenMedia" && design !== "SlattedMedia"
+  if (!/\b(?:TV (?:stand|media unit)|sideboard|highboard|buffet cabinet)\b/i.test(item.label) || (design !== "OpenMedia" && design !== "SlattedMedia"
     && design !== "DrawerMedia" && design !== "GlassMedia" && design !== "ShakerMedia")) {
     return false
   }

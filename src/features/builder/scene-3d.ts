@@ -31,6 +31,7 @@ import {
 import type { ItemBox, OutlinePoint, Plan, PlanItem, PlanShot, RoomFittings, WindowCovering, Worktop } from "./api"
 import { applianceFront, basinModel, builtInAppliances, cabinetFront, drawerFront, hobModel, shelfModel, sinkModel, type CabinetModelFittings } from "./cabinet-3d"
 import { bathroomFloorPreset, bathroomWallPreset } from "./bathroom-models"
+import { diningFloorPreset } from "./dining-models"
 import { curtainHeading, isCurtains } from "./covering"
 import { isCabinet } from "./fittings"
 import { catalogDesign } from "./catalog-designs"
@@ -2245,7 +2246,7 @@ function piece(
 
   const dimensions = { w, d, h }
 
-  if (bathroomFloorPreset(block, item, dimensions, paint, options.fittings) || coffeeTablePreset(block, item, dimensions, paint) || mediaStandPreset(block, item, dimensions, paint)
+  if (diningFloorPreset(block, item, dimensions, paint) || bathroomFloorPreset(block, item, dimensions, paint, options.fittings) || coffeeTablePreset(block, item, dimensions, paint) || mediaStandPreset(block, item, dimensions, paint)
     || bedroomFloorPreset(block, item, dimensions, paint) || livingFloorPreset(block, item, dimensions, paint) || kitchenFurniture(block, item, dimensions, paint)
     || kitchenAppliance(block, item, { ...dimensions, h: bodyHeight }, paint)
     || (options.fittings && kitchenIsland(block, item, { ...dimensions, h: bodyHeight }, paint, options.fittings))) {

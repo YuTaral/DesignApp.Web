@@ -2,12 +2,14 @@ import { OBJECT_STYLES, type ObjectStyle } from "@/lib/constants"
 import { kitchenDesigns, kitchenFamilies } from "./kitchen-designs"
 import { bedroomDesigns, bedroomFamilies, bedroomFamilyForStyle } from "./bedroom-designs"
 import { bathroomDesigns, bathroomFamilies } from "./bathroom-designs"
+import { diningDesigns, diningFamilies } from "./dining-designs"
 
 /** Construction presets grouped by the kind of product they model. */
 const designs = {
   ...kitchenDesigns,
   ...bedroomDesigns,
   ...bathroomDesigns,
+  ...diningDesigns,
   rug: ["BorderedRug", "StripedRug", "DiamondRug", "RibbedRug", "MedallionRug"],
   bookshelf: ["OpenBookcase", "GridBookcase", "LadderBookcase", "DrawerBookcase", "AsymmetricBookcase"],
   lamp: ["DrumShade", "ConeShade", "GlobeShade", "PleatedShade", "CageShade"],
@@ -41,6 +43,7 @@ const catalogFamilies: Readonly<Record<string, Family | undefined>> = {
   ...kitchenFamilies,
   ...bedroomFamilies,
   ...bathroomFamilies,
+  ...diningFamilies,
   "three-seat sofa": "sofa",
   "l-shaped corner sofa": "sofa",
   "p-shaped corner sofa": "sofa",
@@ -242,6 +245,17 @@ export function objectStyleName(label: string, style: ObjectStyle) {
     const hungNames: Partial<Record<ObjectStyle, string>> = { CloseCoupledToilet: "Tapered pan", SlimSeatToilet: "Slim seat · shadow gap" }
 
     return hungNames[style] ?? OBJECT_STYLES[style]
+  }
+
+  if (/^booster seat on a chair$/i.test(label)) {
+    const boosterNames: Partial<Record<ObjectStyle, string>> = {
+      StepHighChair: "Wooden booster · guard bar",
+      SlattedHighChair: "Spindle back · wooden tray",
+      PedestalHighChair: "Rounded moulded booster",
+      FoldingHighChair: "Padded booster · armrests",
+    }
+
+    return boosterNames[style] ?? OBJECT_STYLES[style]
   }
 
   if (/^step stool$/i.test(label)) {
