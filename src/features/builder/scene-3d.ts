@@ -30,6 +30,7 @@ import {
 } from "@/lib/constants"
 import type { ItemBox, OutlinePoint, Plan, PlanItem, PlanShot, RoomFittings, WindowCovering, Worktop } from "./api"
 import { applianceFront, basinModel, builtInAppliances, cabinetFront, drawerFront, hobModel, shelfModel, sinkModel, type CabinetModelFittings } from "./cabinet-3d"
+import { bathroomFloorPreset, bathroomWallPreset } from "./bathroom-models"
 import { curtainHeading, isCurtains } from "./covering"
 import { isCabinet } from "./fittings"
 import { catalogDesign } from "./catalog-designs"
@@ -1973,7 +1974,7 @@ function hung(plan: Plan, item: PlanItem & { wall: number }) {
       panel.position.set(0, bottom + h / 2, d + 0.002)
       group.add(panel)
     }
-  } else if (kitchenHood(block, item, wallSize, paint) || kitchenWallDetail(block, item, wallSize, paint)
+  } else if (bathroomWallPreset(block, item, wallSize, paint) || kitchenHood(block, item, wallSize, paint) || kitchenWallDetail(block, item, wallSize, paint)
     || livingWallPreset(block, item, wallSize, paint)) {
     // The selected wall unit has its own construction.
   } else if (name.includes(BUILDER.rangeHoodWords)) {
@@ -2244,7 +2245,7 @@ function piece(
 
   const dimensions = { w, d, h }
 
-  if (coffeeTablePreset(block, item, dimensions, paint) || mediaStandPreset(block, item, dimensions, paint)
+  if (bathroomFloorPreset(block, item, dimensions, paint, options.fittings) || coffeeTablePreset(block, item, dimensions, paint) || mediaStandPreset(block, item, dimensions, paint)
     || bedroomFloorPreset(block, item, dimensions, paint) || livingFloorPreset(block, item, dimensions, paint) || kitchenFurniture(block, item, dimensions, paint)
     || kitchenAppliance(block, item, { ...dimensions, h: bodyHeight }, paint)
     || (options.fittings && kitchenIsland(block, item, { ...dimensions, h: bodyHeight }, paint, options.fittings))) {

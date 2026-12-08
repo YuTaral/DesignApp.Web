@@ -333,7 +333,7 @@ function workDesk(block: Block, size: Size, index: number, item: Product, paint:
   }
 }
 
-function hamper(block: Block, { w, h, d }: Size, index: number, round: boolean, paint: THREE.Material, dark: THREE.Material, metal: THREE.Material) {
+function hamper(block: Block, { w, h, d }: Size, index: number, round: boolean, paint: THREE.Material, dark: THREE.Material, metal: THREE.Material, divided = true) {
   const rim = h * 0.064
   const edge = Math.min(w, d, h) * 0.037
   const body = h - 2 * rim
@@ -374,7 +374,10 @@ function hamper(block: Block, { w, h, d }: Size, index: number, round: boolean, 
       }
     }
     const divider = index === 4 ? lining : paint
-    block(edge, body, d * 0.91, 0, h / 2, 0, divider)
+    if (divided) {
+      block(edge, body, d * 0.91, 0, h / 2, 0, divider)
+    }
+
     for (const side of [-1, 1]) {
       if (!wire) {
         block(w * 0.96, body, edge * 0.5, 0, h / 2, side * d * 0.46, divider)
@@ -480,7 +483,7 @@ export function bedroomFloorPreset(block: Block, item: Product, size: Size, pain
       workDesk(block, size, index, item, paint, dark, metal)
       break
     case "bedroomHamper":
-      hamper(block, size, index, item.shape === ITEM_SHAPE.Cylinder, paint, dark, metal)
+      hamper(block, size, index, item.shape === ITEM_SHAPE.Cylinder, paint, dark, metal, !/square laundry/i.test(item.label))
       break
     case "bedroomSwivel":
       swivel(block, size, index, paint, dark, metal)
