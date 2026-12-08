@@ -7,6 +7,12 @@ import type { Block } from "./cabinet-3d"
 import { catalogDesign } from "./catalog-designs"
 import { shade } from "./floor-texture"
 
+/** A product's width, depth and height in metres. */
+export type Size = { w: number; d: number; h: number }
+
+/** A wall product's size, with the height of its lower edge. */
+export type WallSize = Size & { bottom: number }
+
 /** A box with rounded edges. */
 export function rounded(block: Block, w: number, h: number, d: number, x: number, y: number, z: number, radius: number, look: THREE.Material) {
   return block(w, h, d, x, y, z, look, new RoundedBoxGeometry(w, h, d, 3, Math.min(radius, w / 2, h / 2, d / 2)))
@@ -42,12 +48,14 @@ export function atCorners(draw: (side: number, end: number) => void) {
   }
 }
 
-/** The shaded, black metal and white finishes a construction adds to a product of a color. */
+/** The shaded, black, white, wooden and metal finishes a construction adds to a product of a color. */
 export function trimLooks(color: string) {
   return {
     dark: new THREE.MeshStandardMaterial({ color: shade(color, 0.6), roughness: 0.78 }),
     black: new THREE.MeshStandardMaterial({ color: "#262829", metalness: 0.45, roughness: 0.4 }),
     white: new THREE.MeshStandardMaterial({ color: BUILDER.scene.fittings.bowl, roughness: 0.25 }),
+    wood: new THREE.MeshStandardMaterial({ color: "#C49A6C", roughness: 0.8 }),
+    metal: new THREE.MeshStandardMaterial({ color: BUILDER.scene.metal, metalness: 0.7, roughness: 0.3 }),
   }
 }
 

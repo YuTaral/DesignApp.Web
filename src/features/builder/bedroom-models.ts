@@ -9,8 +9,8 @@ import { shade } from "./floor-texture"
 import { surface } from "./look-3d"
 import { tableTopForm } from "./table-top"
 import { tabletopGeometry } from "./table-top-3d"
+import type { Size } from "./model-parts"
 
-type Size = { w: number; d: number; h: number }
 type Product = Pick<PlanItem, "label" | "shape" | "style" | "color" | "form" | "width" | "depth">
 
 function softened(block: Block, w: number, h: number, d: number, x: number, y: number, z: number, paint: THREE.Material) {

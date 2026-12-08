@@ -5,8 +5,8 @@ import type { PlanItem } from "./api"
 import type { Block } from "./cabinet-3d"
 import { catalogDesign } from "./catalog-designs"
 import { shade } from "./floor-texture"
+import type { Size } from "./model-parts"
 
-type Size = { w: number; d: number; h: number }
 type Product = Pick<PlanItem, "label" | "style" | "color">
 
 /** Adds the chosen fridge, range or dishwasher construction to the floor unit. */

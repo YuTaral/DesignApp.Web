@@ -337,14 +337,14 @@ export const useBuilderStore = create<BuilderState>((set, get) => {
 })
 
 /**
- * A catalog object in one of its variations: the variation's name, shape, size and outline in the object's color.
+ * A catalog object in one of its variations: the variation's name, shape, size, outline and materials in the object's color.
  * @param object - The catalog object.
  * @param variant - One of its variations.
  */
 export function inVariation(object: CatalogObject, variant: CatalogVariant): CatalogObject {
-  const { label, shape, width, depth, height, elevation, form } = variant
+  const { label, shape, width, depth, height, elevation, form, materials, material } = variant
 
-  return { ...object, label, shape, width, depth, height, elevation, form }
+  return { ...object, label, shape, width, depth, height, elevation, form, materials, material }
 }
 
 /**

@@ -3,11 +3,9 @@ import * as THREE from "three"
 import { BUILDER } from "@/lib/constants"
 import type { PlanItem } from "./api"
 import type { Block } from "./cabinet-3d"
-import { atCorners, disk, drawPreset, rod, rounded, trimLooks } from "./model-parts"
+import { atCorners, disk, drawPreset, rod, rounded, trimLooks, type Size, type WallSize } from "./model-parts"
 import { plantModel } from "./plant-3d"
 
-type Size = { w: number; d: number; h: number }
-type WallSize = Size & { bottom: number }
 type Product = Pick<PlanItem, "label" | "style" | "color" | "width" | "depth" | "height">
 type Looks = {
   paint: THREE.Material; dark: THREE.Material; wood: THREE.Material; metal: THREE.Material; black: THREE.Material

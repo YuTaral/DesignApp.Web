@@ -5,8 +5,7 @@ import type { PlanItem } from "./api"
 import type { Block } from "./cabinet-3d"
 import { shade } from "./floor-texture"
 import { catalogDesign } from "./catalog-designs"
-
-type WallSize = { w: number; d: number; h: number; bottom: number }
+import type { WallSize } from "./model-parts"
 
 /** A panel element drawn a short distance in front of the wall or glass. */
 function frame(block: Block, w: number, h: number, rail: number, y: number, z: number, depth: number, look: THREE.Material) {

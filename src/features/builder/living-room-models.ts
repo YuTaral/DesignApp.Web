@@ -6,8 +6,8 @@ import type { PlanItem } from "./api"
 import type { Block } from "./cabinet-3d"
 import { shade } from "./floor-texture"
 import { catalogDesign } from "./catalog-designs"
+import type { Size } from "./model-parts"
 
-type Size = { w: number; d: number; h: number }
 type Product = Pick<PlanItem, "label" | "shape" | "form" | "style" | "color">
 
 /** Adds a concentric, elliptical solid with the unit cylinder's flat ends. */

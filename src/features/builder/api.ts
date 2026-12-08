@@ -308,6 +308,10 @@ export type CatalogVariant = {
   form: ItemForm
   /** Whether it reaches the ceiling (a column): added as tall as the room, whatever its height says. */
   toCeiling: boolean
+  /** What this variation is usually made of, to choose from. */
+  materials: string[]
+  /** The material it starts in; empty when it has none. */
+  material: string
 }
 
 /** What a new plan needs: its type, walls, colors and floor, and whether it starts with a suggested layout. */

@@ -5,6 +5,7 @@ import { bathroomDesigns, bathroomFamilies } from "./bathroom-designs"
 import { diningDesigns, diningFamilies } from "./dining-designs"
 import { officeDesigns, officeFamilies } from "./office-designs"
 import { kidsDesigns, kidsFamilies } from "./kids-designs"
+import { hallwayDesigns, hallwayFamilies } from "./hallway-designs"
 
 /** Construction presets grouped by the kind of product they model. */
 const designs = {
@@ -14,6 +15,7 @@ const designs = {
   ...diningDesigns,
   ...officeDesigns,
   ...kidsDesigns,
+  ...hallwayDesigns,
   rug: ["BorderedRug", "StripedRug", "DiamondRug", "RibbedRug", "MedallionRug"],
   bookshelf: ["OpenBookcase", "GridBookcase", "LadderBookcase", "DrawerBookcase", "AsymmetricBookcase"],
   lamp: ["DrumShade", "ConeShade", "GlobeShade", "PleatedShade", "CageShade"],
@@ -50,6 +52,7 @@ const catalogFamilies: Readonly<Record<string, Family | undefined>> = {
   ...diningFamilies,
   ...officeFamilies,
   ...kidsFamilies,
+  ...hallwayFamilies,
   "three-seat sofa": "sofa",
   "l-shaped corner sofa": "sofa",
   "p-shaped corner sofa": "sofa",

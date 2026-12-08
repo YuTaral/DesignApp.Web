@@ -4,8 +4,8 @@ import type { PlanItem } from "./api"
 import type { Block } from "./cabinet-3d"
 import { isEllipticalTop, tableTopForm } from "./table-top"
 import { tabletopGeometry } from "./table-top-3d"
+import type { Size } from "./model-parts"
 
-type Size = { w: number; d: number; h: number }
 type Product = Pick<PlanItem, "label" | "shape" | "form" | "style" | "width" | "depth">
 
 /** Draws a coffee-table preset within the selected top outline and dimensions. */

@@ -3,10 +3,8 @@ import * as THREE from "three"
 import { BUILDER } from "@/lib/constants"
 import type { PlanItem } from "./api"
 import type { Block } from "./cabinet-3d"
-import { atCorners, disk, drawPreset, rod, rounded, trimLooks } from "./model-parts"
+import { atCorners, disk, drawPreset, rod, rounded, trimLooks, type Size, type WallSize } from "./model-parts"
 
-type Size = { w: number; d: number; h: number }
-type WallSize = Size & { bottom: number }
 type Product = Pick<PlanItem, "label" | "style" | "color">
 type Looks = {
   paint: THREE.Material; dark: THREE.Material; black: THREE.Material; white: THREE.Material; wood: THREE.Material
@@ -21,8 +19,6 @@ function looksFor(color: string, paint: THREE.Material): Looks {
   return {
     paint,
     ...trimLooks(color),
-    wood: matte("#C49A6C"),
-    metal: new THREE.MeshStandardMaterial({ color: BUILDER.scene.metal, metalness: 0.7, roughness: 0.3 }),
     clear: new THREE.MeshStandardMaterial({ color: BUILDER.scene.glass, transparent: true, opacity: 0.3, roughness: 0.05, depthWrite: false }),
     coral: matte("#D9775F"),
     blue: matte("#6F93B4"),

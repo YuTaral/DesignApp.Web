@@ -99,7 +99,7 @@ export function AddObjectChoices({ plan, object, wall, edit, onClose, onBack }: 
   const wallContext = onWall && (draft.shape === ITEM_SHAPE.Window || isDoorway(draft.shape))
   const previewItem = useMemo(() => wallContext ? placeItem(plan, draft, !edit) : draft, [plan, draft, wallContext, edit])
   const material = draft.material ?? ""
-  const materials = [...new Set([...(object?.materials ?? []), ...(material ? [material] : [])])]
+  const materials = [...new Set([...(variant?.materials ?? object?.materials ?? []), ...(material ? [material] : [])])]
   const displayLabel = tableDisplayLabel(draft)
   const name = displayLabel.charAt(0).toUpperCase() + displayLabel.slice(1)
   const maxWidth = edit && draft.wall != null ? Math.round(wallLength(plan, draft.wall)) : BUILDER.item.max
@@ -117,6 +117,9 @@ export function AddObjectChoices({ plan, object, wall, edit, onClose, onBack }: 
       const nextChoices = catalogDesigns(next.label)
       const style = previous.style && currentChoices?.includes(previous.style) && !nextChoices?.includes(previous.style)
         ? null : previous.style
+      // A material the next type isn't made of gives way to its usual one.
+      const unmade = variant?.materials.includes(previous.material ?? "") && !next.materials.includes(previous.material ?? "")
+      const kept = { ...previous, material: unmade ? next.material : previous.material }
 
       if (isWallShape(next.shape)) {
         const place = previous.wall != null ? { wall: previous.wall, along: previous.x }
@@ -124,7 +127,7 @@ export function AddObjectChoices({ plan, object, wall, edit, onClose, onBack }: 
         const elevation = isDoorway(next.shape) ? 0
           : edit && previous.wall != null && !isDoorway(previous.shape) ? previous.elevation : next.elevation
 
-        return { ...previous, ...change, style, wall: place.wall, x: place.along, y: 0, elevation, rotation: 0,
+        return { ...kept, ...change, style, wall: place.wall, x: place.along, y: 0, elevation, rotation: 0,
           covering: next.shape === ITEM_SHAPE.Window ? previous.covering : null, worktop: null,
           decorations: decorated ? previous.decorations : [] }
       }
@@ -135,7 +138,7 @@ export function AddObjectChoices({ plan, object, wall, edit, onClose, onBack }: 
       const tableChange = keepTop ? { shape: ITEM_SHAPE.Table, form: previous.form,
         ...(hasEqualTableSides(previous.form) ? { width: side, depth: side } : {}) } : {}
 
-      return { ...previous, ...change, ...tableChange, ...point, style, wall: null, elevation: 0, covering: null,
+      return { ...kept, ...change, ...tableChange, ...point, style, wall: null, elevation: 0, covering: null,
         worktop: next.shape === ITEM_SHAPE.Box ? previous.worktop : null, decorations: decorated ? previous.decorations : [] }
     })
   }

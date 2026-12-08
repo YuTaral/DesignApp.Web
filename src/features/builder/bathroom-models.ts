@@ -5,9 +5,8 @@ import type { PlanItem, RoomFittings } from "./api"
 import { basinModel, type Block } from "./cabinet-3d"
 import { catalogDesign } from "./catalog-designs"
 import { shade } from "./floor-texture"
-import { disk, rod, rounded } from "./model-parts"
+import { disk, rod, rounded, type Size } from "./model-parts"
 
-type Size = { w: number; d: number; h: number }
 type Product = Pick<PlanItem, "label" | "shape" | "form" | "style" | "color">
 type Looks = { paint: THREE.Material; dark: THREE.Material; metal: THREE.Material; black: THREE.Material; white: THREE.Material; glass: THREE.Material }
 

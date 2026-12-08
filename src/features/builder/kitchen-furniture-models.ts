@@ -9,8 +9,8 @@ import { catalogDesign } from "./catalog-designs"
 import { shade } from "./floor-texture"
 import { tableTopForm } from "./table-top"
 import { tabletopGeometry } from "./table-top-3d"
+import type { Size } from "./model-parts"
 
-type Size = { w: number; d: number; h: number }
 type Product = Pick<PlanItem, "label" | "style" | "shape" | "form" | "color" | "width" | "depth">
 
 /** Applies a selected cabinet or sink construction to this object while keeping the room finish elsewhere. */
