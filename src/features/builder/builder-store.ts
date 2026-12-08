@@ -1,6 +1,7 @@
 import { create } from "zustand"
 
 import { BACKSPLASH, BUILDER, ITEM_FORM, ITEM_SHAPE, WORKTOP, WORKTOP_SPOT, ZONE } from "@/lib/constants"
+import type { ItemShape } from "@/lib/constants"
 import type { CatalogObject, CatalogVariant, ItemParts, Plan, PlanItem, WindowCovering } from "./api"
 import { isCeilingLight } from "./lights"
 import { usesLegacyTableShape } from "./table-top"
@@ -42,7 +43,7 @@ type BuilderState = {
    * Adds an object and selects it: on the floor at a point (the room's middle when missing), or, for a window or door,
    * on a wall (the one nearest the point, else the wall the photo looks at) at a point along it.
    */
-  add: (object: CatalogObject, at?: { x: number; y: number } | { wall: number; along: number }, decorations?: string[], covering?: WindowCovering | null) => void
+  add: (object: CatalogObject, at?: { x: number; y: number } | { wall: number; along: number }, covering?: WindowCovering | null) => void
   /**
    * Adds an area in its own material and color, selected: of the floor, in the room's middle, or of a wall (the one
    * given), as tall as it and in the middle of it.
@@ -221,14 +222,14 @@ export const useBuilderStore = create<BuilderState>((set, get) => {
         get().reshape(plan, { outline: rectangle(plan.width, plan.length), move: (_, p) => p })
       }
     },
-    add: (object, at, decorations, covering) => {
+    add: (object, at, covering) => {
       const { plan } = get()
 
       if (!plan || plan.items.length >= BUILDER.maxItems) {
         return
       }
 
-      const base = itemOf(object, plan, decorations)
+      const base = itemOf(object, plan)
       let item: PlanItem
 
       if (isWallShape(object.shape)) {
@@ -347,19 +348,27 @@ export function inVariation(object: CatalogObject, variant: CatalogVariant): Cat
 }
 
 /**
+ * Whether objects of a shape can have decorations: an archway and a ceiling light have none.
+ * @param shape - The object's shape.
+ */
+export function acceptsDecorations(shape: ItemShape) {
+  return shape !== ITEM_SHAPE.Archway && !isCeilingLight(shape)
+}
+
+/**
  * What a catalog object (in one of its variations, see {@link inVariation}) becomes on the plan, before it is placed:
- * its name, shape, size, color, material and decorations; a column reaching the ceiling; a kitchen unit with its
+ * its name, shape, size, color, material and usual decorations (the photo shows them); a column reaching the ceiling; a kitchen unit with its
  * worktop, as in a new kitchen (an island has no backsplash). Adding it and the add dialog's preview both use it.
  * @param object - The catalog object, as chosen.
  * @param plan - The room, for its ceiling's height.
- * @param decorations - Its decorations; none when missing.
  */
-export function itemOf(object: CatalogObject, plan: Pick<Plan, "height">, decorations?: string[]) {
+export function itemOf(object: CatalogObject, plan: Pick<Plan, "height">) {
   const tall = object.variants.some((variant) => variant.label === object.label && variant.toCeiling)
 
   return {
     label: object.label, shape: object.shape, width: object.width, depth: object.depth, height: tall ? plan.height * 100 : object.height, color: object.color, rotation: 0,
-    form: object.form ?? ITEM_FORM.Standard, style: object.style ?? null, decorations: decorations ?? [], material: object.material ?? "",
+    form: object.form ?? ITEM_FORM.Standard, style: object.style ?? null,
+    decorations: acceptsDecorations(object.shape) ? (object.dressing ?? []) : [], material: object.material ?? "",
     worktop: object.worktop ? { ...WORKTOP.start, backsplash: object.worktop === WORKTOP_SPOT.Island ? BACKSPLASH.None : WORKTOP.start.backsplash } : null,
   }
 }

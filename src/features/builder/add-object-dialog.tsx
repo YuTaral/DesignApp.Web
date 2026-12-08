@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react"
-import { ArrowLeftIcon, ChevronDownIcon, PlusIcon } from "lucide-react"
+import { ArrowLeftIcon, PlusIcon } from "lucide-react"
 import { toast } from "sonner"
 import { cn } from "cn"
 
@@ -10,10 +10,9 @@ import { NativeSelect } from "@/components/ui/native-select"
 import { BUILDER, ITEM_FORM, ITEM_SHAPE, MESSAGES, SWATCHES } from "@/lib/constants"
 import { withArticle } from "@/lib/utils"
 import type { CatalogObject, Plan, PlanItem } from "./api"
-import { hasParts, inVariation, isDoorway, isMountedShape, isWallShape, itemOf, placeItem, toVariation, useBuilderStore, withParts } from "./builder-store"
+import { acceptsDecorations, hasParts, inVariation, isDoorway, isMountedShape, isWallShape, itemOf, placeItem, toVariation, useBuilderStore, withParts } from "./builder-store"
 import { CoveringFields } from "./covering-fields"
 import { catalogDesigns } from "./catalog-designs"
-import { DecorationChoice } from "./decoration-choice"
 import { EditObjectFields } from "./edit-object-fields"
 import { ColorChoice, NumberField } from "./fields"
 import { isCeilingLight } from "./lights"
@@ -99,7 +98,6 @@ export function AddObjectChoices({ plan, object, wall, edit, onClose, onBack }: 
   const equalSides = hasEqualTableSides(topForm)
   const wallContext = onWall && (draft.shape === ITEM_SHAPE.Window || isDoorway(draft.shape))
   const previewItem = useMemo(() => wallContext ? placeItem(plan, draft, !edit) : draft, [plan, draft, wallContext, edit])
-  const decorations = draft.decorations ?? []
   const material = draft.material ?? ""
   const materials = [...new Set([...(object?.materials ?? []), ...(material ? [material] : [])])]
   const displayLabel = tableDisplayLabel(draft)
@@ -111,7 +109,7 @@ export function AddObjectChoices({ plan, object, wall, edit, onClose, onBack }: 
   const choose = (index: number) => {
     const next = variants[index]
     const change = toVariation(next, plan.height * 100)
-    const acceptsDecorations = next.shape !== ITEM_SHAPE.Archway && !isCeilingLight(next.shape)
+    const decorated = acceptsDecorations(next.shape)
 
     setChosen(index)
     setValue((previous) => {
@@ -128,7 +126,7 @@ export function AddObjectChoices({ plan, object, wall, edit, onClose, onBack }: 
 
         return { ...previous, ...change, style, wall: place.wall, x: place.along, y: 0, elevation, rotation: 0,
           covering: next.shape === ITEM_SHAPE.Window ? previous.covering : null, worktop: null,
-          decorations: acceptsDecorations ? previous.decorations : [] }
+          decorations: decorated ? previous.decorations : [] }
       }
 
       const point = edit && previous.wall != null ? wallPoint(plan, previous.wall, previous.x) : { x: previous.x, y: previous.y }
@@ -138,7 +136,7 @@ export function AddObjectChoices({ plan, object, wall, edit, onClose, onBack }: 
         ...(hasEqualTableSides(previous.form) ? { width: side, depth: side } : {}) } : {}
 
       return { ...previous, ...change, ...tableChange, ...point, style, wall: null, elevation: 0, covering: null,
-        worktop: next.shape === ITEM_SHAPE.Box ? previous.worktop : null, decorations: acceptsDecorations ? previous.decorations : [] }
+        worktop: next.shape === ITEM_SHAPE.Box ? previous.worktop : null, decorations: decorated ? previous.decorations : [] }
     })
   }
 
@@ -151,7 +149,7 @@ export function AddObjectChoices({ plan, object, wall, edit, onClose, onBack }: 
       const { color, shape, form, style, width, depth, height } = draft
 
       add({ ...inVariation(object, variant), color, material, shape, form, style, width, depth, height },
-        onWall ? { wall, along: wallLength(plan, wall) / 2 } : undefined, decorations, draft.covering)
+        onWall ? { wall, along: wallLength(plan, wall) / 2 } : undefined, draft.covering)
 
       if (onWall) {
         toast.success(MESSAGES.wallItemAdded(variant.label, wallName(plan, wall)))
@@ -165,7 +163,7 @@ export function AddObjectChoices({ plan, object, wall, edit, onClose, onBack }: 
     <>
       <DialogHeader>
         <DialogTitle>{edit ? "Edit " + (table ? displayLabel : edit.item.label) : "Add " + withArticle(displayLabel)}</DialogTitle>
-        <DialogDescription>{edit ? "Review the preview and save your changes." : "Choose its type, color, material, style, size and decorations."}</DialogDescription>
+        <DialogDescription>{edit ? "Review the preview and save your changes." : "Choose its type, color, material, style and size."}</DialogDescription>
       </DialogHeader>
 
       <ObjectPreviewView plan={plan} item={previewItem} wallContext={wallContext} replaced={edit?.item} />
@@ -243,18 +241,6 @@ export function AddObjectChoices({ plan, object, wall, edit, onClose, onBack }: 
         </div>
         {!edit && hasParts(draft) && <p className="text-xs text-muted-foreground">Its parts (back run, corner leg{draft.form === ITEM_FORM.PShaped ? ", chaise" : ""}) can be resized one by one once it is in the room.</p>}
       </fieldset>
-
-      {!hanging && draft.shape !== ITEM_SHAPE.Archway && (
-        <details className="group rounded-xl border px-3 py-2">
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-sm font-medium [&::-webkit-details-marker]:hidden">
-            <span>Decorations{decorations.length > 0 && " (" + decorations.length + ")"}</span>
-            <ChevronDownIcon className="size-4 shrink-0 -rotate-90 text-muted-foreground transition-transform group-open:rotate-0 motion-reduce:transition-none" aria-hidden />
-          </summary>
-          <div className="pt-2">
-            <DecorationChoice suggestions={object?.decorations ?? []} value={decorations} onChange={(items) => update({ decorations: items })} titled={false} />
-          </div>
-        </details>
-      )}
 
       {edit && <EditObjectFields plan={plan} item={draft} worktopSpot={object?.worktop} onChange={update} />}
 

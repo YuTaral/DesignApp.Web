@@ -23,7 +23,7 @@ const EVERY_ROOM = "Every room"
  * "Other": every room type's objects in one dialog, in a list per room that opens and closes (the room being built
  * first and open; "Every room" for what all of them have), searchable by name or type (a search opens every list with a
  * match). Choosing one shows, in the same dialog, the same choices as the room's own objects (its type, color, material,
- * size and decorations), with Back to the lists. Windows, doors and hung things need the Wall tab open, as in the panel.
+ * size), with Back to the lists. Windows, doors and hung things need the Wall tab open, as in the panel.
  * At the bottom, "Describe an object" asks the AI for one from the user's words.
  * @param props.plan - The room being built.
  * @param props.full - Whether the room is full.
@@ -87,7 +87,7 @@ export function OtherObjects({ plan, full, wall }: { plan: Plan; full: boolean; 
               <DialogHeader>
                 <DialogTitle>Other objects</DialogTitle>
                 <DialogDescription>
-                  Every room type's objects, by the rooms they are usual in. Choose one to pick its type, color, material, size and decorations.
+                  Every room type's objects, by the rooms they are usual in. Choose one to pick its type, color, material and size.
                 </DialogDescription>
               </DialogHeader>
               <SearchField

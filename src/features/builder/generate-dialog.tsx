@@ -264,7 +264,7 @@ export function GenerateDialog({
             <DialogHeader>
               <DialogTitle>Make photos of the room</DialogTitle>
               <DialogDescription>
-                Photograph the room from one or more views. The layout, sizes, colors and decorations stay as you planned them.
+                Photograph the room from one or more views. The layout, sizes and colors stay as you planned them.
               </DialogDescription>
             </DialogHeader>
             <section className="space-y-3 border-t pt-5" aria-label="Look">

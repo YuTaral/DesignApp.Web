@@ -282,8 +282,8 @@ export type CatalogObject = {
   form: ItemForm
   /** Its variations (shapes and sizes), the first being the object itself; empty for an object the AI described. */
   variants: CatalogVariant[]
-  /** Its five most popular decorations, offered when it is added; may be empty. */
-  decorations: string[]
+  /** The decorations it gets when added, shown in the photo only; may be empty. */
+  dressing: string[]
   /** What it is usually made of, to choose from; empty for an object the AI described. */
   materials: string[]
   /** The material it starts in; empty when it has none. */

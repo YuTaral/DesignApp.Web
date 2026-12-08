@@ -2112,8 +2112,6 @@ function model(item: PlanItem, behind: Behind, roomFittings: RoomFittings) {
     group = piece(item, { behind, fittings })
   }
 
-  addDecorations(group, item)
-
   // Cabinet doors' grain runs up them.
   metricUvs(group, isCabinet(item))
   group.position.set(item.x / 100, 0, item.y / 100)
@@ -2181,58 +2179,6 @@ function styledFittings(item: PlanItem, room: RoomFittings): CabinetModelFitting
   const hardware = item.style === "Industrial" ? HARDWARE.MatteBlack : profile.finish === "brass" || item.style === "Traditional" ? HARDWARE.BrushedBrass : room.hardware
 
   return { ...room, fronts, handles, hardware }
-}
-
-/** Draw recognizable accessories on the supporting surface once, including on modular sofas. */
-function addDecorations(group: THREE.Group, item: PlanItem) {
-  const names = (item.decorations ?? []).filter((name) => /pillow|cushion|throw|blanket|bedspread|sheepskin|book|candle|vase|bowl|tray/i.test(name))
-
-  if (!names.length) {
-    return
-  }
-
-  const [w, d, h] = [item.width / 100, item.depth / 100, item.height / 100]
-  const upholstered = item.shape === ITEM_SHAPE.Sofa || item.shape === ITEM_SHAPE.Chair
-  const surfaceY = upholstered ? Math.min(0.45, h * 0.53) : item.shape === ITEM_SHAPE.Bed ? Math.min(0.3, h * 0.35) + Math.min(0.22, h * 0.25) + 0.035 : h
-  const accent = item.style ? STYLE_DETAILS[item.style]?.trim ?? "#C5AB8A" : "#C5AB8A"
-  const fabric = surface(accent, "linen", null)
-  const block = blockAdder(group, fabric)
-  const size = Math.min(0.35, w * 0.65 / names.length, d * 0.58)
-
-  for (const [index, name] of names.entries()) {
-    const x = w * ((index + 0.5) / names.length - 0.5) * 0.72
-    // Accessories sit on the back run of an L or P; the middle of its bounding box can be empty.
-    const run = partsOf(item)?.runDepth
-    const z = run ? (run - item.depth) / 200 : 0
-    const supportDepth = run ? run / 100 : d
-
-    if (/pillow|cushion/i.test(name)) {
-      const pillow = sewnCushion(size, size * 0.82, size * 0.38, fabric, true)
-
-      pillow.position.set(x, surfaceY + size * 0.34, z - supportDepth * 0.17)
-      group.add(pillow)
-      pillow.rotation.set(-0.25, 0, index % 2 ? 0.12 : -0.12)
-    } else if (/throw|blanket|bedspread|sheepskin/i.test(name)) {
-      const length = supportDepth * 0.48
-
-      for (let fold = 0; fold < 3; fold++) {
-        const cloth = block(size * 1.2, 0.015, length, x, surfaceY + 0.008 + fold * 0.012, z + supportDepth * 0.16 - fold * 0.008)
-
-        cloth.rotation.y = -0.09
-      }
-    } else if (/book|tray/i.test(name)) {
-      block(size, size * 0.09, size * 0.72, x, surfaceY + size * 0.045, z, material("#CEB791"))
-      block(size * 1.02, size * 0.012, size * 0.74, x, surfaceY + size * 0.096, z, material(accent))
-    } else {
-      const bowl = /bowl/i.test(name)
-      const tall = size * (bowl ? 0.30 : 0.78)
-      const profile = (bowl ? [[0.10, 0], [0.30, 0.32], [0.46, 1], [0.42, 0.98], [0.10, 0.15]] :
-        /vase/i.test(name) ? [[0.18, 0], [0.32, 0.28], [0.31, 0.55], [0.14, 0.82], [0.15, 1], [0.12, 1]] :
-          [[0.19, 0], [0.19, 0.96], [0.16, 1], [0, 0.98]]).map(([radius, y]) => new THREE.Vector2(radius * size, y * tall))
-
-      block(1, 1, 1, x, surfaceY, z, material("#E3D8C8"), new THREE.LatheGeometry(profile, 32))
-    }
-  }
 }
 
 /**

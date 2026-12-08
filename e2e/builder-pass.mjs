@@ -351,6 +351,8 @@ try {
 
   await page.click('[data-catalog-section=objects] [data-section-toggle]')
   await page.waitForSelector('[data-catalog="sofa"]')
+  // It slides open: a click on the moving list lands on another object.
+  await sleep(500)
   await page.click('[data-catalog="sofa"]')
   await page.waitForSelector('[data-add-object-dialog] [data-object-type]')
   const types = await page.evaluate(() => [...document.querySelectorAll('[data-add-object-dialog] [data-object-type]')].map((t) => t.dataset.objectType))
@@ -361,18 +363,8 @@ try {
 
   await page.select('[data-add-object-dialog] select[aria-label=Material]', 'wool')
   await page.select('[data-add-object-dialog] select[aria-label=Style]', 'RolledTufted')
-  await clickInDialog('[data-add-object-dialog] details > summary')
-  const offered = await page.evaluate(() => [...document.querySelectorAll('[data-add-object-dialog] [data-decoration]')].map((d) => d.dataset.decoration))
+  const offered = await page.$$eval('[data-add-object-dialog] details', (found) => found.length)
 
-  await clickInDialog('[data-add-object-dialog] [data-decoration="cushions"]')
-  await clickInDialog('[data-add-object-dialog] [data-decoration="throw blanket"]')
-  await clickInDialog('[data-add-object-dialog] [data-decoration="throw blanket"]')
-  await page.$eval('[data-add-object-dialog] [data-decoration-other]', (i) => {
-    i.scrollIntoView({ block: 'center' })
-    i.focus()
-  })
-  await page.keyboard.type('candles, Cushions, knitted pouf')
-  await page.keyboard.press('Enter')
   await shot('builder-add-dialog')
   await clickInDialog('[data-add-object]')
   await frame()
@@ -386,9 +378,9 @@ try {
     `collapsed ${collapsed}; types ${types}; ${corner.label} ${corner.width}×${corner.depth} ${corner.color} ${firstMaterial} → ${corner.material} ${JSON.stringify(corner.parts)}`)
   const inInspector = await page.$eval('[data-product-value=Decorations]', (value) => value.textContent.split(', '))
 
-  step('The dialog offers five decorations and Other; the chosen ones are saved and shown in the inspector',
-    offered.length === 5 && offered.includes('cushions') && JSON.stringify(corner.decorations) === '["cushions","candles","knitted pouf"]' && inInspector.join() === 'cushions,candles,knitted pouf',
-    `offered ${offered}; saved ${JSON.stringify(corner.decorations)}; inspector ${inInspector}`)
+  step('The dialog offers no decorations; the sofa gets its usual ones, shown in the inspector',
+    offered === 0 && JSON.stringify(corner.decorations) === '["cushions","throw blanket"]' && inInspector.join() === 'cushions,throw blanket',
+    `sections ${offered}; saved ${JSON.stringify(corner.decorations)}; inspector ${inInspector}`)
 
   const runHandle = await (await page.$('[data-part-handle=run]')).boundingBox()
 

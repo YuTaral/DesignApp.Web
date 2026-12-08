@@ -979,9 +979,6 @@ export const BUILDER = {
   pasteOffset: 30,
   labelLength: 60,
   materialLength: 40,
-  /** The most decorations on one object, and the longest name of one (Domain Constants.Plans). */
-  maxDecorations: 8,
-  decorationLength: 60,
   descriptionLength: 300,
   /** The longest extra instructions for the photo (Application Constants.Builder.MaxInstructionsLength). */
   instructionsLength: 500,
