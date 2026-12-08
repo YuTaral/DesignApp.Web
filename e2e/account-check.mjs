@@ -79,6 +79,8 @@ try {
   await page.locator('input[type=email]').fill(email)
   await clickButton('Send the link')
   step('Forgot password says to check the email', await shows('Check your email'))
+  step('It mentions the spam folder and waits before sending again',
+    await shows('Check your spam or junk folder.') && await shows('Send again in'))
 
   const found = await (await fetch(`${inbox}/api/v1/search?query=${encodeURIComponent(`to:${email}`)}`)).json()
   const mail = found.messages.length > 0 ? await (await fetch(`${inbox}/api/v1/message/${found.messages[0].ID}`)).json() : null

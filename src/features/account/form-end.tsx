@@ -7,8 +7,15 @@ import { SwatchFan } from "@/components/swatch-fan"
  * @param props.pending - Whether the form is being sent.
  * @param props.label - The button's text.
  * @param props.busy - Its text while sending.
+ * @param props.disabled - Whether it can't be sent yet.
  */
-export function FormEnd({ error, pending, label, busy }: { error: string | null; pending: boolean; label: string; busy: string }) {
+export function FormEnd({ error, pending, label, busy, disabled }: {
+  error: string | null
+  pending: boolean
+  label: string
+  busy: string
+  disabled?: boolean
+}) {
   return (
     <>
       {error && (
@@ -17,7 +24,7 @@ export function FormEnd({ error, pending, label, busy }: { error: string | null;
         </p>
       )}
 
-      <Button type="submit" size="lg" className="w-full" once disabled={pending}>
+      <Button type="submit" size="lg" className="w-full" once disabled={pending || disabled}>
         {pending && <SwatchFan icon="inline-start" />}
         {pending ? busy : label}
       </Button>

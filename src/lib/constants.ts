@@ -105,6 +105,8 @@ export const QUERY_KEYS = {
 export const STORAGE_KEYS = {
   theme: "designapp-theme",
   ai: "designapp.ai",
+  /** When each email last asked for a password reset, in this tab. */
+  resetSent: "designapp.reset-sent",
   /** The room builder's catalog sections the user collapsed, by name. */
   builderCollapsed: "designapp.builder.collapsed",
   /** The photo look the user last picked in Generate photo (`PHOTO_LOOK`). */
@@ -132,6 +134,8 @@ export const LIMITS = {
 export const TIMINGS = {
   /** How long the account answer is reused. */
   accountStaleMs: 60_000,
+  /** The wait before asking for another reset email (Api Constants.Accounts.ResetEmailCooldown). */
+  resetCooldownMs: 60_000,
 } as const
 
 /** File types. Mirrors what the API reads (Infrastructure Constants.Messages.UnsupportedPhoto). */

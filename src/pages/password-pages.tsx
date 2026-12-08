@@ -1,13 +1,16 @@
 import { useState, type FormEvent } from "react"
 import { Link, useLocation, useRouter } from "@tanstack/react-router"
+import { InfoIcon } from "lucide-react"
 import { toast } from "sonner"
 
+import { SwatchFan } from "@/components/swatch-fan"
 import { Button } from "@/components/ui/button"
 import { useForgotPassword, useResetPassword } from "@/features/account/api"
 import { AuthCard } from "@/features/account/auth-card"
 import { EmailField } from "@/features/account/email-field"
 import { FormEnd } from "@/features/account/form-end"
 import { PasswordField } from "@/features/account/password-field"
+import { useResetCooldown } from "@/features/account/use-reset-cooldown"
 import { errorMessage } from "@/lib/api"
 import { MESSAGES, ROUTES } from "@/lib/constants"
 
@@ -22,26 +25,63 @@ function BackToSignIn() {
   )
 }
 
-/** Route `/forgot-password`: asks for the email, then says to look in the inbox. */
+/** Route `/forgot-password`: asks for the email, then says to look in the inbox, with a wait before sending again. */
 export function ForgotPasswordPage() {
   const send = useForgotPassword()
   const [email, setEmail] = useState("")
+  const [sentTo, setSentTo] = useState<string | null>(null)
+  const cooldown = useResetCooldown(sentTo ?? email)
   const error = send.error ? errorMessage(send.error) : null
+  const waiting = cooldown.left > 0
+
+  const request = (address: string) => {
+    send.mutate(address, {
+      onSuccess: () => {
+        cooldown.start()
+        setSentTo(address)
+      },
+    })
+  }
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault()
-    send.mutate(email.trim())
+
+    if (!waiting) {
+      request(email.trim())
+    }
   }
 
-  if (send.isSuccess) {
+  if (sentTo) {
     return (
       <AuthCard
         title="Check your email"
-        text={`If ${send.variables} has an account, we've sent it a link to choose a new password. The link works for an hour.`}
+        text={`If ${sentTo} has an account, we've sent it a link to choose a new password. The link works for an hour.`}
       >
-        <Button variant="outline" size="lg" className="mt-6 w-full" onClick={() => send.reset()}>
-          Use another email
-        </Button>
+        <p className="mt-4 flex gap-2 rounded-xl bg-accent p-3 text-sm text-accent-foreground">
+          <InfoIcon className="mt-0.5 size-4 shrink-0" />
+          Can't find it? Check your spam or junk folder.
+        </p>
+        {error && (
+          <p role="alert" className="mt-4 text-sm text-destructive">
+            {error}
+          </p>
+        )}
+        <div className="mt-4 grid gap-2">
+          <Button size="lg" once disabled={waiting || send.isPending} onClick={() => request(sentTo)}>
+            {send.isPending && <SwatchFan icon="inline-start" />}
+            {send.isPending ? "Sending…" : waiting ? `Send again in ${cooldown.left}s` : "Send again"}
+          </Button>
+          <Button
+            variant="outline"
+            size="lg"
+            onClick={() => {
+              send.reset()
+              setSentTo(null)
+            }}
+          >
+            Use another email
+          </Button>
+        </div>
         <BackToSignIn />
       </AuthCard>
     )
@@ -51,7 +91,13 @@ export function ForgotPasswordPage() {
     <AuthCard title="Forgot your password?" text="Enter your account's email and we'll send you a link to choose a new one.">
       <form className="mt-6 space-y-4" onSubmit={onSubmit} noValidate>
         <EmailField value={email} onChange={setEmail} invalid={error !== null} />
-        <FormEnd error={error} pending={send.isPending} label="Send the link" busy="Sending…" />
+        <FormEnd
+          error={error}
+          pending={send.isPending}
+          label={waiting ? `Send again in ${cooldown.left}s` : "Send the link"}
+          busy="Sending…"
+          disabled={waiting}
+        />
       </form>
       <BackToSignIn />
     </AuthCard>
