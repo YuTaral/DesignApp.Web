@@ -10,6 +10,10 @@ export const API = {
   signUp: "/api/account/sign-up",
   signIn: "/api/account/sign-in",
   signOut: "/api/account/sign-out",
+  accountOptions: "/api/account/options",
+  googleSignIn: "/api/account/google",
+  forgotPassword: "/api/account/forgot-password",
+  resetPassword: "/api/account/reset-password",
   ai: "/api/ai",
   designs: "/api/designs",
   design: (id: string) => `/api/designs/${id}`,
@@ -55,6 +59,9 @@ export const HTTP_STATUS = {
   gatewayTimeout: 504,
 } as const
 
+/** Google's sign-in library, which opens its account window. Loaded only on the sign-in and sign-up pages. */
+export const GOOGLE_SCRIPT = "https://accounts.google.com/gsi/client"
+
 /** The app's pages. */
 export const ROUTES = {
   home: "/",
@@ -65,6 +72,8 @@ export const ROUTES = {
   library: "/library",
   build: "/build",
   plan: "/build/$planId",
+  forgotPassword: "/forgot-password",
+  resetPassword: "/reset-password",
   signIn: "/sign-in",
   signUp: "/sign-up",
 } as const
@@ -1479,6 +1488,9 @@ export const RAL_FAMILIES: Record<string, string> = {
 
 /** Messages shown to people: toasts, errors, empty states and confirm dialogs. */
 export const MESSAGES = {
+  passwordChanged: "Password changed. Sign in with the new one.",
+  googleWindowBlocked: "Your browser blocked Google's window. Allow pop-ups for this site and try again.",
+  googlePasswordRemoved: "Your old password was removed to keep the account safe. Use \"Forgot password?\" to set a new one.",
   editObjectUnavailable: "This product changed while the editor was open. Reopen it to try again.",
   network: "Can't reach DesignApp right now. Check your connection and try again.",
   notFound: "We couldn't find that.",

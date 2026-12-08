@@ -1,6 +1,7 @@
 // Checks accounts in Firefox through the API (the sign-in pages come later): a guest reads a photo into a plan,
 // signs up and keeps the room; signing out hides it; signing in brings it back; a second
-// browser can't see it. Also lists the cookies' flags. Usage: node e2e/account-check.mjs [web url]
+// browser can't see it. Then resets the password through the emailed link, read from the AppHost's test inbox.
+// Also lists the cookies' flags. Usage: node e2e/account-check.mjs [web url]
 import path from 'node:path'
 import { launch, until, WEB, ROOMS } from './ff.mjs'
 
@@ -65,6 +66,44 @@ try {
   step('Wrong password is refused', wrong.status === 400 && wrong.body?.detail === 'Wrong email or password.', `${wrong.status} ${wrong.body?.detail}`)
   step('Sign in again', (await api('POST', '/api/account/sign-in', { email, password })).status === 200)
   step('Room is back after signing in', (await room()) === 200)
+
+  const inbox = process.env.DESIGNAPP_INBOX ?? 'http://localhost:8025'
+  const changed = 'a brand new password'
+  const clickButton = (text) => page.locator(`button::-p-text(${text})`).click()
+  const shows = (text) => until(page, `document.body.innerText.includes(${JSON.stringify(text)})`, { timeout: 10000, label: text })
+    .then(() => true, () => false)
+
+  await api('POST', '/api/account/sign-out')
+  await page.goto(new URL('/sign-in', WEB).href, { waitUntil: 'networkidle0' })
+  await page.locator('a::-p-text(Forgot password?)').click()
+  await page.locator('input[type=email]').fill(email)
+  await clickButton('Send the link')
+  step('Forgot password says to check the email', await shows('Check your email'))
+
+  const found = await (await fetch(`${inbox}/api/v1/search?query=${encodeURIComponent(`to:${email}`)}`)).json()
+  const mail = found.messages.length > 0 ? await (await fetch(`${inbox}/api/v1/message/${found.messages[0].ID}`)).json() : null
+  const link = mail?.Text.match(/https?:\/\/\S+/)?.[0]
+
+  step('The reset email arrives with a link to this app', !!link && new URL(link).pathname === '/reset-password', link ? new URL(link).origin : 'no email')
+
+  await page.goto(link, { waitUntil: 'networkidle0' })
+  await page.locator('input[autocomplete=new-password]').fill('short')
+  await clickButton('Save the password')
+  step('A short password is refused', await shows('Use a password of at least 8 characters.'))
+  await page.locator('input[autocomplete=new-password]').fill(changed)
+  await clickButton('Save the password')
+  await until(page, () => location.pathname === '/sign-in', { timeout: 10000, label: 'sign-in after reset' })
+  await page.locator('input[type=email]').fill(email)
+  await page.locator('input[autocomplete=current-password]').fill(changed)
+  await clickButton('Sign in')
+  await until(page, () => location.pathname === '/', { timeout: 10000, label: 'signed in' })
+  step('Signs in with the new password', (await api('GET', '/api/account')).body?.signedIn === true && (await room()) === 200)
+
+  await api('POST', '/api/account/sign-out')
+  await page.goto(link, { waitUntil: 'networkidle0' })
+  await page.locator('input[autocomplete=new-password]').fill(password)
+  await clickButton('Save the password')
+  step('The link works only once', await shows("This link doesn't work anymore."))
 
   const other = await browser.createBrowserContext()
   const stranger = await other.newPage()

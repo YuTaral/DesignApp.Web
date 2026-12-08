@@ -1,16 +1,17 @@
-import { useId, useState, type FormEvent } from "react"
+import { useState, type FormEvent } from "react"
 import { getRouteApi, Link, useRouter } from "@tanstack/react-router"
-import { EyeIcon, EyeOffIcon } from "lucide-react"
 import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
 import { useAccount, useSignIn, useSignOut, useSignUp } from "@/features/account/api"
+import { AuthCard } from "@/features/account/auth-card"
+import { EmailField } from "@/features/account/email-field"
+import { FormEnd } from "@/features/account/form-end"
+import { GoogleButton } from "@/features/account/google-button"
+import { PasswordField } from "@/features/account/password-field"
 import { errorMessage } from "@/lib/api"
 import { safeRedirect } from "@/lib/redirect"
-import { LIMITS } from "@/lib/constants"
-import { SwatchFan } from "@/components/swatch-fan"
+import { ROUTES } from "@/lib/constants"
 
 /** The routes' search parameters (`?redirect=`). */
 const signInRoute = getRouteApi("/sign-in")
@@ -96,8 +97,6 @@ function AuthForm({ mode, redirect, onSubmitted }: { mode: "sign-in" | "sign-up"
   const submit = mode === "sign-in" ? signIn : signUp
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
-  const [showPassword, setShowPassword] = useState(false)
-  const id = useId()
   const text = copy[mode]
   const error = submit.error ? errorMessage(submit.error) : null
 
@@ -116,83 +115,32 @@ function AuthForm({ mode, redirect, onSubmitted }: { mode: "sign-in" | "sign-up"
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center px-4 py-12">
-      <div className="rounded-2xl border bg-card p-6 shadow-soft sm:p-8">
-        <h1 className="text-2xl font-semibold tracking-tight">{text.title}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">{text.text}</p>
+    <AuthCard title={text.title} text={text.text}>
+      <form className="mt-6 space-y-4" onSubmit={onSubmit} noValidate>
+        <EmailField value={email} onChange={setEmail} invalid={error !== null} />
+        <PasswordField label="Password" value={password} onChange={setPassword} isNew={mode === "sign-up"} invalid={error !== null} />
+        {mode === "sign-in" && (
+          <p className="-mt-2 text-right text-sm">
+            <Link to={ROUTES.forgotPassword} className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
+              Forgot password?
+            </Link>
+          </p>
+        )}
+        <FormEnd error={error} pending={submit.isPending} label={text.submit} busy={text.busy} />
+      </form>
 
-        <form className="mt-6 space-y-4" onSubmit={onSubmit} noValidate>
-          <div className="space-y-2">
-            <Label htmlFor={`${id}-email`}>Email</Label>
-            <Input
-              id={`${id}-email`}
-              type="email"
-              autoComplete="email"
-              inputMode="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              aria-invalid={error !== null}
-              autoFocus
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor={`${id}-password`}>Password</Label>
-            <div className="relative">
-              <Input
-                id={`${id}-password`}
-                type={showPassword ? "text" : "password"}
-                autoComplete={mode === "sign-in" ? "current-password" : "new-password"}
-                required
-                minLength={mode === "sign-up" ? LIMITS.minPasswordLength : undefined}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                aria-invalid={error !== null}
-                aria-describedby={mode === "sign-up" ? `${id}-hint` : undefined}
-                className="pr-10"
-              />
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                className="absolute top-1/2 right-1.5 -translate-y-1/2"
-                aria-label={showPassword ? "Hide password" : "Show password"}
-                aria-pressed={showPassword}
-                onClick={() => setShowPassword(!showPassword)}
-              >
-                {showPassword ? <EyeOffIcon /> : <EyeIcon />}
-              </Button>
-            </div>
-            {mode === "sign-up" && (
-              <p id={`${id}-hint`} className="text-xs text-muted-foreground">
-                At least {LIMITS.minPasswordLength} characters.
-              </p>
-            )}
-          </div>
+      <GoogleButton redirect={redirect} done={text.done} onSubmitted={onSubmitted} />
 
-          {error && (
-            <p role="alert" className="text-sm text-destructive">
-              {error}
-            </p>
-          )}
-
-          <Button type="submit" size="lg" className="w-full" once disabled={submit.isPending}>
-            {submit.isPending && <SwatchFan icon="inline-start" />}
-            {submit.isPending ? text.busy : text.submit}
-          </Button>
-        </form>
-
-        <p className="mt-6 text-center text-sm text-muted-foreground">
-          {text.switchText}{" "}
-          <Link
-            to={mode === "sign-in" ? "/sign-up" : "/sign-in"}
-            search={redirect ? { redirect } : {}}
-            className="font-medium text-foreground underline-offset-4 hover:underline"
-          >
-            {text.switchLink}
-          </Link>
-        </p>
-      </div>
-    </div>
+      <p className="mt-6 text-center text-sm text-muted-foreground">
+        {text.switchText}{" "}
+        <Link
+          to={mode === "sign-in" ? "/sign-up" : "/sign-in"}
+          search={redirect ? { redirect } : {}}
+          className="font-medium text-foreground underline-offset-4 hover:underline"
+        >
+          {text.switchLink}
+        </Link>
+      </p>
+    </AuthCard>
   )
 }

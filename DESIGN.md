@@ -84,6 +84,10 @@ Every color, radius and shadow comes from a token. Never write a hex color or a 
   shadow-float`, opening 6 px from the trigger; rows `rounded-lg px-2.5 py-2` with a muted icon, accent on focus, a
   `text-primary` check for the chosen radio row, red rows (`variant="destructive"`) for deleting. Menus are for
   actions and settings; a value inside a form is a `NativeSelect`.
+- **Account pages** (sign in, sign up, password reset): one `AuthCard` with `EmailField`, `PasswordField` and
+  `FormEnd` (`features/account/`). "Continue with Google" is the app's `outline` button, as
+  tall as the main one, under an "or" line, with Google's four-color "G" (`GoogleLogo`; their branding rules: keep the
+  colors and that wording).
 - **Sections that fold:** `FoldToggle` (full-width row, chevron turning) or a `<details>` with the same chevron
   (`list-none`, `group-open:rotate-0`). No bare ▸ markers.
 - **Empty, loading, error:** `EmptyState` (`look="framed"` in a list's place, `"page"` for a whole page;

@@ -14,6 +14,45 @@ export type Account = {
 /** An email and a password, for signing up or in. */
 export type Credentials = { email: string; password: string }
 
+/** The other ways to sign in (mirrors the API's AccountOptionsResponse). */
+type AccountOptions = { googleClientId: string | null }
+
+/** Loads the other ways to sign in this server offers. */
+export function useAccountOptions() {
+  return useQuery({
+    queryKey: [...QUERY_KEYS.account, "options"],
+    queryFn: ({ signal }) => getJson<AccountOptions>(API.accountOptions, signal),
+    staleTime: Infinity,
+  })
+}
+
+/** Signs in with Google's token. `passwordRemoved` says an old, unproven password was taken off the account. */
+export function useGoogleSignIn() {
+  const changed = useAccountChange()
+
+  return useMutation({
+    mutationFn: (accessToken: string) => sendJson<Account & { passwordRemoved: boolean }>("POST", API.googleSignIn, { accessToken }),
+    onSuccess: ({ signedIn, email }) => changed({ signedIn, email }),
+  })
+}
+
+/** Asks for an email with a link to choose a new password. Succeeds whether or not the email has an account. */
+export function useForgotPassword() {
+  return useMutation({
+    mutationFn: (email: string) => sendJson<void>("POST", API.forgotPassword, { email }),
+  })
+}
+
+/** Sets a new password from an emailed link; this browser is signed out, to sign in with it. */
+export function useResetPassword() {
+  const changed = useAccountChange()
+
+  return useMutation({
+    mutationFn: (reset: { email: string; token: string; password: string }) => sendJson<void>("POST", API.resetPassword, reset),
+    onSuccess: () => changed({ signedIn: false, email: null }),
+  })
+}
+
 /** Loads who is signed in. */
 export function useAccount() {
   return useQuery({

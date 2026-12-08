@@ -44,6 +44,8 @@ const PlanPage = lazyRouteComponent(whileHere(() => import("@/pages/plan-page"))
 const PhotosPage = lazyRouteComponent(whileHere(() => import("@/pages/photos-page")), "PhotosPage")
 const SignInPage = lazyRouteComponent(whileHere(() => import("@/pages/auth-page")), "SignInPage")
 const SignUpPage = lazyRouteComponent(whileHere(() => import("@/pages/auth-page")), "SignUpPage")
+const ForgotPasswordPage = lazyRouteComponent(whileHere(() => import("@/pages/password-pages")), "ForgotPasswordPage")
+const ResetPasswordPage = lazyRouteComponent(whileHere(() => import("@/pages/password-pages")), "ResetPasswordPage")
 const DesignsPage = lazyRouteComponent(whileHere(() => import("@/pages/designs-page")), "DesignsPage")
 const DesignPage = lazyRouteComponent(whileHere(() => import("@/pages/design-page")), "DesignPage")
 const LibraryPage = lazyRouteComponent(whileHere(() => import("@/pages/library-page")), "LibraryPage")
@@ -87,7 +89,8 @@ const signUpRoute = createRoute({ getParentRoute: () => rootRoute, path: ROUTES.
  * The pages: `/` home (start from a photo; `?design=` puts its plan's photos in that design), `/rooms/$roomId` (the old
  * editor's address) leads to the room's photos, `/designs` the account's designs, `/rooms/$roomId/photos` a room's
  * photos, `/designs/$designId` one design, `/library` the sample houses (`?house=` one house's rooms, `?design=` adds a room
- * to that design), `/build` and `/build/$planId` the room builder (walls, then the floor plan), and sign in / sign up.
+ * to that design), `/build` and `/build/$planId` the room builder (walls, then the floor plan), sign in / sign up, and
+ * the password reset pages.
  */
 const routeTree = rootRoute.addChildren([
   createRoute({
@@ -138,6 +141,8 @@ const routeTree = rootRoute.addChildren([
   }),
   signInRoute,
   signUpRoute,
+  createRoute({ getParentRoute: () => rootRoute, path: ROUTES.forgotPassword, head: () => title("Forgot password"), component: ForgotPasswordPage }),
+  createRoute({ getParentRoute: () => rootRoute, path: ROUTES.resetPassword, head: () => title("New password"), component: ResetPasswordPage }),
 ])
 
 /** The app's router. Links preload their page's code on hover (`defaultPreload: "intent"`); a page that fails shows `PageFailed`. */

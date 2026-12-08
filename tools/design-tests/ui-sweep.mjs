@@ -19,7 +19,7 @@ try {
   const PAGES = [
     ['home', '/'], ['library', '/library'], ['house', `/library?house=${house}`], ['build', '/build'],
     ['walls', '/build?step=walls'], ['floor', '/build?step=floor'], ['photo', '/build?step=photo'],
-    ['designs', '/designs'], ['signin', '/sign-in'], ['plan', `/build/${plan}`], ['missing', '/build/00000000-0000-0000-0000-000000000000'],
+    ['designs', '/designs'], ['signin', '/sign-in'], ['forgot', '/forgot-password'], ['reset', '/reset-password#email=a%40example.com&token=abc'], ['plan', `/build/${plan}`], ['missing', '/build/00000000-0000-0000-0000-000000000000'],
   ]
 
   for (const theme of themes.length ? themes : ['dark', 'light']) {
