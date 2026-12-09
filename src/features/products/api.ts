@@ -124,6 +124,32 @@ function productForm(product: NewProduct) {
   return form
 }
 
+/** What the AI read from a product's photo (mirrors the API's ProductSuggestionResponse). */
+export type ProductSuggestion = {
+  name: string
+  category: ProductCategory
+  shape: ItemShape
+  width: number
+  depth: number
+  height: number
+  color: string
+  material: string
+}
+
+/** Asks the plan's AI to read a cropped photo of a product into the form's details (the real AI costs a cent or two). Nothing is saved. */
+export function useSuggestProduct() {
+  return useMutation({
+    mutationFn: ({ planId, image }: { planId: string; image: Blob }) => {
+      const form = new FormData()
+
+      form.append(PRODUCT_FIELDS.image, image, "product.jpg")
+      form.append(PRODUCT_FIELDS.planId, planId)
+
+      return sendForm<ProductSuggestion>(`${API.products}/suggest`, form)
+    },
+  })
+}
+
 /** What {@link useShareProducts} fails with when it stops part way: the products shared before. */
 export type PartlyShared = Error & { shared: UploadedProduct[] }
 

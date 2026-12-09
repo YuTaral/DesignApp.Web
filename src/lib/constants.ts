@@ -1806,7 +1806,7 @@ export const MARK_COLORS = ["#E4572E", "#2E86DE", "#17A589", "#F5B700", "#8E44AD
 
 /** The upload form's field names for a product (the API's UploadProductForm). */
 export const PRODUCT_FIELDS = {
-  image: "image", source: "source", selectionX: "selectionX", selectionY: "selectionY", selectionWidth: "selectionWidth", selectionHeight: "selectionHeight", name: "name", category: "category", shape: "shape", width: "width", depth: "depth", height: "height", color: "color", material: "material", notes: "notes",
+  image: "image", source: "source", selectionX: "selectionX", selectionY: "selectionY", selectionWidth: "selectionWidth", selectionHeight: "selectionHeight", name: "name", planId: "planId", category: "category", shape: "shape", width: "width", depth: "depth", height: "height", color: "color", material: "material", notes: "notes",
 } as const
 
 /** Paint-like colors offered for every object: warm neutrals, earthy tones and a few deep accents. */
@@ -1876,6 +1876,8 @@ export const MESSAGES = {
   productAdded: (count: number) => (count === 1 ? "Added 1 product to the room. Everyone can use it now." : `Added ${count} products to the room. Everyone can use them now.`),
   productSaved: "Product saved.",
   productSaveFailed: "The product couldn't be saved.",
+  productSuggestNeedsMark: "Draw a rectangle round the product first: the AI reads that part of the photo.",
+  productSuggested: "Details filled in. Check them before you add the product.",
   productPhotoFailed: "The product's photo couldn't be loaded.",
   productShareFailed: (shared: number, error: string) => `${shared} shared before it stopped: ${error}`,
   productRemoved: "Product removed.",

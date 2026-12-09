@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react"
-import { PlusIcon, Trash2Icon } from "lucide-react"
+import { PlusIcon, SparklesIcon, Trash2Icon } from "lucide-react"
 import { cn } from "cn"
 import { toast } from "sonner"
 
+import { SwatchFan } from "@/components/swatch-fan"
 import { StepHeading } from "@/components/step-heading"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -13,7 +14,7 @@ import { errorMessage } from "@/lib/api"
 import { ITEM_SHAPE, MARK_COLORS, MESSAGES, PRODUCT_CATEGORY, PRODUCT_PLACEMENTS, PRODUCTS, type ItemShape, type ProductCategory } from "@/lib/constants"
 import { useBuilderStore } from "@/features/builder/builder-store"
 import { setProductImages } from "@/features/builder/product-texture"
-import { toCatalogObject, useShareProducts, useUpdateProduct, type NewProduct, type UploadedProduct } from "./api"
+import { toCatalogObject, useShareProducts, useSuggestProduct, useUpdateProduct, type NewProduct, type UploadedProduct } from "./api"
 import { averageColor, cropRect, paintRects, rectBetween, wholePhoto, workingSize, type Rect } from "./marking"
 
 /** What the user says about one marked part of the photo. */
@@ -66,6 +67,7 @@ export function MarkDialog({ file, product, onClose, onSaved }: { file?: Blob; p
   const closeRef = useRef(onClose)
   const share = useShareProducts()
   const saveProduct = useUpdateProduct()
+  const suggestProduct = useSuggestProduct()
   const colors = useMemo(() => MARK_COLORS.slice(0, areas.length), [areas.length])
 
   useEffect(() => {
@@ -163,6 +165,29 @@ export function MarkDialog({ file, product, onClose, onSaved }: { file?: Blob; p
     setAreas((all) => all.filter((_, i) => i !== index))
     setTouched((all) => new Set([...all].filter((i) => i !== index).map((i) => (i > index ? i - 1 : i))))
     setActive(Math.max(0, Math.min(active, areas.length - 2)))
+  }
+
+  const suggest = async () => {
+    const image = photo.current
+    const planId = useBuilderStore.getState().plan?.id
+    const rect = areas[active]?.rect
+    const crop = image && rect ? await cropRect(image, rect) : null
+
+    if (!crop || !planId) {
+      toast.error(MESSAGES.productSuggestNeedsMark)
+
+      return
+    }
+
+    try {
+      const suggestion = await suggestProduct.mutateAsync({ planId, image: crop })
+
+      update(active, { ...suggestion })
+      setTouched((all) => new Set(all).add(active))
+      toast.success(MESSAGES.productSuggested)
+    } catch (error) {
+      toast.error(errorMessage(error))
+    }
   }
 
   const submit = async () => {
@@ -293,7 +318,13 @@ export function MarkDialog({ file, product, onClose, onSaved }: { file?: Blob; p
 
         {area && (
           <section className="space-y-3 border-t pt-5" data-mark-fields>
-            <StepHeading number={2}>Say what it is</StepHeading>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <StepHeading number={2}>Say what it is</StepHeading>
+              <Button variant="outline" size="sm" onClick={suggest} disabled={!ready || pending || suggestProduct.isPending} data-suggest-details>
+                {suggestProduct.isPending ? <SwatchFan icon="inline-start" /> : <SparklesIcon data-icon="inline-start" />}
+                Suggest details
+              </Button>
+            </div>
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="grid gap-1 text-xs text-muted-foreground sm:col-span-2">
                 Name
@@ -342,7 +373,7 @@ export function MarkDialog({ file, product, onClose, onSaved }: { file?: Blob; p
               </label>
             </div>
             {!product && areas.length > 1 && (
-              <Button variant="ghost" size="sm" onClick={() => removeArea(active)} className="text-destructive">
+              <Button variant="ghost" size="sm" onClick={() => removeArea(active)} className="text-destructive" data-mark-remove>
                 <Trash2Icon data-icon="inline-start" />
                 Remove this product
               </Button>

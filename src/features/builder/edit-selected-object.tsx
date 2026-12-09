@@ -70,7 +70,7 @@ export function EditSelectedObject({ plan, item }: { plan: Plan; item: PlanItem 
 
   return (
     <>
-      <Button ref={button} aria-label="Edit selected product" data-edit-object onClick={() => setEditing(item)}>
+      <Button ref={button} aria-label="Edit selected product" data-edit-object disabled={!!item.productId && products.isPending} onClick={() => setEditing(item)}>
         <PencilIcon data-icon="inline-start" />
         Edit
       </Button>

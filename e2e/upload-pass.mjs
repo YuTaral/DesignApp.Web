@@ -22,21 +22,60 @@ const api = (method, url, body) => page.evaluate(async (method, url, body) => {
 }, method, url, body ?? null)
 /** Drags a rectangle across the marking canvas, between two corners given as shares of its size. */
 const stroke = async (from, to) => {
-  await page.$eval('[data-mark-canvas]', (e) => e.scrollIntoView({ block: 'center' }))
-  const box = await (await page.$('[data-mark-canvas]')).boundingBox()
+  await page.addStyleTag({ content: '* { scroll-behavior: auto !important }' })
+  const corner = (box, share) => [box.x + box.width * share[0], box.y + box.height * share[1]]
+  let box
 
-  await page.mouse.move(box.x + box.width * from[0], box.y + box.height * from[1])
+  // The drag must start on the canvas: one that starts outside the dialog closes it, so look again until the mouse is over the canvas.
+  for (let attempt = 0; attempt < 20; attempt++) {
+    await page.$eval('[data-mark-canvas]', (e) => e.scrollIntoView({ block: 'start', behavior: 'instant' }))
+    await sleep(250)
+    box = await (await page.$('[data-mark-canvas]')).boundingBox()
+    const [x, y] = corner(box, from)
+
+    await page.mouse.move(x, y)
+
+    if (await page.evaluate((px, py) => document.elementFromPoint(px, py)?.hasAttribute('data-mark-canvas'), x, y)) {
+      break
+    }
+  }
+
   await page.mouse.down()
-  await page.mouse.move(box.x + box.width * to[0], box.y + box.height * to[1], { steps: 12 })
+  await page.mouse.move(...corner(box, to), { steps: 12 })
   await page.mouse.up()
 }
+/** Every shared product of the categories, paging through them (the API lists 40 at a time, and test runs leave many behind). */
+const allProducts = async (categories = ['Furniture', 'Other']) => {
+  const found = []
+
+  for (const category of categories) {
+    for (let skip = 0; ; skip += 100) {
+      const { body } = await api('GET', `/api/products?category=${category}&skip=${skip}&take=100`)
+
+      found.push(...body)
+
+      if (body.length < 100) {
+        break
+      }
+    }
+  }
+
+  return found
+}
 const fill = async (selector, value) => {
-  await page.$eval(selector, (e) => e.scrollIntoView({ block: 'center' }))
+  await page.$eval(selector, (e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }))
   await page.click(selector)
   await page.keyboard.down('Control')
   await page.keyboard.press('a')
   await page.keyboard.up('Control')
   await page.keyboard.type(value)
+}
+/** Opens the Other dialog, clicking again if the first click came before the panel was ready. */
+const openOther = async () => {
+  for (let attempt = 0; attempt < 4 && !(await page.$('[data-other-objects-dialog]')); attempt++) {
+    await page.click('[data-other-objects]')
+    await sleep(700)
+  }
 }
 const pickPhoto = async (trigger) => {
   const [chooser] = await Promise.all([page.waitForFileChooser({ timeout: 5000 }), trigger()])
@@ -70,6 +109,12 @@ try {
 
   // Part 1: draw the rectangle, name, size.
   await stroke([0.3, 0.55], [0.6, 0.7])
+  // Suggest details (the fake AI): needs a rectangle, then fills the form.
+  await page.click('[data-suggest-details]')
+  await until(page, () => document.querySelector('[data-product-name]').value === 'Walnut sideboard', { label: 'suggested' })
+  const suggested = await page.evaluate(() => ({ category: document.querySelector('[data-product-category]').value, width: document.querySelector('[data-product-size=width]').value }))
+
+  step('Suggest details fills the form from the marked part', suggested.category === 'Storage' && suggested.width === '160', JSON.stringify(suggested))
   await fill('[data-product-name]', names[0])
   await page.select('[data-product-category]', 'Furniture')
   await fill('[data-product-size=width]', '160')
@@ -93,7 +138,7 @@ try {
   await sleep(500)
   step('A part with no rectangle is refused', (await page.evaluate(() => document.body.textContent)).includes('Draw a rectangle round Nothing here') && !!(await page.$('[data-mark-dialog]')))
   await page.click('[data-mark-part="3"]')
-  await page.click('[data-mark-fields] button:last-of-type')
+  await page.click('[data-mark-remove]')
   await sleep(300)
   await page.click('[data-share-products]')
   await until(page, () => !document.querySelector('[data-mark-dialog]'), { timeout: 20000, label: 'added' }).catch(async (e) => {
@@ -102,7 +147,7 @@ try {
   })
   await sleep(500)
 
-  const list = (await api('GET', '/api/products')).body
+  const list = await allProducts()
   const mine = list.filter((p) => names.includes(p.name))
 
   step('Both products were shared with their details', mine.length === 2 && mine.every((p) => p.mine) && mine.find((p) => p.name === names[0])?.width === 160, JSON.stringify(mine.map((p) => [p.name, p.category, p.width])))
@@ -116,9 +161,9 @@ try {
   // Edit: select one, press Edit, the dialog shows its photo, rectangle and data.
   const lastItem = await page.$(`[data-plan-canvas] [data-item="${(await shown()) - 2}"]`)
 
-  await lastItem.evaluate((e) => e.scrollIntoView({ block: 'center' }))
+  await lastItem.evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }))
   await lastItem.click()
-  await page.waitForSelector('[data-edit-object]', { timeout: 5000 })
+  await page.waitForSelector('[data-edit-object]:not([disabled])', { timeout: 10000 })
   await page.click('[data-edit-object]')
   await page.waitForSelector('[data-mark-dialog]')
   await until(page, () => !document.querySelector('[data-mark-dialog]')?.textContent.includes('Loading the photo'), { label: 'photo loaded' })
@@ -130,7 +175,7 @@ try {
   await stroke([0.1, 0.1], [0.3, 0.3])
   await page.click('[data-share-products]')
   await until(page, () => !document.querySelector('[data-mark-dialog]'), { timeout: 20000, label: 'saved' })
-  const after = (await api('GET', '/api/products')).body.find((p) => p.name === editedName)
+  const after = (await allProducts()).find((p) => p.name === editedName)
 
   step('Saving changes the product and its selection', after.width === 123 && Math.abs(after.selectionX - 0.1) < 0.02, JSON.stringify([after.width, after.selectionX]))
   const changed = mine.find((p) => p.name === editedName)
@@ -141,7 +186,7 @@ try {
   const listed = []
 
   page.on('request', (r) => { if (r.url().includes('/api/products?')) { listed.push(r.url()) } })
-  await page.click('[data-other-objects]')
+  await openOther()
   await page.waitForSelector('[data-other-group="Uploaded"]')
   await page.click('[data-other-toggle="Uploaded"]').catch(() => {})
   await page.waitForSelector('[data-uploaded-category]', { visible: true })
@@ -164,7 +209,7 @@ try {
   step('The Other dialog has its own Upload button', !!dialogButton)
   await page.click(`[data-other-objects-dialog] [data-catalog="upload-${mine[0].id}"]`)
   await page.waitForSelector('[data-add-object]')
-  await page.$eval('[data-add-object]', (b) => b.scrollIntoView({ block: 'center' }))
+  await page.$eval('[data-add-object]', (b) => b.scrollIntoView({ block: 'center', behavior: 'instant' }))
   await sleep(500)
   await page.click('[data-add-object]')
   await until(page, () => !document.querySelector('[data-other-objects-dialog]'), { label: 'added' })
@@ -173,13 +218,13 @@ try {
 
   step('A shared product is added to the room like any object', added >= 1, `${added} objects`)
 
-  await page.click('[data-other-objects]')
+  await openOther()
   await page.waitForSelector('[data-uploaded-category]')
   await page.select('[data-uploaded-category]', 'Other')
   await page.waitForSelector(`[data-remove-product="${mine[1].id}"]`)
   await page.click(`[data-remove-product="${mine[1].id}"]`)
   await page.waitForSelector(`[data-remove-product="${mine[1].id}"]`, { hidden: true })
-  step('Remove deletes the product', !(await api('GET', '/api/products')).body.some((p) => p.id === mine[1].id))
+  step('Remove deletes the product', !(await allProducts()).some((p) => p.id === mine[1].id))
 
   const other = await browser.createBrowserContext()
   const visitor = await other.newPage()
