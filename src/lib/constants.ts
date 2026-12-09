@@ -693,6 +693,21 @@ export const OBJECT_STYLES = {
   MirrorDoorBoard: "Mirrored door",
   SlatDoorBoard: "Slatted door",
   OpenNicheBoard: "Open niche · board showing",
+  PanelClosetRail: "Side panels · shelves",
+  PostClosetRail: "Black steel posts",
+  WireClosetRail: "Chrome wire shelves",
+  TrackClosetRail: "Wall track · brackets",
+  RollingClosetRail: "Rolling rack · casters",
+  FlatDrawerIsland: "Flat fronts · grooves",
+  ShakerDrawerIsland: "Framed fronts · knobs",
+  BarPullIsland: "Flat fronts · bar pulls",
+  OpenBayIsland: "Drawers over an open bay",
+  LeggedIsland: "Slim legs · shallow drawers",
+  SlantShoeShelves: "Slanted shelves",
+  CubbyShoeShelves: "Cubby grid",
+  SlatShoeShelves: "Slatted shelves",
+  WireShoeShelves: "Chrome wire shelves",
+  RodShoeShelves: "Black frame · rod rests",
 } as const
 
 /** Secondary finishes and proportions of the selected style. The main surface keeps the user’s color and material. */

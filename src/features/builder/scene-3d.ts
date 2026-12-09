@@ -36,6 +36,7 @@ import { officeFloorPreset, officeWallPreset } from "./office-models"
 import { kidsFloorPreset, kidsWallPreset } from "./kids-models"
 import { hallwayFloorPreset, hallwayWallPreset } from "./hallway-models"
 import { laundryFloorPreset, laundryWallPreset } from "./laundry-models"
+import { closetFloorPreset } from "./closet-models"
 import { curtainHeading, isCurtains } from "./covering"
 import { isCabinet } from "./fittings"
 import { catalogDesign } from "./catalog-designs"
@@ -2250,7 +2251,7 @@ function piece(
 
   const dimensions = { w, d, h }
 
-  if (laundryFloorPreset(block, item, dimensions, paint) || hallwayFloorPreset(block, item, dimensions, paint) || kidsFloorPreset(block, item, dimensions, paint) || officeFloorPreset(block, item, dimensions, paint) || diningFloorPreset(block, item, dimensions, paint) || bathroomFloorPreset(block, item, dimensions, paint, options.fittings) || coffeeTablePreset(block, item, dimensions, paint) || mediaStandPreset(block, item, dimensions, paint)
+  if (closetFloorPreset(block, item, dimensions, paint) || laundryFloorPreset(block, item, dimensions, paint) || hallwayFloorPreset(block, item, dimensions, paint) || kidsFloorPreset(block, item, dimensions, paint) || officeFloorPreset(block, item, dimensions, paint) || diningFloorPreset(block, item, dimensions, paint) || bathroomFloorPreset(block, item, dimensions, paint, options.fittings) || coffeeTablePreset(block, item, dimensions, paint) || mediaStandPreset(block, item, dimensions, paint)
     || bedroomFloorPreset(block, item, dimensions, paint) || livingFloorPreset(block, item, dimensions, paint) || kitchenFurniture(block, item, dimensions, paint)
     || kitchenAppliance(block, item, { ...dimensions, h: bodyHeight }, paint)
     || (options.fittings && kitchenIsland(block, item, { ...dimensions, h: bodyHeight }, paint, options.fittings))) {
