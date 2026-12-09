@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button"
 import { generatePanorama, generateRoom, savePlan, usePlan, type Plan, type PlanShot, type RunPhoto } from "@/features/builder/api"
 import { panoramaSpot, panoramaStartYaw } from "@/features/builder/panorama-spot"
 import { isWallItem, useBuilderStore } from "@/features/builder/builder-store"
+import { useProductImages } from "@/features/products/api"
 import { CatalogPanel } from "@/features/builder/catalog-panel"
 import { GenerateDialog } from "@/features/builder/generate-dialog"
 import { Inspector } from "@/features/builder/inspector"
@@ -81,6 +82,7 @@ export function PlanPage() {
  * @param props.plan - The room as shown.
  */
 function Builder({ plan }: { plan: Plan }) {
+  useProductImages(plan.items.flatMap((item) => (item.productId ? [item.productId] : [])))
   const [view, setView] = useState<BuilderView>("plan")
   // Room shape mode on the plan: the walls are edited instead of the objects.
   const [shaping, setShaping] = useState(false)

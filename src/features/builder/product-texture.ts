@@ -1,0 +1,56 @@
+import * as THREE from "three"
+
+/** The address of each uploaded product's cropped image, by the product's id (see {@link setProductImages}). */
+const addresses = new Map<string, string>()
+/** The images loaded so far, by address. */
+const textures = new Map<string, THREE.Texture>()
+/** Called when an image has loaded, so a scene drawn without it draws again with it. */
+const listeners = new Set<() => void>()
+
+/**
+ * Tells the 3D view where each uploaded product's image is, and starts loading the new ones. The address changes with
+ * the image, so a changed crop is loaded afresh.
+ * @param products - The products, with the address of their cropped images.
+ */
+export function setProductImages(products: { id: string; imageUrl: string }[]) {
+  for (const { id, imageUrl } of products) {
+    addresses.set(id, imageUrl)
+
+    if (!textures.has(imageUrl)) {
+      textures.set(imageUrl, new THREE.Texture())
+      new THREE.TextureLoader().load(imageUrl, (loaded) => {
+        loaded.colorSpace = THREE.SRGBColorSpace
+        loaded.anisotropy = 8
+        // Kept for good, so freeing a room doesn't free the image the next room draws (see `isShared` in look-3d).
+        loaded.userData.shared = true
+        textures.set(imageUrl, loaded)
+        listeners.forEach((listener) => listener())
+      }, undefined, () => textures.delete(imageUrl))
+    }
+  }
+}
+
+/**
+ * The image of an uploaded product, once it has loaded.
+ * @param id - The product's id.
+ * @returns The texture, or null while it is not known or not loaded yet (the object is then drawn in its color).
+ */
+export function productTexture(id: string) {
+  const address = addresses.get(id)
+  const texture = address ? textures.get(address) : undefined
+
+  return texture?.image ? texture : null
+}
+
+/**
+ * Asks to be told when an image has loaded.
+ * @param listener - Called then.
+ * @returns A function that stops it.
+ */
+export function onProductImageLoaded(listener: () => void) {
+  listeners.add(listener)
+
+  return () => {
+    listeners.delete(listener)
+  }
+}

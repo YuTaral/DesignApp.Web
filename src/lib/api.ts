@@ -138,11 +138,12 @@ export function sendJson<T>(method: "POST" | "PUT" | "DELETE", path: string, bod
  * POSTs a multipart form (such as a file) to the API and reads the JSON answer.
  * @param path - An API path such as `/api/plans/123/generate`.
  * @param form - The form's fields and files.
+ * @param method - The HTTP method; POST unless a PUT changes something.
  * @returns The parsed answer.
  * @throws ApiError with a user-facing message when the request fails.
  */
-export function sendForm<T>(path: string, form: FormData): Promise<T> {
-  return request<T>(path, { method: "POST", body: form })
+export function sendForm<T>(path: string, form: FormData, method: "POST" | "PUT" = "POST"): Promise<T> {
+  return request<T>(path, { method, body: form })
 }
 
 /**

@@ -1,3 +1,5 @@
+import type { ReactNode } from "react"
+
 import type { CatalogObject } from "./api"
 import { isWallShape } from "./builder-store"
 import { startCatalogDrag } from "./catalog-drag"
@@ -9,7 +11,7 @@ import { startCatalogDrag } from "./catalog-drag"
  * @param props.disabled - Whether an object can't be added now (the room is full, or it goes on a wall and none is open).
  * @param props.onChoose - Opens the dialog for an object.
  * @param props.note - A line under an object's name, such as the rooms it is usual in; none when missing.
- * @param props.showTypeCount - Show the number of types in the expanded catalog dialog.
+ * @param props.trailing - Something after an object's row, such as a Remove button; none when missing.
  * @param props.draggable - Whether objects can be dragged onto the plan (not from inside a dialog, which covers it).
  */
 export function ObjectList({
@@ -17,20 +19,20 @@ export function ObjectList({
   disabled,
   onChoose,
   note,
-  showTypeCount = false,
+  trailing,
   draggable = true,
 }: {
   objects: CatalogObject[]
   disabled: (object: CatalogObject) => boolean
   onChoose: (object: CatalogObject) => void
   note?: (object: CatalogObject) => string
-  showTypeCount?: boolean
+  trailing?: (object: CatalogObject) => ReactNode
   draggable?: boolean
 }) {
   return (
     <ul className="grid grid-cols-1 gap-1">
       {objects.map((object) => (
-        <li key={object.key}>
+        <li key={object.key} className="flex items-center gap-1">
           <button
             type="button"
             draggable={draggable && !disabled(object)}
@@ -41,19 +43,24 @@ export function ObjectList({
               event.dataTransfer.effectAllowed = "copy"
             }}
             onClick={() => onChoose(object)}
-            className="flex w-full cursor-grab items-center gap-3 rounded-lg px-2 py-1.5 text-left text-sm outline-none transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 active:cursor-grabbing disabled:opacity-50"
+            className="flex min-w-0 flex-1 cursor-grab items-center gap-3 rounded-lg px-2 py-1.5 text-left text-sm outline-none transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 active:cursor-grabbing disabled:opacity-50"
           >
-            <span className="size-5 shrink-0 rounded-md border border-foreground/20 shadow-soft" style={{ backgroundColor: object.color }} aria-hidden />
+            {object.image ? (
+              <img src={object.image} alt="" className="size-9 shrink-0 rounded-md border border-foreground/20 object-cover" loading="lazy" />
+            ) : (
+              <span className="size-5 shrink-0 rounded-md border border-foreground/20 shadow-soft" style={{ backgroundColor: object.color }} aria-hidden />
+            )}
             <span className="min-w-0 flex-1">
               <span className="block truncate first-letter:uppercase">{object.label}</span>
               {note && <span className="block text-xs text-muted-foreground">{note(object)}</span>}
             </span>
-            {(object.variants.length <= 1 || showTypeCount) && (
+            {object.variants.length <= 1 && (
               <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-                {object.variants.length > 1 ? `${object.variants.length} types` : `${object.width}×${isWallShape(object.shape) ? object.height : object.depth}`}
+                {`${object.width}×${isWallShape(object.shape) ? object.height : object.depth}`}
               </span>
             )}
           </button>
+          {trailing?.(object)}
         </li>
       ))}
     </ul>

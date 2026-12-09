@@ -763,7 +763,7 @@ try {
   //     objects in the dialog, and Add puts it in.
   await page.click('[data-other-objects]')
   await page.waitForSelector('[data-other-objects-dialog] [data-catalog]')
-  const groups = await page.$$eval('[data-other-group]', (g) => g.map((x) => `${x.dataset.otherGroup}${x.querySelector('[data-catalog]') ? '+' : ''}`))
+  const groups = await page.$$eval('[data-other-group]', (g) => g.filter((x) => x.dataset.otherGroup !== 'Uploaded').map((x) => `${x.dataset.otherGroup}${x.querySelector('[data-catalog]') ? '+' : ''}`))
 
   await page.click('[data-other-toggle=Bathroom]')
   const bathroom = await page.$$eval('[data-other-group=Bathroom] [data-catalog]', (b) => b.length)

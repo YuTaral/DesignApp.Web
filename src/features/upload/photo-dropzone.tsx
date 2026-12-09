@@ -6,6 +6,7 @@ import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Progress } from "@/components/ui/progress"
 import { LIMITS, MESSAGES, MIME } from "@/lib/constants"
+import { isPhotoFile } from "@/lib/photo-file"
 import { SwatchFan } from "@/components/swatch-fan"
 
 /**
@@ -14,7 +15,7 @@ import { SwatchFan } from "@/components/swatch-fan"
  * @returns A message for the user, or null when the file is fine.
  */
 function validate(file: File): string | null {
-  if (!(MIME.photos as readonly string[]).includes(file.type)) {
+  if (!isPhotoFile(file)) {
     return MESSAGES.wrongFileType
   }
 
@@ -111,7 +112,7 @@ export function PhotoDropzone({ onSelect, progress = null, onCancel }: PhotoDrop
       <input
         ref={fileInput}
         type="file"
-        accept={MIME.photos.join(",")}
+        accept={[...MIME.photos, ...MIME.photoExtensions].join(",")}
         className="sr-only"
         tabIndex={-1}
         onChange={(event) => {

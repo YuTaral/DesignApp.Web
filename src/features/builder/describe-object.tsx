@@ -59,7 +59,7 @@ export function DescribeObject({ plan, disabled, onAdded }: { plan: Plan; disabl
         Add it
       </Button>
       <p className="text-xs text-muted-foreground">
-        {plan.aiMode === AI_MODE.Real ? "Uses the real AI (Claude Haiku): a fraction of a cent." : "Uses the fake AI: free, and simple."}
+        {plan.aiMode === AI_MODE.Real ? "Uses the real AI (Claude Haiku): a fraction of a cent." : null}
       </p>
       {disabled && (
         <p className="flex items-center gap-1.5 text-xs text-muted-foreground">

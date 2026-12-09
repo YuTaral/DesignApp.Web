@@ -12,7 +12,7 @@ export function matchesSearch(object: CatalogObject, query: string) {
     .toLowerCase()
     .split(/\s+/)
     .filter((word) => word.length > 0)
-  const text = [object.label, ...object.variants.map((v) => v.label)].join(" ").toLowerCase()
+  const text = [object.label, object.category ?? "", ...object.variants.map((v) => v.label)].join(" ").toLowerCase()
 
   return words.every((word) => text.includes(word))
 }

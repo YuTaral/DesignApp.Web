@@ -4,15 +4,20 @@ import { PencilIcon } from "lucide-react"
 import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
+import { MarkDialog } from "@/features/products/mark-dialog"
+import { useProductsById, type UploadedProduct } from "@/features/products/api"
+import { setProductImages } from "./product-texture"
 import { MESSAGES, ROOM_TYPE } from "@/lib/constants"
 import { AddObjectDialog } from "./add-object-dialog"
 import { catalogQuery, useCatalog, type Plan, type PlanItem } from "./api"
-import { useBuilderStore, variationOf } from "./builder-store"
+import { isWallShape, useBuilderStore, variationOf } from "./builder-store"
 
 /** Opens the selected product in the shared dialog and saves its changes in one plan update. */
 export function EditSelectedObject({ plan, item }: { plan: Plan; item: PlanItem }) {
   const button = useRef<HTMLButtonElement>(null)
   const [editing, setEditing] = useState<PlanItem | null>(null)
+  const products = useProductsById(item.productId ? [item.productId] : [])
+  const own = item.productId ? products.data?.find((product) => product.id === item.productId && product.mine) : undefined
   const catalog = useCatalog(plan.roomType)
   const currentMatch = editing && variationOf(catalog.data ?? [], editing)
   const crossRoom = editing !== null && !currentMatch
@@ -32,6 +37,35 @@ export function EditSelectedObject({ plan, item }: { plan: Plan; item: PlanItem 
     } else {
       toast.error(MESSAGES.editObjectUnavailable)
     }
+  }
+
+  const saved = (product: UploadedProduct) => {
+    const state = useBuilderStore.getState()
+    const index = state.plan?.id === plan.id ? state.plan.items.indexOf(item) : -1
+
+    if (index < 0) {
+      toast.error(MESSAGES.editObjectUnavailable)
+
+      return
+    }
+
+    // A product keeps standing or hanging where it is: only its look and size change.
+    const shape = isWallShape(product.shape) === isWallShape(item.shape) ? (product.shape as PlanItem["shape"]) : item.shape
+
+    setProductImages([product])
+    state.update(index, { label: product.name, shape, width: product.width, depth: product.depth, height: product.height, color: product.color })
+  }
+
+  if (own) {
+    return (
+      <>
+        <Button aria-label="Edit selected product" data-edit-object onClick={() => setEditing(item)}>
+          <PencilIcon data-icon="inline-start" />
+          Edit
+        </Button>
+        {editing && <MarkDialog product={own} onClose={() => setEditing(null)} onSaved={saved} />}
+      </>
+    )
   }
 
   return (

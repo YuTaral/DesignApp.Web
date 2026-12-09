@@ -33,6 +33,9 @@ export const API = {
   plans: "/api/plans",
   plan: (id: string) => `/api/plans/${id}`,
   planDescribe: (id: string) => `/api/plans/${id}/describe`,
+  /** The products users shared from their photos. */
+  products: "/api/products",
+  product: (id: string) => `/api/products/${id}`,
   planGenerate: (id: string) => `/api/plans/${id}/generate`,
   /** A plan's 360° photo, made as a new room. */
   planPanorama: (id: string) => `/api/plans/${id}/panorama`,
@@ -99,6 +102,7 @@ export const QUERY_KEYS = {
   plan: (id: string) => ["plans", id] as const,
   plans: ["plans"] as const,
   catalog: (roomType: string) => ["catalog", roomType] as const,
+  products: ["products"] as const,
 } as const
 
 /** Browser storage keys. The theme key is also read by the pre-paint script in index.html. */
@@ -143,6 +147,10 @@ export const MIME = {
   json: "application/json",
   photos: ["image/jpeg", "image/png", "image/webp"],
   anyImage: "image/*",
+  /** Other names systems give the photo types (older browsers and some tools call a JPEG `image/jpg` or `image/pjpeg`). */
+  photoAliases: ["image/jpg", "image/pjpeg"],
+  /** The file endings of the photo types, for files a system gives no type (or a generic one). */
+  photoExtensions: [".jpg", ".jpeg", ".jfif", ".png", ".webp"],
 } as const
 
 // Enums. Each mirrors the API enum of the same name (Domain or Application Constants) and is sent
@@ -1757,6 +1765,50 @@ export function isEnumValue<T extends Record<string, string>>(values: T, value: 
   return typeof value === "string" && (Object.values(values) as string[]).includes(value)
 }
 
+/** What kind of thing an uploaded product is (Domain Constants.ProductCategory), in the order the choices are listed. */
+export const PRODUCT_CATEGORY = {
+  Furniture: "Furniture", Storage: "Storage", Lighting: "Lighting", Decor: "Decor", Textiles: "Textiles", Plants: "Plants", Other: "Other",
+} as const
+
+export type ProductCategory = (typeof PRODUCT_CATEGORY)[keyof typeof PRODUCT_CATEGORY]
+
+/** How an uploaded product is drawn in 3D, by where it goes (Domain Constants.Products allows only these shapes). */
+export const PRODUCT_PLACEMENTS = [
+  { shape: ITEM_SHAPE.Box, label: "On the floor, a block" },
+  { shape: ITEM_SHAPE.Cylinder, label: "On the floor, round" },
+  { shape: ITEM_SHAPE.WallBox, label: "On a wall" },
+] as const
+
+/** Marking a product on a photo, and the limits of what is shared (Domain Constants.Products). */
+export const PRODUCTS = {
+  name: 60, material: 40, notes: 300,
+  /** The smallest and biggest side of a product, in centimetres. */
+  size: { min: 2, max: 400 },
+  /** What a new product's size starts at, in centimetres. */
+  defaultSize: { width: 60, depth: 60, height: 60 },
+  /** How many parts of one photo can be marked, each in its own color. */
+  maxAreas: 6,
+  /** The longest side of the photo while marking, in pixels (a bigger photo is drawn smaller). */
+  workingEdge: 1000,
+  /** The smallest side of a marked rectangle, as a share of the photo's side (a smaller drag is a click). */
+  minMark: 0.02,
+  /** The longest side of a cropped image sent to the API, in pixels. */
+  cropEdge: 1200,
+  cropQuality: 0.9,
+  /** How many products of a category one request loads (the API's Products.PageSize). */
+  pageSize: 40,
+  /** The key of the catalog objects made from products (followed by the product's id). */
+  keyPrefix: "upload-",
+} as const
+
+/** The colors the marked parts of a photo are painted in, one each. */
+export const MARK_COLORS = ["#E4572E", "#2E86DE", "#17A589", "#F5B700", "#8E44AD", "#E84393"] as const
+
+/** The upload form's field names for a product (the API's UploadProductForm). */
+export const PRODUCT_FIELDS = {
+  image: "image", source: "source", selectionX: "selectionX", selectionY: "selectionY", selectionWidth: "selectionWidth", selectionHeight: "selectionHeight", name: "name", category: "category", shape: "shape", width: "width", depth: "depth", height: "height", color: "color", material: "material", notes: "notes",
+} as const
+
 /** Paint-like colors offered for every object: warm neutrals, earthy tones and a few deep accents. */
 export const SWATCHES = [
   "#F4F1EA", "#E8DCC8", "#D8C3A5", "#C9A27E", "#B5543C", "#8C3B2E",
@@ -1817,6 +1869,19 @@ export const MESSAGES = {
   /** A builder list that is empty with nothing searched. */
   listNoMatch: "None here; try Other below.",
   guideFailed: "Couldn't draw the 3D view of the room.",
+  productSignIn: "Sign in to upload products: everyone can use them.",
+  productNeedsMark: (name: string) => `Draw a rectangle round ${name} in the photo.`,
+  productNeedsSize: (name: string) => `Give ${name} a width, depth and height between ${PRODUCTS.size.min} and ${PRODUCTS.size.max} cm.`,
+  productNeedsName: "Name each marked part.",
+  productAdded: (count: number) => (count === 1 ? "Added 1 product to the room. Everyone can use it now." : `Added ${count} products to the room. Everyone can use them now.`),
+  productSaved: "Product saved.",
+  productSaveFailed: "The product couldn't be saved.",
+  productPhotoFailed: "The product's photo couldn't be loaded.",
+  productShareFailed: (shared: number, error: string) => `${shared} shared before it stopped: ${error}`,
+  productRemoved: "Product removed.",
+  productsLoadFailed: "Couldn't load the uploaded products.",
+  productsPickCategory: "Choose a category to see its products.",
+  productsNoneInCategory: "Nobody shared a product in this category yet.",
   objectDescribed: (label: string) => `Added the ${label}. Drag it where it belongs.`,
   wallItemAdded: (label: string, wall: string) => `Added the ${label} to the ${wall.toLowerCase()}. Drag it into place.`,
   designUpdated: "Design updated",

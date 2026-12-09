@@ -5,7 +5,8 @@ import { LayoutGridIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Separator } from "@/components/ui/separator"
-import { MESSAGES, ROOM_TYPE, ROOM_TYPE_NAMES, type RoomType } from "@/lib/constants"
+import { UploadProductButton } from "@/features/products/upload-product-button"
+import { MESSAGES, ROOM_TYPE, ROOM_TYPE_NAMES, type ProductCategory, type RoomType } from "@/lib/constants"
 import { AddObjectChoices } from "./add-object-dialog"
 import { catalogQuery, type CatalogObject, type Plan } from "./api"
 import { isWallShape } from "./builder-store"
@@ -15,9 +16,13 @@ import { SearchField } from "./fields"
 import { Collapse } from "./collapse"
 import { FoldToggle } from "./fold-toggle"
 import { ObjectList } from "./object-list"
+import { UploadedGroup } from "./uploaded-group"
 
 /** The group of the objects every room type has (windows, doors and most things to hang). */
 const EVERY_ROOM = "Every room"
+
+/** The group of the products users shared from their photos. */
+const UPLOADED = "Uploaded"
 
 /**
  * "Other": every room type's objects in one dialog, in a list per room that opens and closes (the room being built
@@ -36,9 +41,11 @@ export function OtherObjects({ plan, full, wall }: { plan: Plan; full: boolean; 
   const [opened, setOpened] = useState<string[]>([plan.roomType])
   const types = [plan.roomType, ...Object.values(ROOM_TYPE).filter((type) => type !== plan.roomType)]
   const catalogs = useQueries({ queries: types.map((type) => ({ ...catalogQuery(type), enabled: open })) })
+  const [category, setCategory] = useState<ProductCategory | null>(null)
   const loading = catalogs.some((c) => c.isPending)
   const failed = catalogs.some((c) => c.isError)
   const searching = query.trim().length > 0
+  const uploadedShown = !searching || category !== null
   // How many room types have each object: those all of them have go in "Every room".
   const counts = new Map<string, number>()
 
@@ -63,11 +70,10 @@ export function OtherObjects({ plan, full, wall }: { plan: Plan; full: boolean; 
 
   return (
     <section className="space-y-2" aria-label="Other objects">
-      <Button variant="outline" className="w-full" disabled={full} onClick={() => show(true)} data-other-objects>
+      <Button className="w-full" disabled={full} onClick={() => show(true)} data-other-objects>
         <LayoutGridIcon data-icon="inline-start" />
         Other
       </Button>
-      <p className="text-xs text-muted-foreground">Every room type's objects, with search, or describe your own for the AI.</p>
       <Dialog open={open} onOpenChange={show}>
         <DialogContent
           className={chosen ? "max-h-[90dvh] scroll-pb-20 grid-cols-1 overflow-y-auto [--dialog-pad:--spacing(3)] sm:max-w-2xl sm:[--dialog-pad:--spacing(6)]" : "flex h-[min(90dvh,44rem)] flex-col gap-4 sm:max-w-lg"}
@@ -100,10 +106,10 @@ export function OtherObjects({ plan, full, wall }: { plan: Plan; full: boolean; 
               <div className="-mx-2 min-h-0 flex-1 space-y-2 overflow-y-auto px-2">
                 {failed && <p className="text-sm text-destructive">{MESSAGES.catalogLoadFailed}</p>}
                 {loading && <p className="text-sm text-muted-foreground">Loading the objects…</p>}
-                {!loading && groups.length === 0 && <p className="text-sm text-muted-foreground">Nothing matches “{query.trim()}”: describe it below.</p>}
+                {!loading && groups.length === 0 && !uploadedShown && <p className="text-sm text-muted-foreground">Nothing matches “{query.trim()}”: describe it below.</p>}
                 {groups.map((group) => {
                   const unfolded = searching || opened.includes(group.name)
-                  const title = group.name === EVERY_ROOM ? EVERY_ROOM : ROOM_TYPE_NAMES[group.name as RoomType]
+                  const title = group.name === EVERY_ROOM ? group.name : ROOM_TYPE_NAMES[group.name as RoomType]
                   const id = `other-${group.name}`
 
                   return (
@@ -125,14 +131,31 @@ export function OtherObjects({ plan, full, wall }: { plan: Plan; full: boolean; 
                               Windows, doors and things to hang go on a wall: open one in the Wall tab first.
                             </p>
                           )}
-                          <ObjectList objects={group.objects} disabled={(o) => isWallShape(o.shape) && wall === null} onChoose={setChosen} showTypeCount draggable={false} />
+                          <ObjectList objects={group.objects} disabled={(o) => isWallShape(o.shape) && wall === null} onChoose={setChosen} draggable={false} />
                       </Collapse>
                     </div>
                   )
                 })}
+                {uploadedShown && (
+                  <div data-other-group={UPLOADED}>
+                    <FoldToggle
+                      open={searching || opened.includes(UPLOADED)}
+                      controls={`other-${UPLOADED}`}
+                      onToggle={() => toggle(UPLOADED)}
+                      className="text-sm font-medium"
+                      data-other-toggle={UPLOADED}
+                    >
+                      <span>{UPLOADED}</span>
+                    </FoldToggle>
+                    <Collapse open={searching || opened.includes(UPLOADED)} id={`other-${UPLOADED}`} className="pt-1">
+                      <UploadedGroup category={category} onCategory={setCategory} query={query} wall={wall} onChoose={setChosen} />
+                    </Collapse>
+                  </div>
+                )}
               </div>
               <Separator />
               <DescribeObject plan={plan} disabled={full} onAdded={() => show(false)} />
+              <UploadProductButton className="w-full" />
             </>
           )}
         </DialogContent>

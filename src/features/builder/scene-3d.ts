@@ -50,6 +50,7 @@ import { coffeeTablePreset, mediaStandPreset } from "./product-models"
 import { bedroomBedFrame, bedroomFloorPreset, bedroomWallPanel } from "./bedroom-models"
 import { plantModel } from "./plant-3d"
 import { isCeilingLight, isLightOn, spotGrid, trackHeads } from "./lights"
+import { onProductImageLoaded, productTexture } from "./product-texture"
 import { contactShadow, cornerShading, isShared, metricUvs, surface, toRelief } from "./look-3d"
 import { CUBE_FACES, type Vec3 } from "./panorama"
 import type { PanoramaJob } from "./panorama.worker"
@@ -74,7 +75,9 @@ export class PlanScene {
   private readonly renderer: THREE.WebGLRenderer
   private camera: THREE.PerspectiveCamera | null = null
   // The last room drawn, kept so a zoom only draws it again (building it is the slow part).
-  private last: { plan: Plan; scene: THREE.Scene; width: number; height: number; tilt: number } | null = null
+  private last: { plan: Plan; scene: THREE.Scene; width: number; height: number; tilt: number; ratio: number; crop: Frame; sketch: boolean } | null = null
+  // Stops listening for uploaded products' images, which draw the last room again once they have loaded.
+  private readonly stopImages: () => void
   // The soft studio light around the room, made once (see `studio`).
   private environment: THREE.Texture | null = null
 
@@ -91,6 +94,13 @@ export class PlanScene {
     this.renderer.toneMapping = THREE.NeutralToneMapping
     // The whole picture a little darker, so the photo made from it is as bright as a real room's.
     this.renderer.toneMappingExposure = BUILDER.scene.exposure
+    this.stopImages = onProductImageLoaded(() => {
+      const last = this.last
+
+      if (last) {
+        this.render(last.plan, last.width, last.height, last.ratio, last.tilt, last.crop, last.sketch)
+      }
+    })
   }
 
   /** The soft studio light around the room, which shiny things reflect: made on first use and kept. */
@@ -126,7 +136,7 @@ export class PlanScene {
       flatten(scene, plan.floorColor)
     }
 
-    this.last = { plan, scene, width, height, tilt }
+    this.last = { plan, scene, width, height, tilt, ratio, crop, sketch }
     this.reframe(crop)
 
     // The room drawn before is freed only now: its materials keep their shaders compiled until the new room has used
@@ -240,6 +250,7 @@ export class PlanScene {
    *   canvas that is thrown away, as its context can't be used again.
    */
   dispose(release = false) {
+    this.stopImages()
     this.forget()
     this.environment?.dispose()
     this.environment = null
@@ -2196,7 +2207,7 @@ function styledFittings(item: PlanItem, room: RoomFittings): CabinetModelFitting
  * `behind` is what a worktop's backsplash meets; `fittings`, how the room is fitted (a cabinet's fronts and handles, a sink, a basin).
  */
 function piece(
-  item: Pick<PlanItem, "label" | "shape" | "width" | "depth" | "height" | "color" | "form" | "worktop" | "sheen" | "material" | "style" | "decorations">,
+  item: Pick<PlanItem, "label" | "shape" | "width" | "depth" | "height" | "color" | "form" | "worktop" | "sheen" | "material" | "style" | "decorations" | "productId">,
   options: { openRight?: boolean; chaise?: boolean; behind?: Behind; fittings?: CabinetModelFittings }
 ) {
   const [w, d, h] = [item.width / 100, item.depth / 100, Math.max(item.height, 1) / 100]
@@ -2250,6 +2261,23 @@ function piece(
   }
 
   const dimensions = { w, d, h }
+  const picture = item.productId ? productTexture(item.productId) : null
+
+  if (picture) {
+    // An uploaded product: a block (or a round shape) in its color with its photo on the front (round: all round it).
+    const photo = new THREE.MeshStandardMaterial({ map: picture, roughness: 0.8 })
+
+    if (item.shape === ITEM_SHAPE.Cylinder) {
+      block(w, h, d, 0, h / 2, 0, photo, new THREE.CylinderGeometry(0.5 * w, 0.5 * w, h, 32)).scale.z = d / w
+    } else {
+      // A box's faces are, in turn: right, left, top, bottom, front, back.
+      const sides = [paint, paint, paint, paint, photo, paint] as unknown as THREE.Material
+
+      block(w, h, d, 0, h / 2, 0, sides, new THREE.BoxGeometry(w, h, d))
+    }
+
+    return group
+  }
 
   if (closetFloorPreset(block, item, dimensions, paint) || laundryFloorPreset(block, item, dimensions, paint) || hallwayFloorPreset(block, item, dimensions, paint) || kidsFloorPreset(block, item, dimensions, paint) || officeFloorPreset(block, item, dimensions, paint) || diningFloorPreset(block, item, dimensions, paint) || bathroomFloorPreset(block, item, dimensions, paint, options.fittings) || coffeeTablePreset(block, item, dimensions, paint) || mediaStandPreset(block, item, dimensions, paint)
     || bedroomFloorPreset(block, item, dimensions, paint) || livingFloorPreset(block, item, dimensions, paint) || kitchenFurniture(block, item, dimensions, paint)

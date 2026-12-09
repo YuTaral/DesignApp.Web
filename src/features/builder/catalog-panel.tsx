@@ -8,6 +8,7 @@ import { isMountedShape, isOpeningShape, isWallShape } from "./builder-store"
 import { isCeilingLight } from "./lights"
 import { matchesSearch } from "./catalog-search"
 import { SearchField } from "./fields"
+import { UploadProductButton } from "@/features/products/upload-product-button"
 import { ObjectList } from "./object-list"
 import { OtherObjects } from "./other-objects"
 import { PanelSection } from "./panel-section"
@@ -87,6 +88,7 @@ export function CatalogPanel({ plan, wall, roomObjects = true }: { plan: Plan; w
         </PanelSection>
       ))}
       <OtherObjects plan={plan} full={full} wall={wall} />
+      <UploadProductButton className="w-full" />
       <AddObjectDialog plan={plan} object={chosen} wall={wall} onClose={() => setChosen(null)} />
     </div>
   )

@@ -83,6 +83,8 @@ export type PlanItem = {
   lit?: boolean | null
   /** How shiny it is; missing or null when not said. */
   sheen?: Sheen | null
+  /** The uploaded product it was made from, whose image is drawn on it; missing or null for everything else. */
+  productId?: string | null
 }
 
 /** A kitchen unit's worktop and the backsplash behind it (mirrors WorktopRequest). */
@@ -290,6 +292,14 @@ export type CatalogObject = {
   material: string
   /** Where a kitchen unit's worktop is (along a wall or on an island); missing or null for other objects. */
   worktop?: WorktopSpot | null
+  /** The cropped image of an uploaded product, shown in lists in place of the color; missing for the room types' objects. */
+  image?: string
+  /** An uploaded product's category; missing for the room types' objects. */
+  category?: string
+  /** The id of the uploaded product it was made from; missing for the room types' objects. */
+  productId?: string
+  /** The id of an uploaded product the user shared, who may remove it; missing for the others. */
+  uploadedId?: string
 }
 
 /** One variation of a catalog object, such as the L-shaped corner sofa, in the object's color (mirrors CatalogVariantResponse). */
