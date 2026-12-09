@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { ArrowLeftIcon, ImageUpIcon, PencilIcon, PlusIcon, XIcon } from "lucide-react"
 import { cn } from "cn"
 
 import { Button } from "@/components/ui/button"
+import { ConfirmDialog } from "@/features/designs/components"
 import { ObjectScreen } from "@/features/builder/object-screen"
 import type { Plan } from "@/features/builder/api"
 import { MarkScreen } from "./mark-screen"
@@ -73,7 +74,7 @@ export function ProductNav() {
  * is added or saved. Hidden pages can't be reached by keyboard or screen reader.
  */
 export function ProductScreen({ plan }: { plan: Plan }) {
-  const { session, page, serial, close } = useProductSession()
+  const { session, page, serial, replacing, close, confirmReplace, keepOpen } = useProductSession()
   const [entered, setEntered] = useState(false)
 
   useEffect(() => {
@@ -85,6 +86,25 @@ export function ProductScreen({ plan }: { plan: Plan }) {
 
   const shown = session !== null && entered && page === "product"
   const adding = session?.kind === "object"
+  const screen = useRef<HTMLDivElement>(null)
+  const wasShown = useRef(false)
+
+  useEffect(() => {
+    // Keyboard and screen-reader users follow the page: focus moves onto it when it opens, and onto its tab when the room comes back
+    // (a moment later, when the page being shown has become visible: a hidden one can't take focus).
+    const wasOn = wasShown.current
+    const timer = window.setTimeout(() => {
+      if (shown) {
+        screen.current?.focus({ preventScroll: true })
+      } else if (wasOn) {
+        document.querySelector<HTMLElement>("[data-nav-room]")?.focus({ preventScroll: true })
+      }
+    }, 80)
+
+    wasShown.current = shown
+
+    return () => window.clearTimeout(timer)
+  }, [shown])
 
   useEffect(() => {
     // Escape leaves an Add / Edit page, as it closed the dialog it was.
@@ -108,25 +128,38 @@ export function ProductScreen({ plan }: { plan: Plan }) {
   }
 
   return (
-    <div
-      inert={!shown}
-      aria-hidden={!shown}
-      style={{ top: `calc(3.5rem + 1px + ${NAV})` }}
-      className={cn(
-        "fixed inset-x-0 bottom-0 z-30 overflow-y-auto bg-background transition-[transform,opacity,visibility] duration-300 ease-out motion-reduce:transition-opacity",
-        shown ? "visible translate-x-0 opacity-100" : "invisible translate-x-full opacity-0"
-      )}
-      data-product-screen
-      data-shown={shown}
-    >
-      {/* The content rises into place a moment after the page has slid in, and drops away as it leaves. */}
-      <div className={cn("transition-[transform,opacity] duration-500 ease-out motion-reduce:transition-none", shown ? "translate-y-0 opacity-100 delay-150" : "translate-y-6 opacity-0")}>
-        {session.kind === "upload" ? (
-          <MarkScreen key={serial} file={session.file} product={session.product} onClose={close} onSaved={session.onSaved} />
-        ) : (
-          <ObjectScreen key={serial} plan={plan} object={session.object} wall={session.wall} edit={session.edit} onClose={close} />
+    <>
+      <div
+        ref={screen}
+        tabIndex={-1}
+        inert={!shown}
+        aria-hidden={!shown}
+        style={{ top: `calc(3.5rem + 1px + ${NAV})` }}
+        className={cn(
+          "fixed inset-x-0 bottom-0 z-30 overflow-y-auto bg-background outline-none transition-[transform,opacity,visibility] duration-300 ease-out motion-reduce:transition-opacity",
+          shown ? "visible translate-x-0 opacity-100" : "invisible translate-x-full opacity-0"
         )}
+        data-product-screen
+        data-shown={shown}
+      >
+        {/* The content rises into place a moment after the page has slid in, and drops away as it leaves. */}
+        <div className={cn("transition-[transform,opacity] duration-500 ease-out motion-reduce:transition-none", shown ? "translate-y-0 opacity-100 delay-150" : "translate-y-6 opacity-0")}>
+          {session.kind === "upload" ? (
+            <MarkScreen key={serial} file={session.file} product={session.product} onClose={close} onSaved={session.onSaved} />
+          ) : (
+            <ObjectScreen key={serial} plan={plan} object={session.object} wall={session.wall} edit={session.edit} onClose={close} />
+          )}
+        </div>
       </div>
-    </div>
+      <ConfirmDialog
+        open={replacing !== null}
+        onOpenChange={(next) => !next && keepOpen()}
+        title="Replace the open page?"
+        text={`Opening this closes ${session.kind === "upload" ? "the photo you are marking" : "your changes on the open page"}: nothing on it is saved.`}
+        action="Replace it"
+        pending={false}
+        onConfirm={confirmReplace}
+      />
+    </>
   )
 }

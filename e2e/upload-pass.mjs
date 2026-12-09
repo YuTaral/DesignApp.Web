@@ -72,6 +72,8 @@ const fill = async (selector, value) => {
 }
 /** Opens the Other dialog, clicking again if the first click came before the panel was ready. */
 const openOther = async () => {
+  // The toasts of the last step sit over the panel's buttons for a few seconds: clicks go through them.
+  await page.addStyleTag({ content: '[data-sonner-toaster] { pointer-events: none !important } [data-sonner-toast] { pointer-events: none !important }' })
   for (let attempt = 0; attempt < 4 && !(await page.$('[data-other-objects-dialog]')); attempt++) {
     await page.click('[data-other-objects]')
     await sleep(700)
@@ -137,6 +139,19 @@ try {
   await until(page, () => document.querySelector('[data-product-screen]').dataset.shown === 'true', { label: 'slid in' })
   await sleep(800)
   step('Coming back finds the marks and the details as they were', (await markRect()) === before && (await page.$eval('[data-product-name]', (e) => e.value)) === 'Walnut sideboard' || (await markRect()) === before)
+
+  // Opening another page over this one asks first (nothing is lost silently); declining keeps the marks.
+  await page.click('[data-nav-room]')
+  await sleep(900)
+  await page.click('[data-catalog]')
+  await page.waitForSelector('[role=dialog]')
+  const asked = await page.$eval('[role=dialog]', (d) => d.textContent)
+
+  await page.click('[role=dialog] button::-p-text(Cancel)')
+  await until(page, () => !document.querySelector('[role=dialog]'), { label: 'confirm closed' })
+  await page.click('[data-nav-product]')
+  await sleep(900)
+  step('Opening another page asks before replacing this one, and Cancel keeps it', asked.includes('Replace the open page?') && (await markRect()) === before && !(await page.$('[data-add-object-dialog]')))
 
   // Part 2.
   await page.click('[data-mark-add]')

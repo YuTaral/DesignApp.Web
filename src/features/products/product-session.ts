@@ -32,12 +32,20 @@ export type ProductPage = "room" | "product"
 type ProductSessionStore = {
   /** The open second page, or null when there is none (the builder is the only page). */
   session: ProductSession | null
+  /** Whether the page is sliding out after being closed (a new one may then replace it at once). */
+  leaving: boolean
+  /** A page waiting for the user to agree to replace the open one, or null. */
+  replacing: ProductSession | null
   /** Counts the pages opened, so each one starts from fresh state. */
   serial: number
   /** The page shown while a session is open. */
   page: ProductPage
-  /** Opens the second page for a photo, a product or an object, and shows it (it replaces one already open). */
+  /** Opens the second page for a photo, a product or an object, and shows it. One already open is not lost silently: the user is asked first. */
   open: (session: ProductSession) => void
+  /** Replaces the open page with the one waiting (the user agreed). */
+  confirmReplace: () => void
+  /** Keeps the open page (the user declined). */
+  keepOpen: () => void
   /** Shows a page; the session stays, so the user can go back and forth. */
   show: (page: ProductPage) => void
   /** Leaves the second page for good: it slides out, then the page is removed. */
@@ -49,16 +57,34 @@ export const useProductSession = create<ProductSessionStore>((set, get) => ({
   session: null,
   serial: 0,
   page: "room",
-  open: (session) => set({ session, serial: get().serial + 1, page: "product" }),
+  leaving: false,
+  replacing: null,
+  open: (session) => {
+    if (get().session && !get().leaving) {
+      set({ replacing: session })
+
+      return
+    }
+
+    set({ session, serial: get().serial + 1, page: "product", leaving: false, replacing: null })
+  },
+  confirmReplace: () => {
+    const next = get().replacing
+
+    if (next) {
+      set({ session: next, serial: get().serial + 1, page: "product", leaving: false, replacing: null })
+    }
+  },
+  keepOpen: () => set({ replacing: null }),
   show: (page) => set({ page }),
   close: () => {
     const closing = get().session
 
-    set({ page: "room" })
+    set({ page: "room", leaving: true })
     // Removed once it has slid out (unless another one was opened meanwhile).
     window.setTimeout(() => {
       if (get().session === closing) {
-        set({ session: null })
+        set({ session: null, leaving: false })
       }
     }, PRODUCTS.slideMs)
   },

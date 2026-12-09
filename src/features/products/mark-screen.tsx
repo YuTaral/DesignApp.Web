@@ -170,7 +170,8 @@ export function MarkScreen({ file, product, onClose, onSaved }: { file?: Blob; p
   const suggest = async () => {
     const image = photo.current
     const planId = useBuilderStore.getState().plan?.id
-    const rect = areas[active]?.rect
+    const target = active
+    const rect = areas[target]?.rect
     const crop = image && rect ? await cropRect(image, rect) : null
 
     if (!crop || !planId) {
@@ -182,8 +183,9 @@ export function MarkScreen({ file, product, onClose, onSaved }: { file?: Blob; p
     try {
       const suggestion = await suggestProduct.mutateAsync({ planId, image: crop })
 
-      update(active, { ...suggestion })
-      setTouched((all) => new Set(all).add(active))
+      // The user may have switched to another part, or removed this one, while the AI was reading: the answer goes to the part it was asked about.
+      setAreas((all) => all.map((area, i) => (i === target && area.rect === rect ? { ...area, ...suggestion } : area)))
+      setTouched((all) => new Set(all).add(target))
       toast.success(MESSAGES.productSuggested)
     } catch (error) {
       toast.error(errorMessage(error))
