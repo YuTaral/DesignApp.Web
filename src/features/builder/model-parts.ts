@@ -48,7 +48,19 @@ export function atCorners(draw: (side: number, end: number) => void) {
   }
 }
 
-/** The shaded, black, white, wooden and metal finishes a construction adds to a product of a color. */
+/** A round knob or disc standing out from a front face. */
+export function knob(block: Block, size: number, x: number, y: number, z: number, look: THREE.Material) {
+  disk(block, size, size * 0.7, size, x, y, z + size * 0.35, look).rotation.x = Math.PI / 2
+}
+
+/** Runs a drawing at evenly spaced places across a width. */
+export function across(w: number, count: number, draw: (x: number, n: number) => void) {
+  for (let n = 0; n < count; n++) {
+    draw(-w / 2 + (w * (n + 0.5)) / count, n)
+  }
+}
+
+/** The shaded, black, white, wooden, metal and mirror finishes a construction adds to a product of a color. */
 export function trimLooks(color: string) {
   return {
     dark: new THREE.MeshStandardMaterial({ color: shade(color, 0.6), roughness: 0.78 }),
@@ -56,6 +68,7 @@ export function trimLooks(color: string) {
     white: new THREE.MeshStandardMaterial({ color: BUILDER.scene.fittings.bowl, roughness: 0.25 }),
     wood: new THREE.MeshStandardMaterial({ color: "#C49A6C", roughness: 0.8 }),
     metal: new THREE.MeshStandardMaterial({ color: BUILDER.scene.metal, metalness: 0.7, roughness: 0.3 }),
+    mirror: new THREE.MeshStandardMaterial({ color: BUILDER.scene.glass, emissive: BUILDER.scene.glass, emissiveIntensity: 0.35, roughness: 0.05, metalness: 0.6 }),
   }
 }
 

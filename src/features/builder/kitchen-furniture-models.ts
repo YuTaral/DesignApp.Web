@@ -17,7 +17,7 @@ type Product = Pick<PlanItem, "label" | "style" | "shape" | "form" | "color" | "
 export function kitchenFittings(item: Pick<PlanItem, "label" | "style" | "shape">, room: RoomFittings): CabinetModelFittings | null {
   const design = catalogDesign(item.label, item.style)
   const glass = item.shape === ITEM_SHAPE.WallBox && /^glass-front upper cabinets$/i.test(item.label)
-  const butler = /butler sink/i.test(item.label)
+  const butler = /(butler|belfast) sink/i.test(item.label)
   const sink = butler ? KITCHEN_SINK.Farmhouse : room.sink
 
   if (design?.family === "kitchenCabinet") {

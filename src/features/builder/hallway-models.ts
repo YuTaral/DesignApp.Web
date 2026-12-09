@@ -1,26 +1,19 @@
 import * as THREE from "three"
 
-import { BUILDER } from "@/lib/constants"
 import type { PlanItem } from "./api"
 import type { Block } from "./cabinet-3d"
-import { atCorners, disk, drawPreset, rod, rounded, trimLooks, type Size, type WallSize } from "./model-parts"
+import { across, atCorners, disk, drawPreset, knob, rod, rounded, trimLooks, type Size, type WallSize } from "./model-parts"
 
 type Product = Pick<PlanItem, "label" | "style" | "color">
-type Looks = ReturnType<typeof trimLooks> & { paint: THREE.Material; mirror: THREE.Material; cane: THREE.Material }
+type Looks = ReturnType<typeof trimLooks> & { paint: THREE.Material; cane: THREE.Material }
 
 /** The materials the hallway's constructions share, for a product of a color. */
 function looksFor(color: string, paint: THREE.Material): Looks {
   return {
     paint,
     ...trimLooks(color),
-    mirror: new THREE.MeshStandardMaterial({ color: BUILDER.scene.glass, emissive: BUILDER.scene.glass, emissiveIntensity: 0.35, roughness: 0.05, metalness: 0.6 }),
     cane: new THREE.MeshStandardMaterial({ color: "#D3B483", roughness: 0.85 }),
   }
-}
-
-/** A round knob or disc standing out from a front face. */
-function knob(block: Block, size: number, x: number, y: number, z: number, look: THREE.Material) {
-  disk(block, size, size * 0.7, size, x, y, z + size * 0.35, look).rotation.x = Math.PI / 2
 }
 
 /** A cabinet's carcass: its sides, top, bottom and back, with the front left open. */
@@ -201,13 +194,6 @@ function hook(block: Block, x: number, y: number, z: number, look: THREE.Materia
   rod(block, [x, y, z], [x, y - 0.05, z + 0.025], 0.007, look)
   rod(block, [x, y - 0.05, z + 0.025], [x, y - 0.035, z + 0.055], 0.007, look)
   block(1, 1, 1, x, y - 0.033, z + 0.058, look, new THREE.SphereGeometry(0.01, 10, 8))
-}
-
-/** Runs a drawing at evenly spaced places across a width. */
-function across(w: number, count: number, draw: (x: number, n: number) => void) {
-  for (let n = 0; n < count; n++) {
-    draw(-w / 2 + (w * (n + 0.5)) / count, n)
-  }
 }
 
 /** A coat hook rail without a shelf. */

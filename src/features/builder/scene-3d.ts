@@ -35,6 +35,7 @@ import { diningFloorPreset } from "./dining-models"
 import { officeFloorPreset, officeWallPreset } from "./office-models"
 import { kidsFloorPreset, kidsWallPreset } from "./kids-models"
 import { hallwayFloorPreset, hallwayWallPreset } from "./hallway-models"
+import { laundryFloorPreset, laundryWallPreset } from "./laundry-models"
 import { curtainHeading, isCurtains } from "./covering"
 import { isCabinet } from "./fittings"
 import { catalogDesign } from "./catalog-designs"
@@ -1944,7 +1945,7 @@ function hung(plan: Plan, item: PlanItem & { wall: number }) {
   const at = wallPoint(plan, item.wall, item.x)
 
   const design = catalogDesign(item.label, item.style)
-  const wallSize = { w, d, h, bottom }
+  const wallSize = { w, d, h, bottom, ceiling: plan.height }
 
   if (design?.family === "lamp") {
     const locations = name.startsWith("pair of ") ? [-w * 0.30, w * 0.30] : [0]
@@ -1978,7 +1979,7 @@ function hung(plan: Plan, item: PlanItem & { wall: number }) {
       panel.position.set(0, bottom + h / 2, d + 0.002)
       group.add(panel)
     }
-  } else if (hallwayWallPreset(block, item, wallSize, paint) || officeWallPreset(block, item, wallSize, paint) || bathroomWallPreset(block, item, wallSize, paint) || kitchenHood(block, item, wallSize, paint) || kitchenWallDetail(block, item, wallSize, paint)
+  } else if (laundryWallPreset(block, item, wallSize, paint) || hallwayWallPreset(block, item, wallSize, paint) || officeWallPreset(block, item, wallSize, paint) || bathroomWallPreset(block, item, wallSize, paint) || kitchenHood(block, item, wallSize, paint) || kitchenWallDetail(block, item, wallSize, paint)
     || livingWallPreset(block, item, wallSize, paint)) {
     // The selected wall unit has its own construction.
   } else if (name.includes(BUILDER.rangeHoodWords)) {
@@ -2249,7 +2250,7 @@ function piece(
 
   const dimensions = { w, d, h }
 
-  if (hallwayFloorPreset(block, item, dimensions, paint) || kidsFloorPreset(block, item, dimensions, paint) || officeFloorPreset(block, item, dimensions, paint) || diningFloorPreset(block, item, dimensions, paint) || bathroomFloorPreset(block, item, dimensions, paint, options.fittings) || coffeeTablePreset(block, item, dimensions, paint) || mediaStandPreset(block, item, dimensions, paint)
+  if (laundryFloorPreset(block, item, dimensions, paint) || hallwayFloorPreset(block, item, dimensions, paint) || kidsFloorPreset(block, item, dimensions, paint) || officeFloorPreset(block, item, dimensions, paint) || diningFloorPreset(block, item, dimensions, paint) || bathroomFloorPreset(block, item, dimensions, paint, options.fittings) || coffeeTablePreset(block, item, dimensions, paint) || mediaStandPreset(block, item, dimensions, paint)
     || bedroomFloorPreset(block, item, dimensions, paint) || livingFloorPreset(block, item, dimensions, paint) || kitchenFurniture(block, item, dimensions, paint)
     || kitchenAppliance(block, item, { ...dimensions, h: bodyHeight }, paint)
     || (options.fittings && kitchenIsland(block, item, { ...dimensions, h: bodyHeight }, paint, options.fittings))) {
