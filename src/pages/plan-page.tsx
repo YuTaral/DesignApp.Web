@@ -11,6 +11,8 @@ import { generatePanorama, generateRoom, savePlan, usePlan, type Plan, type Plan
 import { panoramaSpot, panoramaStartYaw } from "@/features/builder/panorama-spot"
 import { isWallItem, useBuilderStore } from "@/features/builder/builder-store"
 import { useProductImages } from "@/features/products/api"
+import { ProductNav, ProductScreen } from "@/features/products/product-screen"
+import { useProductSession } from "@/features/products/product-session"
 import { CatalogPanel } from "@/features/builder/catalog-panel"
 import { GenerateDialog } from "@/features/builder/generate-dialog"
 import { Inspector } from "@/features/builder/inspector"
@@ -95,9 +97,14 @@ function Builder({ plan }: { plan: Plan }) {
   const makePanorama = usePanoramaMaker(plan, flush, replacing?.id)
   const navigate = useNavigate()
   const [asking, setAsking] = useState(false)
+  const uploading = useProductSession((state) => state.session !== null)
+  const onUploadPage = useProductSession((state) => state.session !== null && state.page === "product")
+
+  // The Upload screen belongs to this room: leaving the builder drops it.
+  useEffect(() => () => useProductSession.setState({ session: null, page: "room" }), [])
 
   // Copy, paste, duplicate, delete and deselect by keyboard; off while the photo dialog is open.
-  useBuilderShortcuts(asking)
+  useBuilderShortcuts(asking || onUploadPage)
   const { selected, select } = useBuilderStore()
   const opening = plan.items[selected]
   const openingWall = opening && isWallItem(opening) ? opening.wall : null
@@ -145,7 +152,9 @@ function Builder({ plan }: { plan: Plan }) {
   }
 
   return (
-    <div className="flex w-full flex-1 flex-col gap-4 px-3 py-4 lg:gap-3 lg:px-2 lg:h-[calc(100dvh-3.5rem-1px)] lg:flex-none lg:flex-row lg:overflow-hidden">
+    <>
+    <ProductNav />
+    <div inert={onUploadPage} className={cn("flex w-full flex-1 flex-col gap-4 px-3 py-4 transition-[transform,opacity,filter] duration-500 ease-out motion-reduce:transition-opacity lg:gap-3 lg:px-2 lg:flex-none lg:flex-row lg:overflow-hidden", onUploadPage && "pointer-events-none -translate-x-10 scale-[0.98] opacity-0 blur-sm", uploading ? "lg:h-[calc(100dvh-3.5rem-2.5rem-2px)]" : "lg:h-[calc(100dvh-3.5rem-1px)]")}>
       {/* On a phone the columns stack: the view first, then the objects to add, then the settings. */}
       <aside aria-label="Objects" className="order-2 rounded-2xl border bg-card p-4 shadow-soft lg:order-none lg:w-60 lg:p-3 lg:shrink-0 lg:overflow-y-auto lg:[scrollbar-gutter:stable]">
         <CatalogPanel plan={plan} wall={view === "wall" ? wall : null} roomObjects={view === "plan" || view === "wall"} />
@@ -239,13 +248,15 @@ function Builder({ plan }: { plan: Plan }) {
             )}
           </ViewStage>
         </div>
-        <p className="text-xs text-muted-foreground">
-          {plan.items.length === 0
-            ? "Add furniture to make a photo of the room."
-            : plan.aiMode === AI_MODE.Real
-              ? "Generate photo makes photos of the views you pick with the real AI (FLUX 3 Image Klein on fal.ai): about 1 cent each. Each is saved as a room, not analyzed until you ask."
-              : "Generate photo uses the fake AI: each photo is its 3D view itself. Each is saved as a room."}
-        </p>
+        {plan.items.length === 0 ? (
+          <p className="text-xs text-muted-foreground">Add furniture to make a photo of the room.</p>
+        ) : (
+          plan.aiMode === AI_MODE.Real && (
+            <p className="text-xs text-muted-foreground">
+              Generate photo makes photos of the views you pick with the real AI (FLUX 3 Image Klein on fal.ai): about 1 cent each. Each is saved as a room, not analyzed until you ask.
+            </p>
+          )
+        )}
       </section>
 
       <GenerateDialog
@@ -267,6 +278,8 @@ function Builder({ plan }: { plan: Plan }) {
         <Inspector plan={plan} focus={view === "plan" && shaping ? "shape" : view} shownWall={view === "wall" ? wall : null} onShowWall={showWall} onPlan={() => open("plan")} />
       </aside>
     </div>
+    <ProductScreen plan={plan} />
+    </>
   )
 }
 

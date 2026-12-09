@@ -5,9 +5,9 @@ import { LayoutGridIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Separator } from "@/components/ui/separator"
+import { useProductSession } from "@/features/products/product-session"
 import { UploadProductButton } from "@/features/products/upload-product-button"
 import { MESSAGES, ROOM_TYPE, ROOM_TYPE_NAMES, type ProductCategory, type RoomType } from "@/lib/constants"
-import { AddObjectChoices } from "./add-object-dialog"
 import { catalogQuery, type CatalogObject, type Plan } from "./api"
 import { isWallShape } from "./builder-store"
 import { matchesSearch } from "./catalog-search"
@@ -37,7 +37,6 @@ const UPLOADED = "Uploaded"
 export function OtherObjects({ plan, full, wall }: { plan: Plan; full: boolean; wall: number | null }) {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState("")
-  const [chosen, setChosen] = useState<CatalogObject | null>(null)
   const [opened, setOpened] = useState<string[]>([plan.roomType])
   const types = [plan.roomType, ...Object.values(ROOM_TYPE).filter((type) => type !== plan.roomType)]
   const catalogs = useQueries({ queries: types.map((type) => ({ ...catalogQuery(type), enabled: open })) })
@@ -51,8 +50,13 @@ export function OtherObjects({ plan, full, wall }: { plan: Plan; full: boolean; 
 
   const show = (next: boolean) => {
     setOpen(next)
-    setChosen(null)
     setQuery("")
+  }
+
+  // Choosing an object closes this dialog and opens the Add object page.
+  const choose = (object: CatalogObject) => {
+    useProductSession.getState().open({ kind: "object", object, wall: wall ?? plan.view })
+    show(false)
   }
 
   const toggle = (name: string) => {
@@ -76,20 +80,10 @@ export function OtherObjects({ plan, full, wall }: { plan: Plan; full: boolean; 
       </Button>
       <Dialog open={open} onOpenChange={show}>
         <DialogContent
-          className={chosen ? "max-h-[90dvh] scroll-pb-20 grid-cols-1 overflow-y-auto [--dialog-pad:--spacing(3)] sm:max-w-2xl sm:[--dialog-pad:--spacing(6)]" : "flex h-[min(90dvh,44rem)] flex-col gap-4 sm:max-w-lg"}
+          className="flex h-[min(90dvh,44rem)] flex-col gap-4 sm:max-w-lg"
           data-other-objects-dialog
         >
-          {chosen ? (
-            <AddObjectChoices
-              key={chosen.key}
-              plan={plan}
-              object={chosen}
-              wall={wall ?? plan.view}
-              onClose={() => show(false)}
-              onBack={() => setChosen(null)}
-            />
-          ) : (
-            <>
+          <>
               <DialogHeader>
                 <DialogTitle>Other objects</DialogTitle>
                 <DialogDescription>
@@ -131,7 +125,7 @@ export function OtherObjects({ plan, full, wall }: { plan: Plan; full: boolean; 
                               Windows, doors and things to hang go on a wall: open one in the Wall tab first.
                             </p>
                           )}
-                          <ObjectList objects={group.objects} disabled={(o) => isWallShape(o.shape) && wall === null} onChoose={setChosen} draggable={false} />
+                          <ObjectList objects={group.objects} disabled={(o) => isWallShape(o.shape) && wall === null} onChoose={choose} draggable={false} />
                       </Collapse>
                     </div>
                   )
@@ -148,16 +142,15 @@ export function OtherObjects({ plan, full, wall }: { plan: Plan; full: boolean; 
                       <span>{UPLOADED}</span>
                     </FoldToggle>
                     <Collapse open={searching || opened.includes(UPLOADED)} id={`other-${UPLOADED}`} className="pt-1">
-                      <UploadedGroup category={category} onCategory={setCategory} query={query} wall={wall} onChoose={setChosen} />
+                      <UploadedGroup category={category} onCategory={setCategory} query={query} wall={wall} onChoose={choose} />
                     </Collapse>
                   </div>
                 )}
               </div>
               <Separator />
               <DescribeObject plan={plan} disabled={full} onAdded={() => show(false)} />
-              <UploadProductButton className="w-full" />
+              <UploadProductButton className="w-full" onPicked={() => show(false)} />
             </>
-          )}
         </DialogContent>
       </Dialog>
     </section>

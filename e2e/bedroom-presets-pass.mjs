@@ -152,8 +152,8 @@ try {
         const control = el.querySelector('select[aria-label=Style]').getBoundingClientRect()
         const action = el.querySelector('[data-add-object]').getBoundingClientRect()
 
-        return rect.left >= 0 && rect.right <= innerWidth && rect.top >= 0 && rect.bottom <= innerHeight
-          && el.scrollWidth <= el.clientWidth && control.left >= rect.left && control.right <= rect.right && action.bottom <= innerHeight
+        return rect.left >= 0 && rect.right <= innerWidth
+          && el.closest('[data-product-screen]').scrollWidth <= innerWidth && control.left >= rect.left && control.right <= rect.right && action.bottom <= innerHeight
       })
 
       assert.ok(fits, theme + ' bedroom dialog fits at ' + width + ' px')

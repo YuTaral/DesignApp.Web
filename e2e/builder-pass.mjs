@@ -771,13 +771,13 @@ try {
   await page.type('[data-other-search]', 'glass shower')
   await until(page, () => document.querySelectorAll('[data-other-objects-dialog] [data-catalog]').length === 1, { label: 'searched' })
   await page.click('[data-other-objects-dialog] [data-catalog=glass-shower]')
-  await page.waitForSelector('[data-other-objects-dialog] [data-add-object]')
-  const showerTypes = await page.$$eval('[data-other-objects-dialog] [data-object-type]', (b) => b.map((x) => x.dataset.objectType))
+  await page.waitForSelector('[data-add-object-dialog] [data-add-object]')
+  const showerTypes = await page.$$eval('[data-add-object-dialog] [data-object-type]', (b) => b.map((x) => x.dataset.objectType))
   const before = (await stored()).items.length
 
   await shot('builder-other-choices')
-  await clickInDialog('[data-other-objects-dialog] [data-add-object]')
-  await until(page, () => !document.querySelector('[data-other-objects-dialog]'), { label: 'other dialog closed' })
+  await clickInDialog('[data-add-object-dialog] [data-add-object]')
+  await until(page, () => !document.querySelector('[data-add-object-dialog]'), { label: 'add page closed' })
   const withShower = await storedOnce((plan) => plan.items.length === before + 1)
   const shower = withShower.items.find((i) => i.label === 'glass shower screen')
 
@@ -1074,8 +1074,8 @@ try {
     const fits = await page.$eval(editDialog, (dialog) => {
       const box = dialog.getBoundingClientRect()
 
-      return box.left >= 0 && box.right <= innerWidth && box.top >= 0 && box.bottom <= innerHeight
-        && dialog.scrollWidth <= dialog.clientWidth
+      return box.left >= 0 && box.right <= innerWidth
+        && dialog.closest('[data-product-screen]').scrollWidth <= innerWidth
     })
 
     await clickInDialog(editDialog + ' button::-p-text(Cancel)')

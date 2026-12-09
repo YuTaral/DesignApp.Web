@@ -3,7 +3,7 @@ import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { BUILDER, MESSAGES, ROOM_TYPE_NAMES } from "@/lib/constants"
 import { useCatalog, type CatalogObject, type Plan } from "./api"
-import { AddObjectDialog } from "./add-object-dialog"
+import { useProductSession } from "@/features/products/product-session"
 import { isMountedShape, isOpeningShape, isWallShape } from "./builder-store"
 import { isCeilingLight } from "./lights"
 import { matchesSearch } from "./catalog-search"
@@ -27,9 +27,9 @@ import { PanelSection } from "./panel-section"
  */
 export function CatalogPanel({ plan, wall, roomObjects = true }: { plan: Plan; wall: number | null; roomObjects?: boolean }) {
   const catalog = useCatalog(plan.roomType)
-  const [chosen, setChosen] = useState<CatalogObject | null>(null)
   const [query, setQuery] = useState("")
   const full = plan.items.length >= BUILDER.maxItems
+  const choose = (object: CatalogObject) => useProductSession.getState().open({ kind: "object", object, wall: wall ?? plan.view })
   const onWall = wall !== null
   // A to Z by name in every list, whatever the case of the first letter.
   const found = (catalog.data ?? []).filter((o) => matchesSearch(o, query)).sort((a, b) => a.label.localeCompare(b.label, undefined, { sensitivity: "base" }))
@@ -84,12 +84,11 @@ export function CatalogPanel({ plan, wall, roomObjects = true }: { plan: Plan; w
               )}
             </p>
           )}
-          <ObjectList objects={list.objects} disabled={() => full} onChoose={setChosen} />
+          <ObjectList objects={list.objects} disabled={() => full} onChoose={choose} />
         </PanelSection>
       ))}
       <OtherObjects plan={plan} full={full} wall={wall} />
       <UploadProductButton className="w-full" />
-      <AddObjectDialog plan={plan} object={chosen} wall={wall} onClose={() => setChosen(null)} />
     </div>
   )
 }

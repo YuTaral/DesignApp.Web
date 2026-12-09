@@ -126,7 +126,7 @@ try {
     const fits = await page.$eval(dialog, (el) => {
       const box = el.getBoundingClientRect()
 
-      return box.left >= 0 && box.right <= innerWidth && box.top >= 0 && box.bottom <= innerHeight && el.scrollWidth <= el.clientWidth
+      return box.left >= 0 && box.right <= innerWidth && el.closest('[data-product-screen]').scrollWidth <= innerWidth
     })
 
     assert.ok(fits, 'window dialog fits at ' + width + ' px')

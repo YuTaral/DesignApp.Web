@@ -5,8 +5,8 @@ import { toast } from "sonner"
 
 import { SwatchFan } from "@/components/swatch-fan"
 import { StepHeading } from "@/components/step-heading"
+import { ScreenLayout } from "@/components/screen-layout"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { NativeSelect } from "@/components/ui/native-select"
 import { Textarea } from "@/components/ui/textarea"
@@ -46,14 +46,14 @@ function areaOf(product: UploadedProduct): Area {
 }
 
 /**
- * Opens a photo so the user can draw a rectangle round each product in it (each in its own color), say what each is, and add them to the room
- * (everyone can then use them). With `product` it shows the photo, rectangle and details of a product the user shared, to change them.
+ * The Upload screen: shows a photo so the user can draw a rectangle round each product in it (each in its own color), say what each is, and add
+ * them to the room (everyone can then use them). With `product` it shows the photo, rectangle and details of a product the user shared, to change them.
  * @param props.file - The photo chosen (a new upload).
  * @param props.product - The product to change, instead of a new photo.
- * @param props.onClose - Called when the dialog closes.
+ * @param props.onClose - Called when the screen is left for good (cancelled, added or saved).
  * @param props.onSaved - Called after the product changed, with it.
  */
-export function MarkDialog({ file, product, onClose, onSaved }: { file?: Blob; product?: UploadedProduct; onClose: () => void; onSaved?: (product: UploadedProduct) => void }) {
+export function MarkScreen({ file, product, onClose, onSaved }: { file?: Blob; product?: UploadedProduct; onClose: () => void; onSaved?: (product: UploadedProduct) => void }) {
   const photo = useRef<HTMLImageElement | null>(null)
   const base = useRef<HTMLCanvasElement>(null)
   const overlay = useRef<HTMLCanvasElement>(null)
@@ -266,14 +266,21 @@ export function MarkDialog({ file, product, onClose, onSaved }: { file?: Blob; p
   }
 
   return (
-    <Dialog open onOpenChange={(open) => !open && !pending && onClose()}>
-      <DialogContent className="max-h-[90dvh] scroll-pb-20 grid-cols-1 overflow-y-auto [--dialog-pad:--spacing(3)] sm:max-w-3xl sm:[--dialog-pad:--spacing(6)]" data-mark-dialog>
-        <DialogHeader>
-          <DialogTitle>{product ? "Edit product" : "Upload products"}</DialogTitle>
-          <DialogDescription>Draw a rectangle round each product in your photo, then say what it is. It is added to your room, and everyone can add it to theirs.</DialogDescription>
-        </DialogHeader>
-
-        <section className="space-y-3">
+    <ScreenLayout
+      title={product ? "Edit product" : "Upload products"}
+      description="Draw a rectangle round each product in your photo, then say what it is. It is added to your room, and everyone can add it to theirs."
+      data-mark-screen
+      actions={
+        <>
+          <Button variant="outline" onClick={onClose} disabled={pending}>Cancel</Button>
+          <Button once disabled={!ready || pending} onClick={submit} data-share-products>
+            {pending ? "Saving…" : product ? "Save" : areas.length === 1 ? "Add" : `Add ${areas.length} products`}
+          </Button>
+        </>
+      }
+    >
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:items-start">
+        <section className="space-y-3 lg:sticky lg:top-4">
           <StepHeading number={1}>Mark the products</StepHeading>
           <div className="flex flex-wrap items-center gap-2">
             {areas.map((_, index) => (
@@ -317,7 +324,7 @@ export function MarkDialog({ file, product, onClose, onSaved }: { file?: Blob; p
         </section>
 
         {area && (
-          <section className="space-y-3 border-t pt-5" data-mark-fields>
+          <section className="space-y-3 border-t pt-5 lg:border-t-0 lg:pt-0" data-mark-fields>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <StepHeading number={2}>Say what it is</StepHeading>
               <Button variant="outline" size="sm" onClick={suggest} disabled={!ready || pending || suggestProduct.isPending} data-suggest-details>
@@ -381,13 +388,8 @@ export function MarkDialog({ file, product, onClose, onSaved }: { file?: Blob; p
           </section>
         )}
 
-        <DialogFooter pinned>
-          <Button variant="outline" onClick={onClose} disabled={pending}>Cancel</Button>
-          <Button once disabled={!ready || pending} onClick={submit} data-share-products>
-            {pending ? "Saving…" : product ? "Save" : areas.length === 1 ? "Add" : `Add ${areas.length} products`}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      </div>
+
+    </ScreenLayout>
   )
 }

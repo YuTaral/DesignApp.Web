@@ -110,6 +110,15 @@ Every color, radius and shadow comes from a token. Never write a hex color or a 
 - A dialog opens at its top: if it focuses something lower, `focus({ preventScroll: true })`.
 - Buttons: Cancel/Back `outline` first, the main action last (right on desktop, top on a phone).
 
+## 5b. Screens beside the builder
+
+A form too big for a dialog is a second page of the builder (`features/products/product-screen.tsx`; today the Upload page and
+the Add / Edit object page, both laid out by `components/screen-layout.tsx`, Escape closing the latter): a `ProductNav` bar
+under the site header (`Room` and the screen's tab with a cross), and the screen itself slides in from the right over the
+builder, which stays mounted (plan, 3D view and marks are kept). Sliding takes `PRODUCTS.slideMs` (500 ms, a fade only with
+reduced motion); the hidden page is `inert`. Its footer (Cancel, Add) is sticky at the bottom; on desktop the photo and the
+fields sit side by side. Titles are serif `text-xl`, as in a dialog.
+
 ## 6. Motion
 
 - Subtle only: cards lift 2 px on hover, arrows nudge right, the home sections fade up (motion). Everything respects

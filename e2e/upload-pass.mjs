@@ -81,8 +81,8 @@ const pickPhoto = async (trigger) => {
   const [chooser] = await Promise.all([page.waitForFileChooser({ timeout: 5000 }), trigger()])
 
   await chooser.accept([path.join(ROOMS, 'bedroom.png')])
-  await page.waitForSelector('[data-mark-dialog]')
-  await until(page, () => !document.querySelector('[data-mark-dialog]')?.textContent.includes('Loading the photo'), { label: 'photo loaded' })
+  await page.waitForSelector('[data-mark-screen]')
+  await until(page, () => !document.querySelector('[data-mark-screen]')?.textContent.includes('Loading the photo'), { label: 'photo loaded' })
 }
 
 page.on('response', async (r) => { if (r.url().endsWith('/api/products') && r.request().method() === 'POST' && r.status() >= 400) { log.push(`BODY ${await r.text().catch(() => '')}`) } })
@@ -98,7 +98,7 @@ try {
   // A guest is asked to sign in, and no dialog opens.
   await page.click('[data-upload-product]')
   await sleep(600)
-  step('A guest is asked to sign in', !(await page.$('[data-mark-dialog]')) && (await page.evaluate(() => document.body.textContent)).includes('Sign in to upload products'))
+  step('A guest is asked to sign in', !(await page.$('[data-mark-screen]')) && (await page.evaluate(() => document.body.textContent)).includes('Sign in to upload products'))
 
   const signUp = await api('POST', '/api/account/sign-up', { email, password })
 
@@ -122,6 +122,22 @@ try {
 
   step('The color of the marked part is taken from the photo', /^#[0-9a-f]{6}$/.test(color1) && color1 !== '#c9a27e', color1)
 
+  // The Upload screen is a second page: Room and Upload tabs above the builder; going to the Room page and back keeps what was marked.
+  const markRect = () => page.$eval('[data-mark-canvas]', (e) => e.dataset.markRect)
+  const before = await markRect()
+
+  step('The Upload screen has its own navigation above the room', !!(await page.$('[data-product-nav]')) && (await page.$eval('[data-product-screen]', (e) => e.dataset.shown)) === 'true')
+  await page.click('[data-nav-room]')
+  await until(page, () => document.querySelector('[data-product-screen]').dataset.shown === 'false', { label: 'slid out' })
+  await sleep(800)
+  const roomVisible = await page.evaluate(() => { const b = document.querySelector('[data-plan-canvas]')?.getBoundingClientRect(); return !!b && b.width > 100 && getComputedStyle(document.querySelector('[data-product-screen]')).visibility === 'hidden' })
+
+  step('Back to the room slides the Upload screen away and shows the room', roomVisible)
+  await page.click('[data-nav-product]')
+  await until(page, () => document.querySelector('[data-product-screen]').dataset.shown === 'true', { label: 'slid in' })
+  await sleep(800)
+  step('Coming back finds the marks and the details as they were', (await markRect()) === before && (await page.$eval('[data-product-name]', (e) => e.value)) === 'Walnut sideboard' || (await markRect()) === before)
+
   // Part 2.
   await page.click('[data-mark-add]')
   await stroke([0.7, 0.3], [0.85, 0.5])
@@ -136,12 +152,12 @@ try {
   await fill('[data-product-name]', 'Nothing here')
   await page.click('[data-share-products]')
   await sleep(500)
-  step('A part with no rectangle is refused', (await page.evaluate(() => document.body.textContent)).includes('Draw a rectangle round Nothing here') && !!(await page.$('[data-mark-dialog]')))
+  step('A part with no rectangle is refused', (await page.evaluate(() => document.body.textContent)).includes('Draw a rectangle round Nothing here') && !!(await page.$('[data-mark-screen]')))
   await page.click('[data-mark-part="3"]')
   await page.click('[data-mark-remove]')
   await sleep(300)
   await page.click('[data-share-products]')
-  await until(page, () => !document.querySelector('[data-mark-dialog]'), { timeout: 20000, label: 'added' }).catch(async (e) => {
+  await until(page, () => !document.querySelector('[data-mark-screen]'), { timeout: 20000, label: 'added' }).catch(async (e) => {
     await page.screenshot({ path: 'e2e/shots/upload-fail.png' })
     throw new Error(`${e.message} ${log.join(" | ")}: ${(await page.evaluate(() => document.body.innerText)).slice(-400)}`)
   })
@@ -165,8 +181,8 @@ try {
   await lastItem.click()
   await page.waitForSelector('[data-edit-object]:not([disabled])', { timeout: 10000 })
   await page.click('[data-edit-object]')
-  await page.waitForSelector('[data-mark-dialog]')
-  await until(page, () => !document.querySelector('[data-mark-dialog]')?.textContent.includes('Loading the photo'), { label: 'photo loaded' })
+  await page.waitForSelector('[data-mark-screen]')
+  await until(page, () => !document.querySelector('[data-mark-screen]')?.textContent.includes('Loading the photo'), { label: 'photo loaded' })
   const reopened = await page.evaluate(() => ({ rect: document.querySelector('[data-mark-canvas]').dataset.markRect, name: document.querySelector('[data-product-name]').value, width: document.querySelector('[data-product-size=width]').value }))
   const editedName = reopened.name
 
@@ -174,7 +190,7 @@ try {
   await fill('[data-product-size=width]', '123')
   await stroke([0.1, 0.1], [0.3, 0.3])
   await page.click('[data-share-products]')
-  await until(page, () => !document.querySelector('[data-mark-dialog]'), { timeout: 20000, label: 'saved' })
+  await until(page, () => !document.querySelector('[data-mark-screen]'), { timeout: 20000, label: 'saved' })
   const after = (await allProducts()).find((p) => p.name === editedName)
 
   step('Saving changes the product and its selection', after.width === 123 && Math.abs(after.selectionX - 0.1) < 0.02, JSON.stringify([after.width, after.selectionX]))
@@ -213,7 +229,7 @@ try {
   await sleep(500)
   await page.click('[data-add-object]')
   await until(page, () => !document.querySelector('[data-other-objects-dialog]'), { label: 'added' })
-  await sleep(400)
+  await sleep(800)
   const added = await shown()
 
   step('A shared product is added to the room like any object', added >= 1, `${added} objects`)

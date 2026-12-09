@@ -1,4 +1,4 @@
-import { useRef, useState } from "react"
+import { useRef } from "react"
 import { CameraIcon } from "lucide-react"
 import { toast } from "sonner"
 
@@ -6,16 +6,16 @@ import { useAccount } from "@/features/account/api"
 import { Button } from "@/components/ui/button"
 import { LIMITS, MESSAGES } from "@/lib/constants"
 import { isPhotoFile } from "@/lib/photo-file"
-import { MarkDialog } from "./mark-dialog"
+import { useProductSession } from "./product-session"
 
 /**
- * "Upload": picks a photo and opens the dialog to mark the products in it. Signed-out visitors are asked to sign in.
+ * "Upload": picks a photo and opens the Upload screen to mark the products in it. Signed-out visitors are asked to sign in.
  * @param props.className - Extra classes for the button.
+ * @param props.onPicked - Called once the photo is chosen and the Upload screen opens (a dialog holding the button closes itself).
  */
-export function UploadProductButton({ className }: { className?: string }) {
+export function UploadProductButton({ className, onPicked }: { className?: string; onPicked?: () => void }) {
   const account = useAccount()
   const input = useRef<HTMLInputElement>(null)
-  const [file, setFile] = useState<File | null>(null)
 
   const choose = () => {
     if (!account.data?.signedIn) {
@@ -44,7 +44,8 @@ export function UploadProductButton({ className }: { className?: string }) {
     } else if (chosen.size > LIMITS.photoBytes) {
       toast.error(MESSAGES.fileTooLarge)
     } else {
-      setFile(chosen)
+      useProductSession.getState().open({ kind: "upload", file: chosen })
+      onPicked?.()
     }
   }
 
@@ -55,7 +56,6 @@ export function UploadProductButton({ className }: { className?: string }) {
         Upload
       </Button>
       <input ref={input} type="file" accept="image/*" className="hidden" onChange={(e) => picked(e.target.files)} data-upload-product-input />
-      {file && <MarkDialog file={file} onClose={() => setFile(null)} />}
     </>
   )
 }

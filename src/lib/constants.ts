@@ -1795,6 +1795,8 @@ export const PRODUCTS = {
   /** The longest side of a cropped image sent to the API, in pixels. */
   cropEdge: 1200,
   cropQuality: 0.9,
+  /** How long the Upload screen takes to slide in or out, in milliseconds (keep equal to the duration classes in product-screen). */
+  slideMs: 500,
   /** How many products of a category one request loads (the API's Products.PageSize). */
   pageSize: 40,
   /** The key of the catalog objects made from products (followed by the product's id). */

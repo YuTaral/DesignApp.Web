@@ -65,7 +65,7 @@ try {
   await chooseTop('Hexagonal')
   await page.select(dialog + ' select[aria-label=Type]', 'oval')
   assert.equal(await page.$eval(top, (input) => input.value), 'Hexagonal')
-  assert.equal(await page.$eval(dialog + ' [data-slot=dialog-title]', (el) => el.textContent), 'Add a coffee table')
+  assert.equal(await page.$eval(dialog + '  h2', (el) => el.textContent), 'Add a coffee table')
   await page.select(dialog + ' select[aria-label=Style]', 'MetalGlass')
   await size('Width', 125)
   await size('Depth', 85)
@@ -133,7 +133,7 @@ try {
     const fits = await page.$eval(dialog, (el) => {
       const box = el.getBoundingClientRect()
 
-      return box.left >= 0 && box.right <= innerWidth && box.top >= 0 && box.bottom <= innerHeight && el.scrollWidth <= el.clientWidth
+      return box.left >= 0 && box.right <= innerWidth && el.closest('[data-product-screen]').scrollWidth <= innerWidth
     })
 
     assert.ok(fits, 'table dialog fits at ' + width + ' px')
