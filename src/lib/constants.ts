@@ -1270,6 +1270,8 @@ export const BUILDER = {
   planWallCm: 14,
   /** The smallest share of a 3D view an object must cover for its box to be sent with the view (smaller ones are hidden). */
   minBoxShare: 0.001,
+  /** A large loss of visible bounds together with foreground mask pixels marks furniture obscured in the shot. */
+  occlusion: { maxVisibleBoundsShare: 0.55, minForegroundShare: 0.2 },
   ceiling: { min: 2, max: 6 },
   item: { min: 1, max: 3000 },
   maxItems: 60,

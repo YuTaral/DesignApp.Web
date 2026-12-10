@@ -210,6 +210,8 @@ export type ItemBox = {
   top: number
   right: number
   bottom: number
+  /** Most of the object is obscured by foreground furniture in this view. */
+  occluded?: boolean
 }
 
 /** A room the user builds (mirrors the API's PlanResponse). Its sizes are in metres. */
@@ -549,7 +551,7 @@ export function generateRoom(
   seed?: number,
   boxes?: ItemBox[],
   shot?: PlanShot,
-  photos?: { roomId?: string; note?: string; replaces?: string; referenceBoxes?: ItemBox[]; look?: PhotoLook },
+  photos?: { roomId?: string; note?: string; replaces?: string; referenceBoxes?: ItemBox[]; look?: PhotoLook; productReferences?: boolean },
   masks?: Blob
 ): Promise<Room> {
   const form = new FormData()
@@ -573,6 +575,10 @@ export function generateRoom(
 
   if (photos?.look) {
     form.append("look", photos.look)
+  }
+
+  if (photos?.productReferences) {
+    form.append("productReferences", "true")
   }
 
   if (shot) {

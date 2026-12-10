@@ -2,6 +2,7 @@ import * as THREE from "three"
 
 import type { PlanItem } from "./api"
 import type { Block } from "./cabinet-3d"
+import { surface } from "./look-3d"
 import { across, atCorners, disk, drawPreset, knob, rod, rounded, trimLooks, type Size, type WallSize } from "./model-parts"
 
 type Product = Pick<PlanItem, "label" | "style" | "color">
@@ -12,7 +13,7 @@ function looksFor(color: string, paint: THREE.Material): Looks {
   return {
     paint,
     ...trimLooks(color),
-    cane: new THREE.MeshStandardMaterial({ color: "#D3B483", roughness: 0.85 }),
+    cane: surface("#D3B483", "cane", null),
   }
 }
 
@@ -115,10 +116,6 @@ function tiltCabinet(block: Block, { w, d, h }: Size, index: number, looks: Look
       }
     } else if (index === 4) {
       block(w - 0.14, each - 0.1, 0.006, 0, y, front + 0.007, looks.cane)
-
-      for (let line = 1; line < 6; line++) {
-        block(w - 0.14, 0.004, 0.004, 0, y - (each - 0.1) / 2 + ((each - 0.1) * line) / 6, front + 0.012, looks.dark)
-      }
     }
 
     block(w * (index === 0 ? 0.5 : 0.18), 0.016, 0.022, 0, y + each / 2 - 0.035, front + 0.02, looks.metal)

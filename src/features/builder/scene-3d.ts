@@ -1046,10 +1046,45 @@ export function objectBoxes(plan: Plan): ItemBox[] {
       const all = whole.get(item)
 
       // The whole outline, taking in the part that shows (it always should); the part that shows when it can't be had.
-      return all
-        ? { item, left: Math.min(all.left, seen.left), top: Math.min(all.top, seen.top), right: Math.max(all.right, seen.right), bottom: Math.max(all.bottom, seen.bottom) }
-        : { item, ...seen }
+      if (!all) {
+        return { item, ...seen }
+      }
+
+      const full = { item, left: Math.min(all.left, seen.left), top: Math.min(all.top, seen.top), right: Math.max(all.right, seen.right), bottom: Math.max(all.bottom, seen.bottom) }
+
+      return mostlyObscured(full, seen, ids, width, height) ? { ...full, occluded: true } : full
     })
+}
+
+/**
+ * Identifies an outline largely blocked by other furniture using the depth-tested ID render.
+ * A thin or open object alone has few own pixels, so require a loss of visible bounds and a foreground object.
+ */
+function mostlyObscured(box: ItemBox, seen: Omit<ItemBox, "item">, ids: Uint8Array, width: number, height: number) {
+  const fullArea = (box.right - box.left) * (box.bottom - box.top)
+  const visibleArea = (seen.right - seen.left) * (seen.bottom - seen.top)
+
+  if (visibleArea > fullArea * BUILDER.occlusion.maxVisibleBoundsShare) {
+    return false
+  }
+
+  const [left, right] = [Math.floor(box.left * width), Math.ceil(box.right * width)]
+  const [top, bottom] = [Math.floor(box.top * height), Math.ceil(box.bottom * height)]
+  const minimum = (right - left) * (bottom - top) * BUILDER.occlusion.minForegroundShare
+  const own = box.item + 1
+  let foreground = 0
+
+  for (let y = top; y < bottom; y++) {
+    for (let x = left; x < right; x++) {
+      const id = ids[y * width + x]
+
+      if (id > 0 && id < MASK_ID.floor && id !== own) {
+        foreground++
+      }
+    }
+  }
+
+  return foreground >= minimum
 }
 
 /**
@@ -1629,9 +1664,10 @@ function worktopModel(worktop: Worktop, w: number, d: number, h: number, behind:
 
   // A waterfall edge: the same stone down each end to the floor.
   for (const side of waterfall ? [-1, 1] : []) {
-    const end = new THREE.Mesh(bevelledBox(T.thickness, h - T.thickness, d + T.overhang), top)
+    const thickness = Math.min(T.thickness, w * 0.20)
+    const end = new THREE.Mesh(bevelledBox(thickness, h - T.thickness, d + T.overhang), top)
 
-    end.position.set(side * (w / 2 - T.thickness / 2), (h - T.thickness) / 2, T.overhang / 2)
+    end.position.set(side * (w / 2 - thickness / 2), (h - T.thickness) / 2, T.overhang / 2)
     end.castShadow = true
     group.add(end)
   }
@@ -2210,7 +2246,12 @@ function piece(
   item: Pick<PlanItem, "label" | "shape" | "width" | "depth" | "height" | "color" | "form" | "worktop" | "sheen" | "material" | "style" | "decorations" | "productId">,
   options: { openRight?: boolean; chaise?: boolean; behind?: Behind; fittings?: CabinetModelFittings }
 ) {
-  const [w, d, h] = [item.width / 100, item.depth / 100, Math.max(item.height, 1) / 100]
+  const [width, d, h] = [item.width / 100, item.depth / 100, Math.max(item.height, 1) / 100]
+  const waterfall = !!item.worktop && h > BUILDER.scene.worktop.thickness
+    && (item.style === "WaterfallIsland" || BUILDER.waterfallWords.test(item.label))
+  const endThickness = Math.min(BUILDER.scene.worktop.thickness, width * 0.20)
+  // The stone end slabs own the outer faces. Inset the body to keep those faces clear of cabinet meshes.
+  const w = waterfall ? width - 2 * endThickness : width
   const paint = surface(item.color, item.material, item.sheen)
   const style = item.style && STYLE_DETAILS[item.style]
   const darker = style ? surface(style.trim, style.finish, null) : material(shade(item.color, 0.78))
@@ -2221,16 +2262,14 @@ function piece(
     const roundFoot = item.shape === ITEM_SHAPE.Cylinder || item.shape === ITEM_SHAPE.Plant || item.shape === ITEM_SHAPE.Lamp || isEllipticalTop(item.form)
     const onLegs = item.shape === ITEM_SHAPE.Table || item.shape === ITEM_SHAPE.Chair || item.label.toLowerCase().includes(BUILDER.stoolWord)
 
-    group.add(contactShadow(w, d, roundFoot, onLegs))
+    group.add(contactShadow(width, d, roundFoot, onLegs))
   }
 
   // A kitchen unit's worktop lies on it; a leg of an L has no wall behind it, so only the run has a backsplash.
   const bodyHeight = Math.max(0.01, item.worktop ? h - BUILDER.scene.worktop.thickness : h)
 
   if (item.worktop) {
-    const waterfall = item.style === "WaterfallIsland" || BUILDER.waterfallWords.test(item.label)
-
-    group.add(worktopModel(item.worktop, w, d, h, options.behind ?? OPEN_BEHIND, backsplashTilePattern(options.fittings, item.worktop), waterfall))
+    group.add(worktopModel(item.worktop, width, d, h, options.behind ?? OPEN_BEHIND, backsplashTilePattern(options.fittings, item.worktop), waterfall))
   }
 
   /** Adds a block of the object, by its size and the position of its middle. */
