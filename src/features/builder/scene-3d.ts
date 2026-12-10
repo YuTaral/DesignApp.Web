@@ -5,6 +5,7 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 import {
   BACKSPLASH,
   BUILDER,
+  PRODUCTS,
   CASING,
   CABINET_FRONTS,
   HANDLE_STYLE,
@@ -133,7 +134,7 @@ export class PlanScene {
     const scene = buildScene(plan, this.renderer.capabilities.getMaxAnisotropy(), false, this.studio())
 
     if (sketch) {
-      flatten(scene, plan.floorColor)
+      flatten(scene, plan.floorColor, true)
     }
 
     this.last = { plan, scene, width, height, tilt, ratio, crop, sketch }
@@ -448,13 +449,17 @@ function atCamera(item: PlanItem, camera: { x: number; y: number }) {
  * @param scene - The room, built by `buildScene`; its materials are swapped, and the old ones freed (not their textures,
  *   which the new ones keep).
  * @param floorColor - The floor's planned color (its pattern carried it).
+ * @param separateProductReferences - Whether the photo request supplies uploaded product crops separately.
  */
-function flatten(scene: THREE.Scene, floorColor: string) {
-  const sketchMaterial = (material: THREE.Material, showConstruction: boolean) => {
+function flatten(scene: THREE.Scene, floorColor: string, separateProductReferences = false) {
+  const sketchMaterial = (material: THREE.Material, showConstruction: boolean, productPhoto: boolean) => {
     const { color, map } = material as THREE.MeshStandardMaterial
     const options = {
-      color: color ? color.clone() : new THREE.Color(BUILDER.scene.sketchBlank),
-      map: map ?? null,
+      color: productPhoto ? new THREE.Color(material.userData.guideColor as string) : (color?.clone() ?? new THREE.Color(BUILDER.scene.sketchBlank)),
+      // The uploaded crop goes to the model as a separate appearance reference. Here it supplies only the silhouette.
+      map: productPhoto ? null : map ?? null,
+      alphaMap: productPhoto ? map?.userData.cutoutMask ?? null : null,
+      alphaTest: productPhoto ? PRODUCTS.cutout.alphaTest : material.alphaTest,
       side: material.side,
       transparent: material.transparent,
       opacity: material.opacity,
@@ -480,7 +485,7 @@ function flatten(scene: THREE.Scene, floorColor: string) {
       return
     }
 
-    const swap = (material: THREE.Material) => sketchMaterial(material, object.userData.showConstruction === true)
+    const swap = (material: THREE.Material) => sketchMaterial(material, object.userData.showConstruction === true, separateProductReferences && object.userData.productPhoto === true)
 
     object.material = Array.isArray(object.material) ? object.material.map(swap) : swap(object.material)
 
@@ -1201,9 +1206,14 @@ function drawIds(plan: Plan, cameras: THREE.Camera[], width: number, height: num
   const rgba = new Uint8Array(width * height * 4)
   const flat = new Map<number, THREE.MeshBasicMaterial>()
   /** The flat material of an id, whose red channel is the id exactly. */
-  const look = (id: number) => {
+  const look = (id: number, cutoutMask?: THREE.Texture) => {
     if (!flat.has(id)) {
-      flat.set(id, new THREE.MeshBasicMaterial({ color: new THREE.Color().setRGB(id / 255, 0, 0, THREE.LinearSRGBColorSpace), side: THREE.DoubleSide }))
+      flat.set(id, new THREE.MeshBasicMaterial({
+        color: new THREE.Color().setRGB(id / 255, 0, 0, THREE.LinearSRGBColorSpace),
+        side: THREE.DoubleSide,
+        alphaMap: cutoutMask ?? null,
+        alphaTest: cutoutMask ? PRODUCTS.cutout.alphaTest : 0,
+      }))
     }
 
     return flat.get(id)!
@@ -1232,7 +1242,7 @@ function drawIds(plan: Plan, cameras: THREE.Camera[], width: number, height: num
     // The soft shading belongs to no object or surface.
     object.visible = !object.userData.shading
 
-    object.material = look(id)
+    object.material = look(id, object.userData.cutoutMask as THREE.Texture | undefined)
   })
   renderer.setRenderTarget(target)
   const pictures = cameras.map((view) => {
@@ -2303,17 +2313,22 @@ function piece(
   const picture = item.productId ? productTexture(item.productId) : null
 
   if (picture) {
-    // An uploaded product: a block (or a round shape) in its color with its photo on the front (round: all round it).
-    const photo = new THREE.MeshStandardMaterial({ map: picture, roughness: 0.8 })
+    const cutoutMask = picture.userData.cutoutMask as THREE.Texture | undefined
+    const photo = new THREE.MeshStandardMaterial({
+      map: picture, roughness: 0.8, side: THREE.DoubleSide,
+      alphaTest: cutoutMask ? PRODUCTS.cutout.alphaTest : 0,
+    })
 
-    if (item.shape === ITEM_SHAPE.Cylinder) {
-      block(w, h, d, 0, h / 2, 0, photo, new THREE.CylinderGeometry(0.5 * w, 0.5 * w, h, 32)).scale.z = d / w
-    } else {
-      // A box's faces are, in turn: right, left, top, bottom, front, back.
-      const sides = [paint, paint, paint, paint, photo, paint] as unknown as THREE.Material
+    const roundProduct = item.shape === ITEM_SHAPE.Cylinder
+    const geometry = roundProduct ? new THREE.CylinderGeometry(0.5 * w, 0.5 * w, h, 32) : new THREE.PlaneGeometry(w, h)
+    const display = block(w, h, d, 0, h / 2, roundProduct ? 0 : d / 2, photo, geometry)
 
-      block(w, h, d, 0, h / 2, 0, sides, new THREE.BoxGeometry(w, h, d))
-    }
+    display.scale.z = roundProduct ? d / w : 1
+    // Product photographs use the whole image once. Furniture grain uses metric UVs.
+    display.userData.keepUvs = true
+    display.userData.productPhoto = true
+    display.userData.cutoutMask = cutoutMask
+    photo.userData.guideColor = item.color
 
     return group
   }

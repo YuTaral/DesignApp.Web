@@ -56,9 +56,14 @@ export function ProductNav() {
           <ArrowLeftIcon className="size-4" />
           Room
         </button>
-        <button type="button" aria-current={onProduct ? "page" : undefined} onClick={() => show("product")} data-nav-product className={cn(tab, "hover:[&_svg]:-translate-y-0.5", onProduct ? "text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>
+        <button type="button" aria-current={onProduct ? "page" : undefined} onClick={() => show("product")} aria-label={title} data-nav-product className={cn(tab, "hover:[&_svg]:-translate-y-0.5", onProduct ? "text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>
           <Icon className="size-4" />
-          <span className="max-w-32 truncate">{title}</span>
+          {session.kind === "upload" ? (
+            <>
+              <span className="whitespace-nowrap sm:hidden">{session.product ? "Edit product" : "Upload"}</span>
+              <span className="hidden whitespace-nowrap sm:inline">{title}</span>
+            </>
+          ) : <span className="max-w-32 truncate">{title}</span>}
         </button>
       </div>
       <Button variant="ghost" size="icon-sm" aria-label={`Close ${title}`} onClick={close} data-nav-close className="rounded-full transition-transform duration-300 hover:rotate-90">

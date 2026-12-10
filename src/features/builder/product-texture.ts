@@ -1,5 +1,8 @@
 import * as THREE from "three"
 
+import { PRODUCTS } from "@/lib/constants"
+import { productAlphaMask } from "./product-cutout"
+
 /** The address of each uploaded product's cropped image, by the product's id (see {@link setProductImages}). */
 const addresses = new Map<string, string>()
 /** The images loaded so far, by address. */
@@ -18,12 +21,16 @@ export function setProductImages(products: { id: string; imageUrl: string }[]) {
 
     if (!textures.has(imageUrl)) {
       textures.set(imageUrl, new THREE.Texture())
-      new THREE.TextureLoader().load(imageUrl, (loaded) => {
-        loaded.colorSpace = THREE.SRGBColorSpace
-        loaded.anisotropy = 8
+      const preview = new URL(imageUrl, window.location.href)
+
+      preview.searchParams.set(PRODUCTS.cutout.query, "true")
+      new THREE.TextureLoader().load(preview.href, (texture) => {
+        texture.userData.cutoutMask = productAlphaMask(texture.image)
+        texture.colorSpace = THREE.SRGBColorSpace
+        texture.anisotropy = 8
         // Kept for good, so freeing a room doesn't free the image the next room draws (see `isShared` in look-3d).
-        loaded.userData.shared = true
-        textures.set(imageUrl, loaded)
+        texture.userData.shared = true
+        textures.set(imageUrl, texture)
         listeners.forEach((listener) => listener())
       }, undefined, () => textures.delete(imageUrl))
     }
