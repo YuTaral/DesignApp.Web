@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import path from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
@@ -53,4 +54,6 @@ export default defineConfig({
   build: { chunkSizeWarningLimit: 600 },
   server: { proxy: apiProxy },
   preview: { proxy: apiProxy },
+  // Unit tests (`npm test`): pure logic, each `<name>.test.ts` next to its file; no browser or API needed.
+  test: { include: ['src/**/*.test.ts'], environment: 'node' },
 })

@@ -10,6 +10,7 @@ secrets, paid AI). They apply here too.
 npx tsc -b          # type check
 npx oxlint          # lint; the two react(only-export-components) warnings in components/ui are known
 npx vite build      # production build
+npm test            # Vitest unit tests (src/**/*.test.ts), no app needed
 npm run e2e         # the Firefox passes against the running app (Visual Studio F5), with a summary
 ```
 
