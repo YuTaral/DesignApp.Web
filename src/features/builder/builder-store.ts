@@ -1,8 +1,9 @@
 import { create } from "zustand"
 
-import { BACKSPLASH, BUILDER, ITEM_FORM, ITEM_SHAPE, WORKTOP, WORKTOP_SPOT, ZONE } from "@/lib/constants"
+import { BACKSPLASH, BUILDER, ITEM_FORM, ITEM_SHAPE, KITCHEN, WORKTOP, WORKTOP_SPOT, ZONE } from "@/lib/constants"
 import type { ItemShape } from "@/lib/constants"
 import type { CatalogObject, CatalogVariant, ItemParts, Plan, PlanItem, WindowCovering } from "./api"
+import { defaultKitchen, fitKitchen, kitchenWidth } from "./kitchen"
 import { isCeilingLight } from "./lights"
 import { usesLegacyTableShape } from "./table-top"
 import { extent, fitInside, fromWall, isValidOutline, nearestWall, normalize, rectangle, stretch, wallLength, wallPoint, walls, type Reshaped } from "./room-outline"
@@ -41,9 +42,11 @@ type BuilderState = {
   setRoom: (room: RoomChange) => void
   /**
    * Adds an object and selects it: on the floor at a point (the room's middle when missing), or, for a window or door,
-   * on a wall (the one nearest the point, else the wall the photo looks at) at a point along it.
+   * on a wall (the one nearest the point, else the wall the photo looks at) at a point along it. `extra` is what the
+   * add page chose besides the type, color and size (a fitted kitchen's modules and worktop).
    */
-  add: (object: CatalogObject, at?: { x: number; y: number } | { wall: number; along: number }, covering?: WindowCovering | null) => void
+  add: (object: CatalogObject, at?: { x: number; y: number } | { wall: number; along: number }, covering?: WindowCovering | null,
+    extra?: Pick<Partial<PlanItem>, "kitchen" | "worktop">) => void
   /**
    * Adds an area in its own material and color, selected: of the floor, in the room's middle, or of a wall (the one
    * given), as tall as it and in the middle of it.
@@ -222,14 +225,14 @@ export const useBuilderStore = create<BuilderState>((set, get) => {
         get().reshape(plan, { outline: rectangle(plan.width, plan.length), move: (_, p) => p })
       }
     },
-    add: (object, at, covering) => {
+    add: (object, at, covering, extra) => {
       const { plan } = get()
 
       if (!plan || plan.items.length >= BUILDER.maxItems) {
         return
       }
 
-      const base = itemOf(object, plan)
+      const base = { ...itemOf(object, plan), ...extra }
       let item: PlanItem
 
       if (isWallShape(object.shape)) {
@@ -370,6 +373,7 @@ export function itemOf(object: CatalogObject, plan: Pick<Plan, "height">) {
     form: object.form ?? ITEM_FORM.Standard, style: object.style ?? null, ...(object.productId ? { productId: object.productId } : {}),
     decorations: acceptsDecorations(object.shape) ? (object.dressing ?? []) : [], material: object.material ?? "",
     worktop: object.worktop ? { ...WORKTOP.start, backsplash: object.worktop === WORKTOP_SPOT.Island ? BACKSPLASH.None : WORKTOP.start.backsplash } : null,
+    kitchen: object.key === KITCHEN.catalogKey ? defaultKitchen(object.width) : null,
   }
 }
 
@@ -581,11 +585,27 @@ export function overlaps(a: PlanItem, b: PlanItem) {
  */
 function snap(item: PlanItem): PlanItem {
   const side = (cm: number) => Math.min(BUILDER.item.max, Math.max(BUILDER.item.min, Math.round(cm)))
-  const sized = { ...item, width: side(item.width), depth: side(item.depth), height: side(item.height) }
+  const sized = withKitchenWidth({ ...item, width: side(item.width), depth: side(item.depth), height: side(item.height) })
 
   return isWallItem(item)
     ? { ...sized, x: Math.round(item.x), y: 0, elevation: Math.max(0, Math.round(item.elevation)), rotation: 0 }
     : { ...sized, x: Math.round(item.x), y: Math.round(item.y), elevation: 0 }
+}
+
+/**
+ * A fitted kitchen at the width it is to have: its modules are refitted to it (inside their limits, which also bring the
+ * width inside what they can add up to), so the footprint, the modules the editor shows and the stored layout always agree.
+ * Any other object is returned as it is.
+ * @param item - The object.
+ */
+function withKitchenWidth<T extends Pick<PlanItem, "width" | "kitchen">>(item: T): T {
+  if (!item.kitchen) {
+    return item
+  }
+
+  const kitchen = fitKitchen(item.kitchen, item.width)
+
+  return { ...item, kitchen, width: kitchenWidth(kitchen) }
 }
 
 /**
@@ -616,12 +636,15 @@ function inside(item: PlanItem, plan: Pick<Plan, "outline" | "height">): PlanIte
     return { ...item, width, height, depth, elevation, x: clamp(item.x, width, along) }
   }
 
-  const { width, depth } = footprint(item)
   const room = extent(plan)
+  // A fitted kitchen longer than the room is shortened to the room (as far as its modules can shrink).
+  const long = item.rotation % 180 === 0 ? room.width : room.length
+  const fitted = item.kitchen && item.width > long ? withKitchenWidth({ ...item, width: long }) : item
+  const { width, depth } = footprint(fitted)
   const kept = { x: clamp(item.x, width, room.width), y: clamp(item.y, depth, room.length) }
 
   // A room with bent walls: the nearest place where the whole footprint is inside them.
-  return { ...item, ...(plan.outline.length > 4 ? fitInside(plan, kept.x, kept.y, width, depth) : kept) }
+  return { ...fitted, ...(plan.outline.length > 4 ? fitInside(plan, kept.x, kept.y, width, depth) : kept) }
 }
 
 /**

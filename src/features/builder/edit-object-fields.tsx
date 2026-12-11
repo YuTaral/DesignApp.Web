@@ -97,7 +97,7 @@ export function EditObjectFields({ plan, item, worktopSpot, onChange }: {
         </PanelSection>
       )}
       <LightSwitch plan={plan} item={item} onChange={(lit) => onChange({ lit })} />
-      {wall == null && <WorktopFields worktop={item.worktop ?? null} known={worktopSpot} tileDefault={backsplashTilePattern(plan.finish.fittings)} onChange={(worktop) => onChange({ worktop })} />}
+      {wall == null && !item.kitchen && <WorktopFields worktop={item.worktop ?? null} known={worktopSpot} tileDefault={backsplashTilePattern(plan.finish.fittings)} onChange={(worktop) => onChange({ worktop })} />}
     </>
   )
 }

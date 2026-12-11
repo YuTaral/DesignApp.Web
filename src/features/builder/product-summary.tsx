@@ -8,6 +8,7 @@ import { isMountedShape, partsOf, useBuilderStore, variationOf } from "./builder
 import { CeilingLightList } from "./ceiling-lights"
 import { isCurtains } from "./covering"
 import { EditSelectedObject } from "./edit-selected-object"
+import { kitchenSummary } from "./kitchen"
 import { givesLight, isCeilingLight, isLightOn } from "./lights"
 import { objectStyleName } from "./catalog-designs"
 import { PanelSection } from "./panel-section"
@@ -72,6 +73,9 @@ export function ProductSummary({ plan, index }: { plan: Plan; index: number }) {
     const on = isLightOn(item, plan.finish.timeOfDay) ? "On" : "Off"
 
     rows.push({ name: "Light", value: item.lit == null ? on + " · follows time of day" : on })
+  }
+  if (item.kitchen) {
+    rows.push({ name: "Modules", value: kitchenSummary(item.kitchen) })
   }
   if (worktop || found?.object.worktop) {
     rows.push({ name: "Worktop", value: worktop?.material ?? "None" })

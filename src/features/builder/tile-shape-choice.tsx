@@ -35,6 +35,18 @@ export function TileShapeChoice({ label, value, fallback, color, onPick, roomDef
   )
 }
 
+/** Updates the pattern shared by tiled walls and tiled wall areas. */
+export function WallTileShapeChoice({ plan, color }: { plan: Plan; color: string }) {
+  const setRoom = useBuilderStore((state) => state.setRoom)
+  const fittings = plan.finish.fittings
+
+  return (
+    <TileShapeChoice label="Wall tile shape" value={fittings.wallTiles} fallback={fittings.tiles} color={color} onPick={(wallTiles) => {
+      setRoom({ finish: { ...plan.finish, fittings: { ...fittings, wallTiles } } })
+    }} />
+  )
+}
+
 /** Updates the pattern shared by the tiled floor and tiled floor areas. */
 export function FloorTileShapeChoice({ plan, color }: { plan: Plan; color: string }) {
   const setRoom = useBuilderStore((state) => state.setRoom)

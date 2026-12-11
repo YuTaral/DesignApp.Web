@@ -6,6 +6,11 @@ export function floorTilePattern(fittings: RoomFittings) {
   return fittings.floorTiles ?? fittings.tiles
 }
 
+/** The pattern inherited by tiled walls and tiled wall areas. */
+export function wallTilePattern(fittings: RoomFittings) {
+  return fittings.wallTiles ?? fittings.tiles
+}
+
 /** Resolves a unit's tiled backsplash from its own choice, the kitchen choice, or the room default. */
 export function backsplashTilePattern(fittings?: RoomFittings, worktop?: Worktop | null) {
   return worktop?.backsplashTiles ?? fittings?.backsplashTiles ?? fittings?.tiles ?? TILE_PATTERN.Grid

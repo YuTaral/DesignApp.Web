@@ -44,6 +44,7 @@ import { catalogDesign } from "./catalog-designs"
 import { ceilingDesign, shadePreset } from "./living-room-light-models"
 import { livingFloorPreset } from "./living-room-models"
 import { kitchenAppliance, kitchenHood } from "./kitchen-appliance-models"
+import { kitchenRun } from "./kitchen-3d"
 import { kitchenFittings, kitchenFurniture, kitchenIsland } from "./kitchen-furniture-models"
 import { kitchenWallDetail } from "./kitchen-wall-models"
 import { livingWallPreset, openingPreset } from "./living-room-wall-models"
@@ -64,7 +65,7 @@ import { behindUnit, OPEN_BEHIND, ownSplashColor, splashHeight, SPLASH_TILE_METR
 import { paintWall, WALL_TILE_METRES, wallSurface } from "./wall-texture"
 import { isEllipticalTop } from "./table-top"
 import { tabletopGeometry } from "./table-top-3d"
-import { backsplashTilePattern, floorTilePattern } from "./tile-pattern"
+import { backsplashTilePattern, floorTilePattern, wallTilePattern } from "./tile-pattern"
 
 /**
  * Draws a built room in 3D: the floor in its material and color, the walls and the ceiling, the windows and doors in
@@ -264,6 +265,18 @@ export class PlanScene {
 }
 
 /**
+ * What is behind an object shown on its own: its real surroundings, except that a fitted kitchen (which always stands against
+ * a wall) is shown with one, so its backsplash and the height it climbs can be seen while it is edited.
+ * @param plan - The room.
+ * @param item - The object.
+ */
+function previewBehind(plan: Plan, item: PlanItem): Behind {
+  const real = item.worktop ? behindUnit(plan, item) : OPEN_BEHIND
+
+  return item.kitchen && real.wall === null ? { wall: 0, sill: real.sill } : real
+}
+
+/**
  * One object's model on its own, as the room draws it (its shape, fronts, legs, shade, material and color), its middle
  * at the origin and facing the front (+z): the add dialog's preview. A thing on a wall is drawn on the room's own wall,
  * then taken off it.
@@ -277,7 +290,7 @@ export function objectModel(plan: Plan, item: PlanItem) {
     ? ceilingFixture(plan, item, true)
     : onWall
       ? isMountedShape(item.shape) ? hung(plan, onWall) : opening(plan, onWall)
-      : model(item, item.worktop ? behindUnit(plan, item) : OPEN_BEHIND, plan.finish.fittings)
+      : model(item, previewBehind(plan, item), plan.finish.fittings)
   const holder = new THREE.Group()
 
   group.position.set(0, 0, 0)
@@ -1344,7 +1357,7 @@ function wallZone(plan: Plan, item: PlanItem & { wall: number }, anisotropy: num
   const paint =
     finish === WALL_FINISH.Paint
       ? material(item.color)
-      : tileMaterial((context, size) => paintWall(context, finish, item.color, size, plan.finish.fittings.tiles), w / WALL_TILE_METRES, h / WALL_TILE_METRES, anisotropy)
+      : tileMaterial((context, size) => paintWall(context, finish, item.color, size, wallTilePattern(plan.finish.fittings)), w / WALL_TILE_METRES, h / WALL_TILE_METRES, anisotropy)
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), paint)
   const group = new THREE.Group()
   const at = wallPoint(plan, item.wall, item.x)
@@ -1373,7 +1386,7 @@ function wallPaint(plan: Plan, wall: OutlineWall, anisotropy: number) {
     return material(color, BUILDER.scene.paintSheen[plan.finish.wallSheen])
   }
 
-  return tileMaterial((context, size) => paintWall(context, kind, color, size, plan.finish.fittings.tiles), wall.length / 100 / WALL_TILE_METRES, plan.height / WALL_TILE_METRES, anisotropy, undefined, BUILDER.scene.finish.wallRelief)
+  return tileMaterial((context, size) => paintWall(context, kind, color, size, wallTilePattern(plan.finish.fittings)), wall.length / 100 / WALL_TILE_METRES, plan.height / WALL_TILE_METRES, anisotropy, undefined, BUILDER.scene.finish.wallRelief)
 }
 
 /**
@@ -1654,8 +1667,9 @@ function placer(group: THREE.Group) {
  *   window there starts: the backsplash stops below it.
  * @param tiles - How the backsplash's tiles are laid.
  * @param waterfall - Whether the worktop runs down to the floor at both ends (an island's waterfall edge).
+ * @param climb - How high the backsplash climbs, in metres, instead of the usual height.
  */
-function worktopModel(worktop: Worktop, w: number, d: number, h: number, behind: Behind, tiles: TilePattern, waterfall = false) {
+function worktopModel(worktop: Worktop, w: number, d: number, h: number, behind: Behind, tiles: TilePattern, waterfall = false, climb?: number) {
   const T = BUILDER.scene.worktop
   const group = new THREE.Group()
   // The worktop's own material: a stone's speckle or veins, wood's grain, with their relief (textured by `metricUvs`).
@@ -1666,7 +1680,7 @@ function worktopModel(worktop: Worktop, w: number, d: number, h: number, behind:
     roughness: worktop.backsplash === BACKSPLASH.Glass ? 0.08 : 0.5,
     metalness: worktop.backsplash === BACKSPLASH.Glass ? 0.2 : 0,
   })
-  const height = splashHeight(worktop, h, behind)
+  const height = splashHeight(worktop, h, behind, climb)
 
   slab.position.set(0, h - T.thickness / 2, T.overhang / 2)
   slab.castShadow = true
@@ -2253,7 +2267,7 @@ function styledFittings(item: PlanItem, room: RoomFittings): CabinetModelFitting
  * `behind` is what a worktop's backsplash meets; `fittings`, how the room is fitted (a cabinet's fronts and handles, a sink, a basin).
  */
 function piece(
-  item: Pick<PlanItem, "label" | "shape" | "width" | "depth" | "height" | "color" | "form" | "worktop" | "sheen" | "material" | "style" | "decorations" | "productId">,
+  item: Pick<PlanItem, "label" | "shape" | "width" | "depth" | "height" | "color" | "form" | "worktop" | "sheen" | "material" | "style" | "decorations" | "productId" | "kitchen">,
   options: { openRight?: boolean; chaise?: boolean; behind?: Behind; fittings?: CabinetModelFittings }
 ) {
   const [width, d, h] = [item.width / 100, item.depth / 100, Math.max(item.height, 1) / 100]
@@ -2278,7 +2292,7 @@ function piece(
   // A kitchen unit's worktop lies on it; a leg of an L has no wall behind it, so only the run has a backsplash.
   const bodyHeight = Math.max(0.01, item.worktop ? h - BUILDER.scene.worktop.thickness : h)
 
-  if (item.worktop) {
+  if (item.worktop && !item.kitchen) {
     group.add(worktopModel(item.worktop, width, d, h, options.behind ?? OPEN_BEHIND, backsplashTilePattern(options.fittings, item.worktop), waterfall))
   }
 
@@ -2329,6 +2343,18 @@ function piece(
     display.userData.productPhoto = true
     display.userData.cutoutMask = cutoutMask
     photo.userData.guideColor = item.color
+
+    return group
+  }
+
+  if (item.kitchen && options.fittings) {
+    // A fitted kitchen: its modules side by side, a worktop over each run of base units (if it has one).
+    const { worktop } = item
+    const behind = options.behind ?? OPEN_BEHIND
+    const tiles = backsplashTilePattern(options.fittings, worktop)
+
+    kitchenRun(group, (part) => blockAdder(part, paint), item, { w: width, d, h }, options.fittings,
+      (run, base, climb) => worktop ? worktopModel(worktop, run, d, base, behind, tiles, false, climb) : new THREE.Group())
 
     return group
   }

@@ -19,8 +19,12 @@ import {
   type Hardware,
   type ItemForm,
   type ItemShape,
+  type KitchenLower,
+  type KitchenMiddle,
+  type KitchenPanel,
   type KitchenSink,
   type KitchenTap,
+  type KitchenUpper,
   type LightTone,
   type Moulding,
   type PaintSheen,
@@ -85,7 +89,40 @@ export type PlanItem = {
   sheen?: Sheen | null
   /** The uploaded product it was made from, whose image is drawn on it; missing or null for everything else. */
   productId?: string | null
+  /** A fitted kitchen's modules, left to right; missing or null for everything else. */
+  kitchen?: KitchenLayout | null
 }
+
+/** How one row of a module's wall cabinets is drawn (mirrors KitchenWallStyleRequest). */
+export type KitchenWallStyle = {
+  /** The row's height in cm; 0 for as high as the space leaves it. */
+  height: number
+  /** Its door style; missing or null for the room's. */
+  front?: CabinetFronts | null
+  /** Its handles; missing or null for the room's. */
+  handles?: HandleStyle | null
+  /** Its color as #RRGGBB; missing or null for the kitchen's. */
+  color?: string | null
+}
+
+/** One module of a fitted kitchen (mirrors KitchenColumnRequest). */
+export type KitchenColumn = {
+  /** Its width along the run, in cm: a share of the object's width. */
+  width: number
+  lower: KitchenLower
+  middle: KitchenMiddle
+  /** What hangs on the wall: the first (lower) row. */
+  upper: KitchenUpper
+  /** What hangs above the first row; missing for none. */
+  upper2?: KitchenUpper
+  /** How the first row is drawn; missing for the room's style. */
+  upperStyle?: KitchenWallStyle
+  /** How the second row is drawn; missing for the room's style. */
+  upper2Style?: KitchenWallStyle
+}
+
+/** A fitted kitchen's modules, left to right, and how far its backsplash climbs the wall (mirrors KitchenRequest). */
+export type KitchenLayout = { columns: KitchenColumn[]; panel?: KitchenPanel }
 
 /** A kitchen unit's worktop and the backsplash behind it (mirrors WorktopRequest). */
 export type Worktop = {
@@ -148,6 +185,8 @@ export type RoomFittings = {
   floorTiles?: TilePattern | null
   /** The kitchen's shared backsplash pattern, or the room default. */
   backsplashTiles?: TilePattern | null
+  /** The tiled walls' (and wall areas') pattern, or the room default. */
+  wallTiles?: TilePattern | null
 }
 
 /**

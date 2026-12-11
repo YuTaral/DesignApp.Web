@@ -19,6 +19,7 @@ import {
   type WallFinish,
 } from "@/lib/constants"
 import type { Plan, RoomFinish } from "./api"
+import { WallTileShapeChoice } from "./tile-shape-choice"
 import { useBuilderStore } from "./builder-store"
 import { CeilingLightList } from "./ceiling-lights"
 import { isCeilingLight } from "./lights"
@@ -157,6 +158,7 @@ export function FinishFields({
             </p>
           )}
           <ChoiceChips label="Finish" chips={FINISH_CHIPS} value={look} onPick={(next) => pick({ finish: next })} attribute="wall-finish" />
+          {look === WALL_FINISH.Tiles && <WallTileShapeChoice plan={plan} color={color} />}
           <ColorChoice label={wall === null ? "Walls" : wallName(plan, wall)} value={color} colors={BUILDER.wallColors} onPick={(next) => pick({ color: next })} />
           {painted && (
             <ChoiceChips label="Paint sheen" chips={PAINT_SHEEN_CHIPS} value={finish.wallSheen} onPick={(wallSheen) => set({ wallSheen })} attribute="paint-sheen" />

@@ -64,10 +64,12 @@ export function behindUnit(plan: Plan, item: PlanItem): Behind {
  * @param worktop - The worktop.
  * @param height - The unit's height, to the top of its worktop, in metres.
  * @param behind - What is behind the unit.
+ * @param climb - How high the backsplash is asked to climb, in metres, instead of the usual (a fitted kitchen's tall backsplash).
  */
-export function splashHeight(worktop: Worktop, height: number, behind: Behind) {
+export function splashHeight(worktop: Worktop, height: number, behind: Behind, climb?: number) {
   const T = BUILDER.scene.worktop
-  const reach = Math.min(worktop.backsplash === BACKSPLASH.Upstand ? T.upstand : T.splash, behind.sill - height - T.belowSill)
+  const usual = worktop.backsplash === BACKSPLASH.Upstand ? T.upstand : T.splash
+  const reach = Math.min(climb ?? usual, behind.sill - height - T.belowSill)
 
   return behind.wall === null || worktop.backsplash === BACKSPLASH.None ? 0 : Math.max(0, reach)
 }

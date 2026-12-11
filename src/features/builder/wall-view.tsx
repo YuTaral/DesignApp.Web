@@ -17,7 +17,7 @@ import { isCabinet } from "./fittings"
 import { archedPath, archRadius } from "./trim"
 import { isCeilingLight } from "./lights"
 import { behindUnit, splashHeight } from "./worktop"
-import { backsplashTilePattern } from "./tile-pattern"
+import { backsplashTilePattern, wallTilePattern } from "./tile-pattern"
 
 /** Room around the wall in the drawing, in centimetres (for the measurements and the handles). */
 const MARGIN = 60
@@ -62,7 +62,7 @@ export function WallView({ plan, wall, onWall }: { plan: Plan; wall: number; onW
   const gesture = useRef<Gesture | null>(null)
   const [surface, color] = wallSurface(plan, wall)
   // The wall's finish as a repeating pattern (painted once per finish and color); plain paint is its color alone.
-  const tiles = plan.finish.fittings.tiles
+  const tiles = wallTilePattern(plan.finish.fittings)
   const tile = useMemo(() => (surface === WALL_FINISH.Paint ? null : wallTileUrl(surface, color, undefined, tiles)), [surface, color, tiles])
   // Zoomed into this wall; another wall starts whole.
   const zoom = useViewZoom(

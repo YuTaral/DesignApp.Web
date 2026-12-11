@@ -234,7 +234,15 @@ try {
 
   step('Another category shows its own products', group.includes(names[1]) && !group.includes(names[0]), group.slice(0, 80))
   await page.select('[data-uploaded-category]', 'Furniture')
-  await until(page, () => document.querySelector('[data-uploaded-group]')?.querySelectorAll('img').length > 0, { label: 'furniture again' })
+  const mineButton = `[data-other-objects-dialog] [data-catalog="upload-${mine[0].id}"]`
+
+  // The list shows a page at a time: older test products fill the first pages, so show more until the product is there.
+  for (let tries = 0; tries < 30 && !(await page.$(mineButton)); tries++) {
+    await sleep(400)
+    await page.$eval('[data-uploaded-more]', (more) => more.click()).catch(() => {})
+  }
+
+  await until(page, `!!document.querySelector('${mineButton}')`, { label: 'furniture again' })
   const dialogButton = await page.$('[data-other-objects-dialog] [data-upload-product]')
 
   step('The Other dialog has its own Upload button', !!dialogButton)

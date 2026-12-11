@@ -3,7 +3,7 @@ import { PlusIcon, RotateCwIcon, SquareIcon, Trash2Icon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { BUILDER, FLOOR_TYPE, FLOOR_TYPE_NAMES, ITEM_SHAPE, ROOM_TYPE_NAMES, type FloorType, type WallFinish } from "@/lib/constants"
+import { BUILDER, FLOOR_TYPE, FLOOR_TYPE_NAMES, ITEM_SHAPE, ROOM_TYPE_NAMES, WALL_FINISH, type FloorType, type WallFinish } from "@/lib/constants"
 import type { Plan } from "./api"
 import { ChoiceChips } from "./choice-chips"
 import { ColorChoice, NumberField } from "./fields"
@@ -18,7 +18,7 @@ import { wallLength, wallName } from "./room-outline"
 import { FloorChoice, FloorColorChoice, FloorMaterialChoice } from "./floor-choice"
 import { naturalColor } from "./materials"
 import { WallChoice } from "./wall-choice"
-import { FloorTileShapeChoice } from "./tile-shape-choice"
+import { FloorTileShapeChoice, WallTileShapeChoice } from "./tile-shape-choice"
 import { floorTilePattern } from "./tile-pattern"
 
 /** What is in view beside the right column: the plan, the plan while its shape is edited, a wall, the ceiling, or the 3D view. */
@@ -147,6 +147,7 @@ function ZoneLook({ plan, index }: { plan: Plan; index: number }) {
   return (
     <div className="space-y-3" data-zone-look="wall">
       <ChoiceChips label="Finish" chips={FINISH_CHIPS} value={item.material as WallFinish} onPick={(material) => update(index, { material })} attribute="zone-finish" />
+      {item.material === WALL_FINISH.Tiles && <WallTileShapeChoice plan={plan} color={item.color} />}
       <ColorChoice label="Color" value={item.color} colors={BUILDER.wallColors} onPick={(color) => update(index, { color })} />
     </div>
   )

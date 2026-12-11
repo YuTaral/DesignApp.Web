@@ -928,6 +928,74 @@ export const WORKTOP = {
   ownStart: "#C8C8C8",
 } as const
 
+/** What stands on the floor in a fitted kitchen's module (Domain Constants.KitchenLower). */
+export const KITCHEN_LOWER = {
+  Cabinet: "Cabinet", Drawers: "Drawers", Sink: "Sink", Hob: "Hob", Oven: "Oven", Dishwasher: "Dishwasher", UnderFridge: "UnderFridge",
+  OpenShelves: "OpenShelves", TallCabinet: "TallCabinet", Pantry: "Pantry", TallFridge: "TallFridge", OvenTower: "OvenTower", DoubleOvenTower: "DoubleOvenTower",
+} as const
+
+export type KitchenLower = (typeof KITCHEN_LOWER)[keyof typeof KITCHEN_LOWER]
+
+/** The floor modules' names as the user reads them, base units first and tall ones after. */
+export const KITCHEN_LOWER_NAMES: Record<KitchenLower, string> = {
+  Cabinet: "Base cabinet", Drawers: "Drawers", Sink: "Sink unit", Hob: "Hob unit", Oven: "Built-in oven", Dishwasher: "Dishwasher",
+  UnderFridge: "Under-counter fridge", OpenShelves: "Open shelves", TallCabinet: "Tall cabinet", Pantry: "Pantry", TallFridge: "Tall fridge freezer",
+  OvenTower: "Oven + microwave tower", DoubleOvenTower: "Double oven tower",
+}
+
+/** What sits between the worktop and the wall cabinets (Domain Constants.KitchenMiddle). */
+export const KITCHEN_MIDDLE = { None: "None", Microwave: "Microwave", CoffeeMachine: "CoffeeMachine", Rail: "Rail" } as const
+
+export type KitchenMiddle = (typeof KITCHEN_MIDDLE)[keyof typeof KITCHEN_MIDDLE]
+
+/** The middle choices' names as the user reads them. */
+export const KITCHEN_MIDDLE_NAMES: Record<KitchenMiddle, string> = { None: "Nothing", Microwave: "Microwave", CoffeeMachine: "Coffee machine", Rail: "Rail with hooks" }
+
+/** What hangs on the wall above a module (Domain Constants.KitchenUpper). */
+export const KITCHEN_UPPER = { None: "None", Cabinet: "Cabinet", GlassCabinet: "GlassCabinet", OpenShelves: "OpenShelves", Hood: "Hood" } as const
+
+export type KitchenUpper = (typeof KITCHEN_UPPER)[keyof typeof KITCHEN_UPPER]
+
+/** The wall choices' names as the user reads them. */
+export const KITCHEN_UPPER_NAMES: Record<KitchenUpper, string> = { None: "Nothing", Cabinet: "Wall cabinet", GlassCabinet: "Glass-front cabinet", OpenShelves: "Open shelves", Hood: "Cooker hood" }
+
+/** How far a fitted kitchen's backsplash climbs the wall (Domain Constants.KitchenPanel). */
+export const KITCHEN_PANEL = { Standard: "Standard", ToWallCabinets: "ToWallCabinets", ToTop: "ToTop" } as const
+
+export type KitchenPanel = (typeof KITCHEN_PANEL)[keyof typeof KITCHEN_PANEL]
+
+/** The backsplash heights' names as the user reads them. */
+export const KITCHEN_PANEL_NAMES: Record<KitchenPanel, string> = { Standard: "A hand above the worktop", ToWallCabinets: "Up to the wall cabinets", ToTop: "The whole wall" }
+
+/**
+ * The fitted kitchen: its catalog object, the limits the API checks (modules, widths), a new module's width, the tall
+ * modules (floor to top, nothing above them), the starting layouts by run length, and its model's metres: the base units'
+ * height (with the worktop), where the wall cabinets start and how far they stand from the wall, how far below the
+ * top they end, the depth of a middle item, and the gap between two wall rows, the lowest a row may be, and the share of the space the first of two rows takes.
+ */
+export const KITCHEN = {
+  catalogKey: "fitted-kitchen",
+  maxModules: 16,
+  minModule: 15,
+  maxModule: 200,
+  newModule: 60,
+  minRow: 20,
+  maxRow: 120,
+  tall: ["TallCabinet", "Pantry", "TallFridge", "OvenTower", "DoubleOvenTower"] as readonly KitchenLower[],
+  starts: [
+    { upTo: 240, modules: [["Cabinet", "Cabinet"], ["Sink", "Cabinet"], ["Hob", "Hood"]] },
+    {
+      upTo: 360,
+      modules: [["TallFridge", "None"], ["Drawers", "Cabinet"], ["Sink", "Cabinet"], ["Dishwasher", "Cabinet"], ["Hob", "Hood"]],
+    },
+    {
+      upTo: Infinity,
+      modules: [["TallFridge", "None"], ["OvenTower", "None"], ["Drawers", "Cabinet"], ["Sink", "Cabinet"], ["Dishwasher", "Cabinet"], ["Hob", "Hood"], ["Cabinet", "Cabinet"]],
+    },
+  ] as readonly { upTo: number; modules: readonly (readonly [KitchenLower, KitchenUpper])[] }[],
+  scene: { base: 0.9, upperBottom: 1.45, upperGap: 0.05, upperDepth: 0.35, hoodDepth: 0.5, middleDepth: 0.35, shelves: 3, minUpper: 0.2, rowGap: 0.02, minRow: 0.15, firstShare: 0.6 },
+} as const
+
 /** What a window is dressed with (Domain Constants.CoveringKind). */
 export const COVERING_KIND = {
   Sheers: "Sheers", Curtains: "Curtains", SheersAndCurtains: "SheersAndCurtains", RollerBlind: "RollerBlind", RomanBlind: "RomanBlind",

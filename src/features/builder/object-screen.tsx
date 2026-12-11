@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button"
 import { ScreenLayout } from "@/components/screen-layout"
 import { Input } from "@/components/ui/input"
 import { NativeSelect } from "@/components/ui/native-select"
-import { BUILDER, ITEM_FORM, ITEM_SHAPE, MESSAGES, SWATCHES } from "@/lib/constants"
+import { BUILDER, ITEM_FORM, ITEM_SHAPE, KITCHEN, MESSAGES, SWATCHES, WORKTOP_SPOT } from "@/lib/constants"
 import { withArticle } from "@/lib/utils"
 import type { CatalogObject, Plan, PlanItem } from "./api"
 import { acceptsDecorations, hasParts, inVariation, isDoorway, isMountedShape, isWallShape, itemOf, placeItem, toVariation, useBuilderStore, withParts } from "./builder-store"
@@ -15,12 +15,16 @@ import { CoveringFields } from "./covering-fields"
 import { catalogDesigns } from "./catalog-designs"
 import { EditObjectFields } from "./edit-object-fields"
 import { ColorChoice, NumberField } from "./fields"
+import { defaultKitchen, fitKitchen, kitchenRange, kitchenWidth } from "./kitchen"
+import { KitchenFields } from "./kitchen-fields"
 import { isCeilingLight } from "./lights"
 import { pickedMaterial } from "./materials"
 import { ObjectPreviewView } from "./object-preview-view"
 import { ObjectStyleChoice } from "./object-style"
 import { nearestWall, wallLength, wallName, wallPoint } from "./room-outline"
 import { hasCustomTableTop, hasEqualTableSides, hasTableTop, TABLE_TOP_NAMES, tableDisplayLabel, tableTopForm, type TableTopForm } from "./table-top"
+import { backsplashTilePattern } from "./tile-pattern"
+import { WorktopFields } from "./worktop-fields"
 
 /** The plan item an edit changes, which of its catalog variants it is, and what saves the draft. */
 export type EditSource = { item: PlanItem; variantIndex: number; onSave: (item: PlanItem) => void }
@@ -57,6 +61,7 @@ export function ObjectScreen({ plan, object, wall, edit, onClose }: {
     return { ...base, x: wallItem ? wallLength(plan, wall) / 2 : 0, y: 0, wall: wallItem ? wall : null, elevation: first.elevation, style: null }
   })
   const draft = useMemo(() => withParts(value), [value])
+  const kitchen = draft.kitchen ?? null
   const variant = variants[chosen]
   const onWall = draft.wall != null
   const hung = isMountedShape(draft.shape)
@@ -76,7 +81,8 @@ export function ObjectScreen({ plan, object, wall, edit, onClose }: {
 
   const choose = (index: number) => {
     const next = variants[index]
-    const change = toVariation(next, plan.height * 100)
+    // A fitted kitchen's run starts again with the modules of the length chosen.
+    const change = { ...toVariation(next, plan.height * 100), ...(object?.key === KITCHEN.catalogKey ? { kitchen: defaultKitchen(next.width) } : {}) }
     const decorated = acceptsDecorations(next.shape)
 
     setChosen(index)
@@ -120,7 +126,8 @@ export function ObjectScreen({ plan, object, wall, edit, onClose }: {
       const { color, shape, form, style, width, depth, height } = draft
 
       add({ ...inVariation(object, variant), color, material, shape, form, style, width, depth, height },
-        onWall ? { wall, along: wallLength(plan, wall) / 2 } : undefined, draft.covering)
+        onWall ? { wall, along: wallLength(plan, wall) / 2 } : undefined, draft.covering,
+        draft.kitchen ? { kitchen: draft.kitchen, worktop: draft.worktop } : undefined)
 
       if (onWall) {
         toast.success(MESSAGES.wallItemAdded(variant.label, wallName(plan, wall)))
@@ -153,7 +160,7 @@ export function ObjectScreen({ plan, object, wall, edit, onClose }: {
       data-add-object-dialog
       data-edit-object-dialog={edit ? "" : undefined}
     >
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-start">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-start">
         <div className="lg:sticky lg:top-4">
           <ObjectPreviewView plan={plan} item={previewItem} wallContext={wallContext} replaced={edit?.item} />
         </div>
@@ -175,8 +182,8 @@ export function ObjectScreen({ plan, object, wall, edit, onClose }: {
           <div className="grid gap-3 sm:grid-cols-3">
             {variant && (
               <label className="grid gap-1 text-sm font-medium">
-                Type
-                <NativeSelect aria-label="Type" value={variant.key} onChange={(event) => choose(event.target.selectedIndex)}>
+                {kitchen ? "Starting layout" : "Type"}
+                <NativeSelect aria-label="Type" title={kitchen ? "Picking another starting layout replaces your modules" : undefined} value={variant.key} onChange={(event) => choose(event.target.selectedIndex)}>
                   {variants.map((v) => (
                     <option key={v.key} value={v.key} data-object-type={v.key}>
                       {v.name} · {v.width} × {isWallShape(v.shape) ? v.height : v.depth} cm
@@ -223,15 +230,37 @@ export function ObjectScreen({ plan, object, wall, edit, onClose }: {
             <legend className="text-sm font-medium">Size (cm)</legend>
             <div className={cn("grid gap-2", equalSides || (onWall && !hung) ? "grid-cols-2" : "grid-cols-3")}>
               <NumberField label={topForm === ITEM_FORM.Circular ? "Diameter" : equalSides ? "Side length" : "Width"}
-                value={draft.width} min={BUILDER.item.min} max={maxWidth} onCommit={(width) => update(equalSides ? { width, depth: width } : { width })} />
+                value={draft.width} min={kitchen ? kitchen.columns.length * KITCHEN.minModule : BUILDER.item.min}
+                max={kitchen ? Math.min(maxWidth, kitchen.columns.length * KITCHEN.maxModule) : maxWidth}
+                onCommit={(width) => {
+                  const fitted = kitchen ? fitKitchen(kitchen, width) : null
+
+                  update(fitted ? { width: kitchenWidth(fitted), kitchen: fitted } : equalSides ? { width, depth: width } : { width })
+                }} />
               {!equalSides && (!onWall || hung) && (
                 <NumberField label={hung ? "Sticks out" : "Depth"} value={draft.depth} min={BUILDER.item.min}
                   max={hung ? BUILDER.maxMountedDepth : BUILDER.item.max} onCommit={(depth) => update({ depth })} />
               )}
               <NumberField label={edit && hanging ? "Drop" : "Height"} value={draft.height} min={BUILDER.item.min} max={maxHeight} onCommit={(height) => update({ height })} />
             </div>
+            {kitchen && (
+              <p className="text-xs text-muted-foreground" data-kitchen-width-range>
+                {kitchenRange(kitchen.columns.length).min}–{kitchenRange(kitchen.columns.length).max} cm with {kitchen.columns.length} modules (each {KITCHEN.minModule}–{KITCHEN.maxModule} cm).
+                Changing the starting layout replaces your modules.
+              </p>
+            )}
             {!edit && hasParts(draft) && <p className="text-xs text-muted-foreground">Its parts (back run, corner leg{draft.form === ITEM_FORM.PShaped ? ", chaise" : ""}) can be resized one by one once it is in the room.</p>}
           </fieldset>
+
+          {kitchen && (
+            <>
+              <KitchenFields layout={kitchen} color={draft.color} height={draft.height} onChange={(layout) => update({ kitchen: layout, width: kitchenWidth(layout) })} />
+              {/* The section's heading reaches 8 px past its box; the padding keeps that inside the page. */}
+              <div className="px-2">
+                <WorktopFields worktop={draft.worktop ?? null} known={WORKTOP_SPOT.Wall} tileDefault={backsplashTilePattern(plan.finish.fittings)} onChange={(worktop) => update({ worktop })} />
+              </div>
+            </>
+          )}
 
           {edit && <EditObjectFields plan={plan} item={draft} worktopSpot={object?.worktop} onChange={update} />}
         </div>
