@@ -1,6 +1,6 @@
 import * as THREE from "three"
 
-import type { PlanItem } from "./api"
+import type { PlanItem } from "./types"
 import { isEllipticalTop, tabletopCorners } from "./table-top"
 
 /** Builds a tabletop centered on its thickness, or lets rectangle callers keep their original edge treatment. */

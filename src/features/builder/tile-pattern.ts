@@ -1,5 +1,5 @@
 import { TILE_PATTERN, type TilePattern } from "@/lib/constants"
-import type { RoomFittings, Worktop } from "./api"
+import type { RoomFittings, Worktop } from "./types"
 
 /** The pattern inherited by both the room floor and its tiled areas. */
 export function floorTilePattern(fittings: RoomFittings) {

@@ -1,7 +1,7 @@
 import { useRef, useState, type PointerEvent as ReactPointerEvent } from "react"
 
 import { BUILDER } from "@/lib/constants"
-import type { Plan } from "./api"
+import type { Plan } from "./types"
 import { footprint, isWallItem, legSide, partsOf, toGrid, useBuilderStore } from "./builder-store"
 import { moveCorner, moveWall, pushSection, wallOf, walls } from "./room-outline"
 import { hasEqualTableSides } from "./table-top"

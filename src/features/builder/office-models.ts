@@ -1,7 +1,7 @@
 import * as THREE from "three"
 
 import { BUILDER } from "@/lib/constants"
-import type { PlanItem } from "./api"
+import type { PlanItem } from "./types"
 import type { Block } from "./cabinet-3d"
 import { atCorners, disk, drawPreset, rod, rounded, trimLooks, type Size, type WallSize } from "./model-parts"
 import { plantModel } from "./plant-3d"

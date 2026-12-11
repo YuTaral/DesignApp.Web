@@ -2,7 +2,7 @@ import type { PointerEvent as ReactPointerEvent } from "react"
 import { cn } from "cn"
 
 import { BUILDER } from "@/lib/constants"
-import type { Plan } from "./api"
+import type { Plan } from "./types"
 import { cameraStand, wallName, wallOf, wallPoint, walls, type OutlineWall } from "./room-outline"
 
 /**

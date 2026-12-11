@@ -29,7 +29,7 @@ import {
   type TilePattern,
   type WallFinish,
 } from "@/lib/constants"
-import type { ItemBox, OutlinePoint, Plan, PlanItem, PlanShot, RoomFittings, WindowCovering, Worktop } from "./api"
+import type { ItemBox, OutlinePoint, Plan, PlanItem, PlanShot, RoomFittings, WindowCovering, Worktop } from "./types"
 import { cabinetFront, type CabinetModelFittings } from "./cabinet-3d"
 import { bathroomFloorPreset, bathroomWallPreset } from "./bathroom-models"
 import { diningFloorPreset } from "./dining-models"

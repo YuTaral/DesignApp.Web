@@ -18,7 +18,7 @@ import {
   WALL_FINISH_NAMES,
   type WallFinish,
 } from "@/lib/constants"
-import type { Plan, RoomFinish } from "./api"
+import type { Plan, RoomFinish } from "./types"
 import { WallTileShapeChoice } from "./tile-shape-choice"
 import { useBuilderStore } from "./builder-store"
 import { CeilingLightList } from "./ceiling-lights"

@@ -1,5 +1,5 @@
 import { FLOOR_TYPE, TILE_PATTERN, WALL_FINISH, type TilePattern, type WallFinish } from "@/lib/constants"
-import type { Plan } from "./api"
+import type { Plan } from "./types"
 import { FLOOR_TILE_METRES, paintFloor, seeded, shade } from "./floor-texture"
 
 /** How many metres of wall one painted tile of a finish covers (the same as a floor's, so tiles match in size). */

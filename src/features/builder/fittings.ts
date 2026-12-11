@@ -1,5 +1,5 @@
 import { BACKSPLASH, BUILDER, FLOOR_TYPE, HARDWARE_NAMES, ITEM_SHAPE, ROOM_TYPE, WALL_FINISH } from "@/lib/constants"
-import type { Plan, PlanItem } from "./api"
+import type { Plan, PlanItem } from "./types"
 import { isZoneShape } from "./builder-store"
 
 /**

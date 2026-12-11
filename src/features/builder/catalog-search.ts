@@ -1,4 +1,4 @@
-import type { CatalogObject } from "./api"
+import type { CatalogObject } from "./types"
 
 /**
  * Whether a catalog object matches what the user typed: every word appears in its name or one of its types' names;

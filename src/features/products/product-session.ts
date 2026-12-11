@@ -1,7 +1,7 @@
 import { create } from "zustand"
 
 import { PRODUCTS } from "@/lib/constants"
-import type { CatalogObject } from "@/features/builder/api"
+import type { CatalogObject } from "@/features/builder/types"
 import type { EditSource } from "@/features/builder/object-screen"
 import type { UploadedProduct } from "./api"
 

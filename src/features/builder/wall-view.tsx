@@ -3,7 +3,7 @@ import { useMemo, useRef, type DragEvent, type PointerEvent as ReactPointerEvent
 
 import { ZoomButtons } from "@/components/zoom-buttons"
 import { BUILDER, ITEM_SHAPE, WALL_FINISH, type TilePattern, type WallFinish } from "@/lib/constants"
-import type { Plan, PlanItem, RoomFittings } from "./api"
+import type { Plan, PlanItem, RoomFittings } from "./types"
 import { allowCatalogDrop, droppedObject } from "./catalog-drag"
 import { clashingItems, footprint, isDoorway, isMountedShape, isWallItem, isWallShape, useBuilderStore } from "./builder-store"
 import { ResizeHandle } from "./resize-handle"

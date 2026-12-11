@@ -2,7 +2,7 @@ import type { PointerEvent as ReactPointerEvent, SVGProps } from "react"
 
 import { BUILDER, FLOOR_TILE_CM, ITEM_FORM, ITEM_SHAPE, TILE_PATTERN, type FloorType, type TilePattern } from "@/lib/constants"
 import { isEllipticalTop, tableDisplayLabel, tabletopCorners } from "./table-top"
-import type { Plan, PlanItem } from "./api"
+import type { Plan, PlanItem } from "./types"
 import { cornerOutline, footprint, hasParts, legSide, partsOf } from "./builder-store"
 import { isCeilingLight, spotGrid, trackHeads } from "./lights"
 import { floorTileUrl } from "./floor-texture"

@@ -1,7 +1,7 @@
 import { CheckIcon } from "lucide-react"
 import { cn } from "cn"
 
-import type { Plan } from "./api"
+import type { Plan } from "./types"
 import { keyOf, viewName, type Made } from "./generate-views"
 import { RoomLoader } from "@/components/room-loader"
 

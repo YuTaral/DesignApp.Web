@@ -1,7 +1,7 @@
 import * as THREE from "three"
 
 import { BUILDER, ITEM_SHAPE } from "@/lib/constants"
-import type { PlanItem } from "./api"
+import type { PlanItem } from "./types"
 import type { Block } from "./cabinet-3d"
 import { spotGrid, trackHeads } from "./lights"
 import { catalogDesign } from "./catalog-designs"

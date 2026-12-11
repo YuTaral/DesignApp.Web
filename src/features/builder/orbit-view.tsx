@@ -3,7 +3,7 @@ import { MaximizeIcon, RotateCcwIcon, RotateCwIcon, ZoomInIcon, ZoomOutIcon } fr
 
 import { Button } from "@/components/ui/button"
 import { BUILDER, MESSAGES } from "@/lib/constants"
-import type { Plan } from "./api"
+import type { Plan } from "./types"
 import { RoomOrbit, type OrbitPose } from "./room-orbit"
 
 /**

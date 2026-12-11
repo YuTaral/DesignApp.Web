@@ -3,7 +3,7 @@ import { useNavigate } from "@tanstack/react-router"
 import { toast } from "sonner"
 
 import { MESSAGES, QUERY_KEYS, ROUTES } from "@/lib/constants"
-import type { PhotoPlan } from "./api"
+import type { PhotoPlan } from "./types"
 
 /**
  * What happens once a photo was read into a plan (an upload, a sample room, a room's own photo): the plan is cached,

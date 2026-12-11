@@ -1,5 +1,5 @@
 import { BUILDER, PLAN_SIDE, PLAN_SIDE_NAMES, VIEW_CORNER, type PlanSide, type ViewCorner } from "@/lib/constants"
-import type { OutlinePoint, Plan } from "./api"
+import type { OutlinePoint, Plan } from "./types"
 
 /** The part of a room its walls come from. */
 type Shaped = Pick<Plan, "outline">

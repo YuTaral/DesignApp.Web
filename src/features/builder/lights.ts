@@ -1,5 +1,5 @@
 import { BUILDER, ITEM_SHAPE, TIME_OF_DAY, type TimeOfDay } from "@/lib/constants"
-import type { PlanItem } from "./api"
+import type { PlanItem } from "./types"
 
 /** The shapes that hang from the ceiling. */
 const CEILING_SHAPES = new Set<string>([ITEM_SHAPE.PendantLight, ITEM_SHAPE.Spotlight, ITEM_SHAPE.Chandelier, ITEM_SHAPE.CeilingLamp, ITEM_SHAPE.TrackLight])

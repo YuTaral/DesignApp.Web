@@ -4,7 +4,8 @@ import { toast } from "sonner"
 
 import { BUILDER, MESSAGES, QUERY_KEYS } from "@/lib/constants"
 import { errorMessage, isMissing } from "@/lib/api"
-import { savePlan, type Plan } from "./api"
+import { savePlan } from "./api"
+import type { Plan } from "./types"
 import { useBuilderStore } from "./builder-store"
 
 /**

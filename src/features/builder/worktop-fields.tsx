@@ -1,5 +1,5 @@
 import { BACKSPLASH, BACKSPLASH_NAMES, BUILDER, WORKTOP, WORKTOP_SPOT, type Backsplash, type TilePattern } from "@/lib/constants"
-import type { CatalogObject, Worktop } from "./api"
+import type { CatalogObject, Worktop } from "./types"
 import { ChoiceChips } from "./choice-chips"
 import { ColorChoice } from "./fields"
 import { naturalColor } from "./materials"

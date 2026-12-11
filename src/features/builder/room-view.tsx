@@ -1,7 +1,7 @@
 import { useRef, useState } from "react"
 
 import { Button } from "@/components/ui/button"
-import type { Plan } from "./api"
+import type { Plan } from "./types"
 import { OrbitView } from "./orbit-view"
 import type { OrbitPose } from "./room-orbit"
 import { View3d } from "./view-3d"

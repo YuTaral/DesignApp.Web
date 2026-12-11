@@ -2,7 +2,7 @@ import { create } from "zustand"
 
 import { BACKSPLASH, BUILDER, ITEM_FORM, ITEM_SHAPE, KITCHEN, WORKTOP, WORKTOP_SPOT, ZONE } from "@/lib/constants"
 import type { ItemShape } from "@/lib/constants"
-import type { CatalogObject, CatalogVariant, ItemParts, Plan, PlanItem, WindowCovering } from "./api"
+import type { CatalogObject, CatalogVariant, ItemParts, Plan, PlanItem, WindowCovering } from "./types"
 import { defaultKitchen, fitKitchen, kitchenWidth } from "./kitchen"
 import { isCeilingLight } from "./lights"
 import { usesLegacyTableShape } from "./table-top"

@@ -1,7 +1,7 @@
 import * as THREE from "three"
 
 import { BASIN, BUILDER, CABINET_FRONTS, HANDLE_STYLE, HARDWARE, HARDWARE_NAMES, KITCHEN_SINK, KITCHEN_TAP } from "@/lib/constants"
-import type { RoomFittings } from "./api"
+import type { RoomFittings } from "./types"
 import { seeded, shade } from "./floor-texture"
 
 /** Adds a box (or another shape in its place) to a model: its width, height and depth, its middle, and its look. */

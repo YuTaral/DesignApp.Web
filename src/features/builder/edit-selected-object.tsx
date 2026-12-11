@@ -8,7 +8,8 @@ import { useProductSession } from "@/features/products/product-session"
 import { useProductsById, type UploadedProduct } from "@/features/products/api"
 import { setProductImages } from "./product-texture"
 import { MESSAGES, ROOM_TYPE } from "@/lib/constants"
-import { catalogQuery, type Plan, type PlanItem } from "./api"
+import { catalogQuery } from "./api"
+import type { Plan, PlanItem } from "./types"
 import { isWallShape, useBuilderStore, variationOf } from "./builder-store"
 
 /** Opens the selected product on the Edit page (once its catalog choices are known) and saves its changes in one plan update. */

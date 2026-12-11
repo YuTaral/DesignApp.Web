@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react"
 import { Rotate3dIcon } from "lucide-react"
 
-import type { Plan, PlanItem } from "./api"
+import type { Plan, PlanItem } from "./types"
 import { ObjectPreview } from "./object-preview"
 import { wallName } from "./room-outline"
 

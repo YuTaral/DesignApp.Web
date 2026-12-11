@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from "@tanstack/react-query"
 
-import type { DesignChoice, PhotoPlan } from "@/features/builder/api"
+import type { DesignChoice, PhotoPlan } from "@/features/builder/types"
 import { getJson, sendJson } from "@/lib/api"
 import { API, QUERY_KEYS, type AiMode } from "@/lib/constants"
 

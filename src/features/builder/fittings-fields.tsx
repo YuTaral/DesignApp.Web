@@ -15,7 +15,7 @@ import {
   TILE_PATTERN,
   TILE_PATTERN_NAMES,
 } from "@/lib/constants"
-import type { Plan, RoomFittings } from "./api"
+import type { Plan, RoomFittings } from "./types"
 import { useBuilderStore } from "./builder-store"
 import { ChoiceChips } from "./choice-chips"
 import { hasCabinets, hasSink, hasUpperCabinets, hasVanity, usesTiles } from "./fittings"

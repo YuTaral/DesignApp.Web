@@ -1,5 +1,5 @@
 import { KITCHEN, KITCHEN_LOWER, KITCHEN_MIDDLE, KITCHEN_UPPER, type KitchenLower } from "@/lib/constants"
-import type { KitchenColumn, KitchenLayout, KitchenWallStyle } from "./api"
+import type { KitchenColumn, KitchenLayout, KitchenWallStyle } from "./types"
 
 /**
  * Whether a floor choice is a tall module (a fridge, a pantry, an oven tower): it fills the whole height, so nothing

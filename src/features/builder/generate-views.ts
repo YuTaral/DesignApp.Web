@@ -1,6 +1,6 @@
 import type { Room } from "@/features/rooms/types"
 import { VIEW_CORNER_NAMES } from "@/lib/constants"
-import type { Plan, PlanItem, PlanShot } from "./api"
+import type { Plan, PlanItem, PlanShot } from "./types"
 import { wallName } from "./room-outline"
 
 /** One view on the Generate photo screen: its small picture and whatever blocks it. */

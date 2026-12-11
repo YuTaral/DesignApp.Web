@@ -1,5 +1,5 @@
 import { BUILDER, ITEM_FORM, ITEM_SHAPE } from "@/lib/constants"
-import type { PlanItem } from "./api"
+import type { PlanItem } from "./types"
 
 /** The independently selectable outlines for a tabletop. Older catalog shapes are resolved below. */
 export const TABLE_TOP_NAMES = {

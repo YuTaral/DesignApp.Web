@@ -4,7 +4,7 @@ import { cn } from "cn"
 
 import { Button } from "@/components/ui/button"
 import { MESSAGES, VIEW_CORNER_NAMES } from "@/lib/constants"
-import type { Plan, PlanShot } from "./api"
+import type { Plan, PlanShot } from "./types"
 import { keyOf, viewName, type Picture } from "./generate-views"
 import { wallName, walls } from "./room-outline"
 

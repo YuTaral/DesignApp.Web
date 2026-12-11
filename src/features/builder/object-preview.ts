@@ -3,7 +3,7 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js"
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js"
 
 import { BUILDER, ITEM_SHAPE } from "@/lib/constants"
-import type { Plan, PlanItem } from "./api"
+import type { Plan, PlanItem } from "./types"
 import { hasParts, isWallItem, isWallShape, legSide } from "./builder-store"
 import { isCeilingLight } from "./lights"
 import { dispose, objectModel, openingWallModel } from "./scene-3d"

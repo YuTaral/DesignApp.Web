@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 
 import { ZoomButtons } from "@/components/zoom-buttons"
 import { BUILDER, MESSAGES } from "@/lib/constants"
-import type { Plan, PlanItem } from "./api"
+import type { Plan, PlanItem } from "./types"
 import { useBuilderStore } from "./builder-store"
 import { PhotoReference } from "./photo-reference"
 import { wallName } from "./room-outline"

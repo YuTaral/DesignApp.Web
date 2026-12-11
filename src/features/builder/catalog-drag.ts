@@ -1,7 +1,7 @@
 import type { DragEvent } from "react"
 
 import { BUILDER } from "@/lib/constants"
-import type { CatalogObject } from "./api"
+import type { CatalogObject } from "./types"
 
 /**
  * Starts dragging a catalog object, to drop it on the plan or a wall.

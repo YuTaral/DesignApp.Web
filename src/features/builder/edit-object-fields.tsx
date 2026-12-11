@@ -2,7 +2,7 @@ import { RotateCwIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { BUILDER, ITEM_FORM, ITEM_SHAPE, LEG_SIDE } from "@/lib/constants"
-import type { CatalogObject, ItemParts, Plan, PlanItem } from "./api"
+import type { CatalogObject, ItemParts, Plan, PlanItem } from "./types"
 import { isMountedShape, partsOf } from "./builder-store"
 import { ChoiceChips } from "./choice-chips"
 import { NumberField } from "./fields"

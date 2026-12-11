@@ -1,4 +1,4 @@
-import type { ItemBox } from "./api"
+import type { ItemBox } from "./types"
 
 /** A direction in the 3D scene: x across the room (to the right wall), y up, z down the plan (towards the front). */
 export type Vec3 = [number, number, number]

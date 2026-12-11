@@ -2,7 +2,7 @@ import * as THREE from "three"
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js"
 
 import { OBJECT_STYLE, BUILDER, STYLE_DETAILS } from "@/lib/constants"
-import { type PlanItem } from "./api"
+import type { PlanItem } from "./types"
 import { blockAdder, material } from "./blocks-3d"
 import { type CabinetModelFittings } from "./cabinet-3d"
 import { shade } from "./floor-texture"

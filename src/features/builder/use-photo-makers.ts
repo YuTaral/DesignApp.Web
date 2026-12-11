@@ -1,5 +1,6 @@
 import { type AiMode, PHOTO_LOOK, type PhotoLook, type PhotoStyle } from "@/lib/constants"
-import { generatePanorama, generateRoom, type Plan, type PlanShot, type RunPhoto } from "./api"
+import { generatePanorama, generateRoom } from "./api"
+import type { Plan, PlanShot, RunPhoto } from "./types"
 import { panoramaSpot, panoramaStartYaw } from "./panorama-spot"
 import { objectBoxes, renderGuide, renderMaskPng, renderPanorama } from "./scene-3d"
 

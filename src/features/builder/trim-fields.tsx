@@ -1,5 +1,5 @@
 import { BUILDER, CASING, CASING_NAMES, MOULDING, MOULDING_NAMES, WAINSCOT, WAINSCOT_NAMES, type Moulding } from "@/lib/constants"
-import type { RoomFinish } from "./api"
+import type { RoomFinish } from "./types"
 import { ChoiceChips } from "./choice-chips"
 import { ColorChoice } from "./fields"
 import { PanelSection } from "./panel-section"

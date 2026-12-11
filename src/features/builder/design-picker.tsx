@@ -6,7 +6,7 @@ import { NativeSelect } from "@/components/ui/native-select"
 import type { Design } from "@/features/designs/api"
 import { roomCount } from "@/features/designs/format"
 import { LIMITS } from "@/lib/constants"
-import type { NewDesign } from "./api"
+import type { NewDesign } from "./types"
 
 /** The picker's value for a new design. */
 const NEW = "new"

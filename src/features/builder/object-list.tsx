@@ -1,6 +1,6 @@
 import type { ReactNode } from "react"
 
-import type { CatalogObject } from "./api"
+import type { CatalogObject } from "./types"
 import { isWallShape } from "./builder-store"
 import { startCatalogDrag } from "./catalog-drag"
 

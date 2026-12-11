@@ -8,7 +8,8 @@ import { ConfirmDialog } from "@/features/designs/components"
 import { dateFormat } from "@/features/designs/format"
 import { errorMessage } from "@/lib/api"
 import { BUILDER, MESSAGES, ROOM_TYPE_NAMES, ROUTES } from "@/lib/constants"
-import { useDeletePlan, usePlans, type PlanSummary } from "./api"
+import { useDeletePlan, usePlans } from "./api"
+import type { PlanSummary } from "./types"
 
 /**
  * The rooms the user builds, under their designs in My designs: each with its size and how many objects and photos it

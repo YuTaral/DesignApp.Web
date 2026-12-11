@@ -2,7 +2,7 @@ import * as THREE from "three"
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js"
 
 import { CABINET_FRONTS, HANDLE_STYLE, ITEM_SHAPE, KITCHEN_SINK, KITCHEN_TAP } from "@/lib/constants"
-import type { PlanItem, RoomFittings } from "./api"
+import type { PlanItem, RoomFittings } from "./types"
 import { cabinetFront } from "./cabinet-3d"
 import type { Block, CabinetModelFittings } from "./cabinet-3d"
 import { catalogDesign } from "./catalog-designs"

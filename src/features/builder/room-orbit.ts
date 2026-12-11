@@ -2,7 +2,7 @@ import * as THREE from "three"
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js"
 
 import { BUILDER } from "@/lib/constants"
-import type { Plan } from "./api"
+import type { Plan } from "./types"
 import { PlanScene } from "./scene-3d"
 
 const O = BUILDER.orbit

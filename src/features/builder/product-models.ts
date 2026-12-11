@@ -1,6 +1,6 @@
 import * as THREE from "three"
 
-import type { PlanItem } from "./api"
+import type { PlanItem } from "./types"
 import type { Block } from "./cabinet-3d"
 import { isEllipticalTop, tableTopForm } from "./table-top"
 import { tabletopGeometry } from "./table-top-3d"

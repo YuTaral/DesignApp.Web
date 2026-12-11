@@ -1,5 +1,5 @@
 import { BUILDER, CABINET_FRONTS, HANDLE_STYLE, HARDWARE_NAMES, WAINSCOT } from "@/lib/constants"
-import type { Plan, PlanItem, RoomFittings } from "./api"
+import type { Plan, PlanItem, RoomFittings } from "./types"
 import { shade } from "./floor-texture"
 import { archedPath, archRadius, casingFor, trimBands, trimRuns } from "./trim"
 

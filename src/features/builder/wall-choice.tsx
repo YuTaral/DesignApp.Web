@@ -1,6 +1,6 @@
 import { cn } from "cn"
 
-import type { Plan } from "./api"
+import type { Plan } from "./types"
 import { wallName, walls } from "./room-outline"
 
 /**

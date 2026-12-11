@@ -1,6 +1,6 @@
 import { NativeSelect } from "@/components/ui/native-select"
 import { FLOOR_TYPE, TILE_PATTERN, TILE_PATTERN_NAMES, type TilePattern } from "@/lib/constants"
-import type { Plan } from "./api"
+import type { Plan } from "./types"
 import { useBuilderStore } from "./builder-store"
 import { floorTileUrl } from "./floor-texture"
 

@@ -8,7 +8,7 @@ import {
   KITCHEN_PANEL, KITCHEN_PANEL_NAMES, KITCHEN_UPPER, KITCHEN_UPPER_NAMES, SWATCHES,
   type CabinetFronts, type HandleStyle, type KitchenLower, type KitchenMiddle, type KitchenPanel, type KitchenUpper,
 } from "@/lib/constants"
-import type { KitchenLayout, KitchenWallStyle } from "./api"
+import type { KitchenLayout, KitchenWallStyle } from "./types"
 import { ChoiceChips, type Chip } from "./choice-chips"
 import { ColorChoice, NumberField } from "./fields"
 import { isTallLower, kitchenWidth, tidyColumn, wallSpace, withColumn, withRowStyle } from "./kitchen"

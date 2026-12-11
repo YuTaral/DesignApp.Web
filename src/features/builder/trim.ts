@@ -1,5 +1,5 @@
 import { BUILDER, ITEM_FORM, MOULDING, WAINSCOT, type Moulding } from "@/lib/constants"
-import type { Plan, PlanItem } from "./api"
+import type { Plan, PlanItem } from "./types"
 import { isOpeningShape } from "./builder-store"
 import { wallLength } from "./room-outline"
 

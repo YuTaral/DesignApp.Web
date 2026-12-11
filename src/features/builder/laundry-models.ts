@@ -1,6 +1,6 @@
 import * as THREE from "three"
 
-import type { PlanItem } from "./api"
+import type { PlanItem } from "./types"
 import type { Block } from "./cabinet-3d"
 import { across, atCorners, drawPreset, knob, rod, rounded, trimLooks, type Size, type WallSize } from "./model-parts"
 

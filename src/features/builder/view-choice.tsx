@@ -1,5 +1,5 @@
 import { useBuilderStore } from "./builder-store"
-import type { Plan } from "./api"
+import type { Plan } from "./types"
 import { CornerChoice } from "./corner-choice"
 import { cameraSpotOf, cameraStand } from "./room-outline"
 import { WallChoice } from "./wall-choice"

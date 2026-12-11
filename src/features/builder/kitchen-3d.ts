@@ -1,7 +1,7 @@
 import * as THREE from "three"
 
 import { BUILDER, KITCHEN, KITCHEN_LOWER, KITCHEN_MIDDLE, KITCHEN_PANEL, KITCHEN_UPPER, type KitchenLower, type KitchenPanel, type KitchenUpper } from "@/lib/constants"
-import type { KitchenColumn, KitchenWallStyle, PlanItem } from "./api"
+import type { KitchenColumn, KitchenWallStyle, PlanItem } from "./types"
 import { applianceFront, cabinetFront, drawerFront, hobModel, sinkModel, type Block, type CabinetModelFittings } from "./cabinet-3d"
 import { shade } from "./floor-texture"
 import { isTallLower, kitchenWidth, wallRows, wallSpace } from "./kitchen"

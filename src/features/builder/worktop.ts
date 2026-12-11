@@ -1,5 +1,5 @@
 import { BACKSPLASH, BUILDER, ITEM_SHAPE } from "@/lib/constants"
-import type { Plan, PlanItem, Worktop } from "./api"
+import type { Plan, PlanItem, Worktop } from "./types"
 import { isWallItem } from "./builder-store"
 import { fromWall, wallPoint, walls } from "./room-outline"
 

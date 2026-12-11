@@ -1,5 +1,5 @@
 import { ITEM_SHAPE, PANORAMA } from "@/lib/constants"
-import type { OutlinePoint, Plan } from "./api"
+import type { OutlinePoint, Plan } from "./types"
 import { isWallItem, isZoneShape } from "./builder-store"
 import { isCeilingLight } from "./lights"
 import { contains, extent } from "./room-outline"

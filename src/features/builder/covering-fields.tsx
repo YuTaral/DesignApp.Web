@@ -1,5 +1,5 @@
 import { BUILDER, COVERING, COVERING_KIND, COVERING_KIND_NAMES, CURTAIN_LENGTH, CURTAIN_LENGTH_NAMES, CURTAIN_STYLE, CURTAIN_STYLE_NAMES, type CoveringKind, type CurtainLength } from "@/lib/constants"
-import type { WindowCovering } from "./api"
+import type { WindowCovering } from "./types"
 import { ChoiceChips } from "./choice-chips"
 import { isCurtains } from "./covering"
 import { ColorChoice } from "./fields"

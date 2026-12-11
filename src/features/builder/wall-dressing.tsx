@@ -1,5 +1,5 @@
 import { BACKSPLASH, BUILDER, COVERING_KIND, CURTAIN_LENGTH, CURTAIN_STYLE, WALL_FINISH, type TilePattern } from "@/lib/constants"
-import type { Worktop, WindowCovering } from "./api"
+import type { Worktop, WindowCovering } from "./types"
 import { curtainHeading, isCurtains } from "./covering"
 import { wallTileUrl } from "./wall-texture"
 import { ownSplashColor, SPLASH_TILE_METRES } from "./worktop"

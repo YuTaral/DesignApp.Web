@@ -1,7 +1,7 @@
 import * as THREE from "three"
 
 import { BUILDER, ITEM_FORM, ITEM_SHAPE } from "@/lib/constants"
-import type { PlanItem, RoomFittings } from "./api"
+import type { PlanItem, RoomFittings } from "./types"
 import { basinModel, type Block } from "./cabinet-3d"
 import { catalogDesign } from "./catalog-designs"
 import { shade } from "./floor-texture"

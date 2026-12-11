@@ -3,7 +3,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tansta
 
 import { getJson, sendForm, sendJson } from "@/lib/api"
 import { API, ITEM_FORM, ITEM_SHAPE, PRODUCT_FIELDS, PRODUCTS, QUERY_KEYS, type ItemShape, type ProductCategory } from "@/lib/constants"
-import type { CatalogObject } from "@/features/builder/api"
+import type { CatalogObject } from "@/features/builder/types"
 import { setProductImages } from "@/features/builder/product-texture"
 
 /** A product a user shared (mirrors the API's UploadedProductResponse). */

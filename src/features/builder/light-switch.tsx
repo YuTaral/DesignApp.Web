@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button"
 import { TIME_OF_DAY_NAMES } from "@/lib/constants"
-import type { Plan, PlanItem } from "./api"
+import type { Plan, PlanItem } from "./types"
 import { ChoiceChips } from "./choice-chips"
 import { PanelSection } from "./panel-section"
 import { givesLight, isLightOn } from "./lights"
