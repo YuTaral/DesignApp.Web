@@ -12,7 +12,7 @@ export function usePlanScene() {
   const [failed, setFailed] = useState(false)
 
   const canvasRef = useCallback((canvas: HTMLCanvasElement | null) => {
-    sceneRef.current?.dispose()
+    sceneRef.current?.dispose("detached")
     sceneRef.current = null
 
     if (!canvas) {

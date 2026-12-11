@@ -14,8 +14,8 @@ import { ViewChoice } from "./view-choice"
 /**
  * The room in 3D, from where the photo will be taken: the middle of the wall opposite the one in view, at a
  * photographer's height. Clicking a wall turns the view to look at it (the camera moves to the opposite wall); the
- * buttons below do the same. It is redrawn as the plan changes, and it is exactly the picture Generate sends to the
- * image model (but in the Ceiling tab, which tilts it up to show the ceiling and its light). It zooms (the wheel, a
+ * buttons below do the same. It follows the generation camera and adds viewer lighting to show material and construction details. The
+ * Ceiling tab tilts it up to show the ceiling and its light. It zooms (the wheel, a
  * pinch or the buttons) and pans by dragging once zoomed, which doesn't change the photo.
  * @param props.plan - The room.
  * @param props.tilt - How far to tilt the view up, in degrees; 0 (the photo's view) when missing.
@@ -92,7 +92,7 @@ export function View3d({ plan, tilt = 0 }: { plan: Plan; tilt?: number }) {
       return
     }
 
-    scene.render(plan, size.width, size.height, undefined, tilt, crop)
+    scene.render(plan, size.width, size.height, undefined, tilt, crop, false, true)
     drawn.current = { plan, size, tilt }
   }, [plan, size, sceneRef, tilt, crop])
 

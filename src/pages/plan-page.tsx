@@ -23,6 +23,7 @@ import { UndoButtons } from "@/features/builder/undo-buttons"
 import { ViewHint } from "@/features/builder/view-hint"
 import { objectBoxes, renderGuide, renderMaskPng, renderPanorama } from "@/features/builder/scene-3d"
 import { View3d } from "@/features/builder/view-3d"
+import { RoomView } from "@/features/builder/room-view"
 import { ViewChoice } from "@/features/builder/view-choice"
 import { useBuilderShortcuts } from "@/features/builder/use-builder-shortcuts"
 import { WallView } from "@/features/builder/wall-view"
@@ -221,7 +222,7 @@ function Builder({ plan }: { plan: Plan }) {
           <ViewTabs view={view} onOpen={open} />
         </div>
         {/* The 3D view needs room for its 4:3 picture and the choices under it, which wrap on a phone. */}
-        <div className={cn("relative min-h-80 flex-1 overflow-hidden rounded-2xl border bg-muted/40 p-2 shadow-soft lg:min-h-0", (view === "3d" || view === "ceiling") && "min-h-[28rem]")}>
+        <div className={cn("relative min-h-80 flex-1 overflow-hidden rounded-2xl border bg-muted/40 p-2 shadow-soft lg:min-h-0", (view === "3d" || view === "ceiling") && "min-h-[28rem]", view === "3d" && "max-[430px]:min-h-[32rem]")}>
           <ViewStage view={view}>
             {view === "plan" ? (
               // The plan, and under it the view the photo takes (marked on the plan), as under the 3D view.
@@ -244,9 +245,10 @@ function Builder({ plan }: { plan: Plan }) {
               </div>
             ) : view === "wall" ? (
               <WallView plan={plan} wall={wall} onWall={showWall} />
+            ) : view === "ceiling" ? (
+              <View3d plan={plan} tilt={BUILDER.scene.ceilingTilt} />
             ) : (
-              // The ceiling's own tab shows the room in 3D tilted up, where its color and light are seen.
-              <View3d plan={plan} tilt={view === "ceiling" ? BUILDER.scene.ceilingTilt : 0} />
+              <RoomView key={plan.id} plan={plan} />
             )}
           </ViewStage>
         </div>

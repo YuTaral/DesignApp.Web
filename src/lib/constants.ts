@@ -1388,6 +1388,7 @@ export const BUILDER = {
    * the angle it is first seen from (radians: up from straight down, and round from the front), how much room it is
    * given in the picture, and how near and far it can be zoomed (shares of the distance that fits it).
    */
+  orbit: { fov: 40, azimuth: 0.65, polar: 0.9, minPolar: 0.02, maxPolar: 1.48, margin: 1.12, minZoom: 0.7, maxZoom: 3, zoomStep: 1.2, turn: Math.PI / 12, maxPixelRatio: 1.5 },
   preview: { wallFurnitureGap: 12, wallSwing: 0.42, wallMinPolar: 1.25, wallPolar: 1.5, fov: 35, sky: 0.55, sun: 1.3, environment: 0.45, sunAt: [2, 4, 3] as [number, number, number], polar: 1.2, azimuth: 0.6, margin: 1.1, closest: 0.45, farthest: 3 },
   /** What names a seat with a curved back wrapping round the sitter (a barrel or horseshoe back). */
   curvedBackWords: /\b(curved|barrel|horseshoe|round)[- ]back/i,
@@ -1543,6 +1544,7 @@ export const BUILDER = {
     exposure: 0.9,
     /** How much the studio light around the room shows in shiny things (metals, gloss) and lights the room at midday. */
     environment: 0.35,
+    roomDetail: { key: 0.58, sky: 0.76, reflection: 0.14, shadowMargin: 0.35, offset: [-2.4, 1.25, 2.2] as [number, number, number] },
     /**
      * The room's architecture, in metres: the crown's and the rails' height and depth, the wainscoting's panels (their
      * frame's width, how far a panel sits in, and beadboard's board width), each casing's width (none for plain), the

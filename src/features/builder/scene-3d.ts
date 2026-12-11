@@ -76,19 +76,21 @@ import { backsplashTilePattern, floorTilePattern, wallTilePattern } from "./tile
 export class PlanScene {
   private readonly renderer: THREE.WebGLRenderer
   private camera: THREE.PerspectiveCamera | null = null
+  private orbit: { plan: Plan; scene: THREE.Scene; walls: CutawayWalls; detail: THREE.DirectionalLight; camera: THREE.PerspectiveCamera; width: number; height: number } | null = null
   // The last room drawn, kept so a zoom only draws it again (building it is the slow part).
-  private last: { plan: Plan; scene: THREE.Scene; width: number; height: number; tilt: number; ratio: number; crop: Frame; sketch: boolean } | null = null
+  private last: { plan: Plan; scene: THREE.Scene; width: number; height: number; tilt: number; ratio: number; crop: Frame; sketch: boolean; interactive: boolean; detail: THREE.DirectionalLight | null } | null = null
   // Stops listening for uploaded products' images, which draw the last room again once they have loaded.
   private readonly stopImages: () => void
   // The soft studio light around the room, made once (see `studio`).
-  private environment: THREE.Texture | null = null
+  private environment: THREE.WebGLRenderTarget | null = null
 
   /**
    * @param canvas - The canvas to draw on.
+   * @param transparent - Allows the viewer background to show outside the orbit model.
    * @throws Error when the browser has no WebGL.
    */
-  constructor(canvas: HTMLCanvasElement) {
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true })
+  constructor(canvas: HTMLCanvasElement, transparent = false) {
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: transparent, preserveDrawingBuffer: true })
     this.renderer.shadowMap.enabled = true
     this.renderer.shadowMap.type = THREE.PCFShadowMap
     this.renderer.outputColorSpace = THREE.SRGBColorSpace
@@ -98,9 +100,12 @@ export class PlanScene {
     this.renderer.toneMappingExposure = BUILDER.scene.exposure
     this.stopImages = onProductImageLoaded(() => {
       const last = this.last
+      const orbit = this.orbit
 
-      if (last) {
-        this.render(last.plan, last.width, last.height, last.ratio, last.tilt, last.crop, last.sketch)
+      if (orbit) {
+        this.renderOrbit(orbit.plan, orbit.camera, orbit.width, orbit.height, true)
+      } else if (last) {
+        this.render(last.plan, last.width, last.height, last.ratio, last.tilt, last.crop, last.sketch, last.interactive)
       }
     })
   }
@@ -109,12 +114,14 @@ export class PlanScene {
   private studio() {
     if (!this.environment) {
       const generator = new THREE.PMREMGenerator(this.renderer)
+      const studio = new RoomEnvironment()
 
-      this.environment = generator.fromScene(new RoomEnvironment(), 0.04).texture
+      this.environment = generator.fromScene(studio, 0.04)
+      studio.dispose()
       generator.dispose()
     }
 
-    return this.environment
+    return this.environment.texture
   }
 
   /**
@@ -126,19 +133,22 @@ export class PlanScene {
    * @param tilt - How far to tilt the photo's camera up, in degrees (the Ceiling tab looks up at it); 0 for the photo's view.
    * @param crop - The part of the picture shown, as shares of it (the 3D view zoomed in); the whole picture when missing.
    * @param sketch - Whether to draw it as a flat layout sketch (see `flatten`), for a Realistic photo's guide.
+   * @param interactive - Adds presentation lighting for the room viewer.
    */
-  render(plan: Plan, width: number, height: number, ratio = window.devicePixelRatio || 1, tilt = 0, crop: Frame = WHOLE_PICTURE, sketch = false) {
+  render(plan: Plan, width: number, height: number, ratio = window.devicePixelRatio || 1, tilt = 0, crop: Frame = WHOLE_PICTURE, sketch = false, interactive = false) {
     const previous = this.last
 
     this.renderer.setPixelRatio(ratio)
     this.renderer.setSize(width, height, false)
     const scene = buildScene(plan, this.renderer.capabilities.getMaxAnisotropy(), false, this.studio())
 
+    const detail = interactive && !sketch ? roomDetailLight(scene, plan) : null
+
     if (sketch) {
       flatten(scene, plan.floorColor, true)
     }
 
-    this.last = { plan, scene, width, height, tilt, ratio, crop, sketch }
+    this.last = { plan, scene, width, height, tilt, ratio, crop, sketch, interactive, detail }
     this.reframe(crop)
 
     // The room drawn before is freed only now: its materials keep their shaders compiled until the new room has used
@@ -157,11 +167,53 @@ export class PlanScene {
       return
     }
 
-    const { plan, scene, width, height, tilt } = this.last
+    const { plan, scene, width, height, tilt, detail } = this.last
 
     this.camera = camera(plan, width, height, crop)
     this.camera.rotateX(THREE.MathUtils.degToRad(tilt))
+    aimRoomDetail(detail, this.camera)
     this.renderer.render(scene, this.camera)
+  }
+
+  /**
+   * Draws the interactive room with an independent orbit camera, retaining its scene between camera movements.
+   * @param plan - The current room.
+   * @param view - The orbit camera.
+   * @param width - CSS width of its canvas.
+   * @param height - CSS height of its canvas.
+   * @param refresh - Rebuilds the scene when a product image finishes loading.
+   */
+  renderOrbit(plan: Plan, view: THREE.PerspectiveCamera, width: number, height: number, refresh = false) {
+    const previous = this.orbit
+    const current = !refresh && previous?.plan === plan ? previous : null
+    const cutaway: CutawayWalls = current?.walls ?? new Map()
+    const scene = current?.scene ?? buildScene(plan, this.renderer.capabilities.getMaxAnisotropy(), true, this.studio(), cutaway)
+    const detail = current?.detail ?? roomDetailLight(scene, plan)
+    let redrawShadows = !current
+
+    if (previous?.width !== width || previous?.height !== height) {
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, BUILDER.orbit.maxPixelRatio))
+      this.renderer.setSize(width, height, false)
+    }
+
+    for (const [wall, group] of cutaway) {
+      // A wall seen from outside is the one between the viewer and the room.
+      const inside = (view.position.x - wall.start.x / 100) * wall.nx + (view.position.z - wall.start.y / 100) * wall.ny
+      const visible = inside >= 0
+
+      redrawShadows ||= group.visible !== visible
+      group.visible = visible
+    }
+
+    this.orbit = { plan, scene, walls: cutaway, detail, camera: view, width, height }
+    aimRoomDetail(detail, view)
+    this.renderer.shadowMap.autoUpdate = false
+    this.renderer.shadowMap.needsUpdate ||= redrawShadows
+    this.renderer.render(scene, view)
+
+    if (!current && previous) {
+      dispose(previous.scene)
+    }
   }
 
   /** Frees the last room drawn. */
@@ -249,16 +301,28 @@ export class PlanScene {
   /**
    * Frees the GPU resources.
    * @param release - Whether to free the WebGL context at once too (browsers allow only a few at a time); only for a
-   *   canvas that is thrown away, as its context can't be used again.
+   *   canvas that is thrown away, as its context can't be used again. "detached" waits until React removes the canvas.
    */
-  dispose(release = false) {
+  dispose(release: boolean | "detached" = false) {
     this.stopImages()
     this.forget()
+
+    if (this.orbit) {
+      dispose(this.orbit.scene)
+      this.orbit = null
+    }
+
     this.environment?.dispose()
     this.environment = null
     this.renderer.dispose()
 
-    if (release) {
+    if (release === "detached") {
+      queueMicrotask(() => {
+        if (!this.renderer.domElement.isConnected) {
+          this.renderer.forceContextLoss()
+        }
+      })
+    } else if (release) {
       this.renderer.forceContextLoss()
     }
   }
@@ -753,14 +817,60 @@ function ceilingFixture(plan: Plan, item: PlanItem, on: boolean) {
 }
 
 /**
+ * The room viewer's presentation lighting, shared by furniture, finishes, fittings and uploaded products.
+ * The room's sun and fixtures still cast the shadows. The extra key and reflections follow its time of day.
+ */
+function roomDetailLight(scene: THREE.Scene, plan: Plan) {
+  const settings = BUILDER.scene.roomDetail
+  const mood = BUILDER.scene.moods[plan.finish.timeOfDay]
+  const daylight = mood.sky / BUILDER.scene.moods.Midday.sky
+  const key = new THREE.DirectionalLight(BUILDER.scene.sky, settings.key * daylight)
+
+  for (const light of scene.children) {
+    if (light instanceof THREE.HemisphereLight) {
+      light.intensity *= settings.sky
+    } else if (light instanceof THREE.DirectionalLight && light.castShadow) {
+      fitRoomShadow(light, plan)
+    }
+  }
+
+  scene.environmentIntensity += settings.reflection * daylight
+  scene.add(key)
+
+  return key
+}
+
+/** Fits the existing shadow map to the room in light space, so more of its texels cover object details. */
+function fitRoomShadow(light: THREE.DirectionalLight, plan: Plan) {
+  const shadow = light.shadow
+  const bounds = new THREE.Box3(new THREE.Vector3(), new THREE.Vector3(plan.width, plan.height, plan.length))
+
+  light.updateMatrixWorld()
+  light.target.updateMatrixWorld()
+  shadow.updateMatrices(light)
+  bounds.applyMatrix4(shadow.camera.matrixWorldInverse).expandByScalar(BUILDER.scene.roomDetail.shadowMargin)
+  Object.assign(shadow.camera, { left: bounds.min.x, right: bounds.max.x, bottom: bounds.min.y, top: bounds.max.y })
+  shadow.camera.updateProjectionMatrix()
+}
+
+/** Points the fill across the visible faces. The fill has no shadow and creates no new shadow maps. */
+function aimRoomDetail(light: THREE.DirectionalLight | null, view: THREE.Camera) {
+  light?.position.set(...BUILDER.scene.roomDetail.offset).applyQuaternion(view.quaternion)
+}
+
+/** The visible shell and attachments for each wall in the Orbit view. */
+type CutawayWalls = Map<OutlineWall, THREE.Group>
+
+/**
  * The room as a three.js scene, in metres: x across (0 at the left wall), y up, z towards the front (0 at the back
  * wall).
  * @param plan - The room.
  * @param anisotropy - The sharpest texture filtering the GPU offers.
  * @param allWalls - Whether to draw the wall behind the camera too (for a 360° view, which has no behind).
  * @param environment - The soft studio light around the room, which shiny things reflect; none for the masks.
+ * @param cutaway - When supplied, groups every wall with its own attachments and leaves the roof open.
  */
-function buildScene(plan: Plan, anisotropy: number, allWalls = false, environment: THREE.Texture | null = null) {
+function buildScene(plan: Plan, anisotropy: number, allWalls = false, environment: THREE.Texture | null = null, cutaway?: CutawayWalls) {
   const { width, length, height, finish } = plan
   const mood = BUILDER.scene.moods[finish.timeOfDay]
   const scene = new THREE.Scene()
@@ -780,6 +890,8 @@ function buildScene(plan: Plan, anisotropy: number, allWalls = false, environmen
   // Every wall but the one behind the camera is drawn, with the windows and doors on them.
   const stand = allWalls ? null : cameraStand(plan)
   const behind = stand?.behind ?? -1
+  const wallGroups = new Map<number, THREE.Group>()
+  const addToWall = (index: number, ...parts: THREE.Object3D[]) => (wallGroups.get(index) ?? scene).add(...parts)
 
   scene.background = new THREE.Color(BUILDER.scene.background)
   scene.environment = environment
@@ -803,14 +915,29 @@ function buildScene(plan: Plan, anisotropy: number, allWalls = false, environmen
   ceiling.rotation.x = Math.PI / 2
   ceiling.position.set(0, height, 0)
   ceiling.userData.surface = MASK_ID.ceiling
-  scene.add(floor, ceiling, ceilingDetails(plan))
+  scene.add(floor)
+
+  if (cutaway) {
+    dispose(ceiling)
+    scene.background = null
+  } else {
+    scene.add(ceiling, ceilingDetails(plan))
+  }
 
   for (const wall of walls(plan).filter((w) => w.index !== behind)) {
     const mesh = wallMesh(plan, wall, wallPaint(plan, wall, anisotropy))
 
     mesh.userData.surface = MASK_ID.wall
     mesh.receiveShadow = true
-    scene.add(mesh, trim(plan, wall), ...wallShading(plan, wall))
+    if (cutaway) {
+      const group = new THREE.Group()
+
+      cutaway.set(wall, group)
+      wallGroups.set(wall.index, group)
+      scene.add(group)
+    }
+
+    addToWall(wall.index, mesh, trim(plan, wall), ...wallShading(plan, wall))
   }
 
   for (const [index, item] of plan.items.entries()) {
@@ -822,7 +949,7 @@ function buildScene(plan: Plan, anisotropy: number, allWalls = false, environmen
 
     if (item.shape === ITEM_SHAPE.WallZone) {
       if (isWallItem(item) && item.wall !== behind) {
-        scene.add(wallZone(plan, item, anisotropy))
+        addToWall(item.wall, wallZone(plan, item, anisotropy))
       }
 
       continue
@@ -862,7 +989,12 @@ function buildScene(plan: Plan, anisotropy: number, allWalls = false, environmen
     }
 
     drawn.userData.item = index
-    scene.add(drawn)
+
+    if (isWallItem(item)) {
+      addToWall(item.wall, drawn)
+    } else {
+      scene.add(drawn)
+    }
   }
 
   return scene
@@ -3016,6 +3148,10 @@ function release(m: THREE.MeshStandardMaterial) {
  */
 export function dispose(scene: THREE.Object3D) {
   scene.traverse((object) => {
+    if (object instanceof THREE.DirectionalLight && object.castShadow) {
+      object.shadow.dispose()
+    }
+
     if (!(object instanceof THREE.Mesh)) {
       return
     }

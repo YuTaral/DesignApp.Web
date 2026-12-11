@@ -5,7 +5,7 @@ import { spawnSync } from 'node:child_process'
 import path from 'node:path'
 import { WEB } from './ff.mjs'
 
-const PASSES = ['designs-ui-pass', 'library-pass', 'builder-pass', 'opening-preview-pass', 'table-top-pass', 'tile-shape-pass', 'wall-tile-shape-pass', 'bedroom-presets-pass', 'photos-pass', 'shape-pass', 'upload-pass', 'kitchen-pass', 'focus-check', 'account-check', 'abort-check']
+const PASSES = ['designs-ui-pass', 'library-pass', 'builder-pass', 'opening-preview-pass', 'table-top-pass', 'tile-shape-pass', 'wall-tile-shape-pass', 'bedroom-presets-pass', 'photos-pass', 'shape-pass', 'upload-pass', 'kitchen-pass', 'room-orbit-pass', 'focus-check', 'account-check', 'abort-check']
 
 const up = await fetch(`${WEB}/api/status`).then((r) => r.ok).catch(() => false)
 
