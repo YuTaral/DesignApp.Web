@@ -25,7 +25,7 @@ try {
     await page.goto(`${WEB}/build`, { waitUntil: 'networkidle0' })
     await page.click('[data-build-choice=walls]')
     await page.waitForSelector('form[data-build-step=walls]')
-    await page.click(`[role=radiogroup][aria-label="Room type"] [role=radio]:nth-child(${room.type + 1})`)
+    await page.select('select[aria-label="Room type"]', await page.$eval(`select[aria-label="Room type"] option:nth-child(${room.type + 1})`, (o) => o.value))
     await page.click('form[aria-label="New room"] button[type=submit]')
     await page.waitForSelector('form[data-build-step=floor]')
     await page.click('form[aria-label="New room"] button[type=submit]')

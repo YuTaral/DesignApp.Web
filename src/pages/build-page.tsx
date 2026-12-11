@@ -3,12 +3,12 @@ import { useQueryClient } from "@tanstack/react-query"
 import { Link, useNavigate, useSearch } from "@tanstack/react-router"
 import { ArrowLeftIcon, ArrowRightIcon, BoxIcon, ImageIcon } from "lucide-react"
 import { toast } from "sonner"
-import { cn } from "cn"
 
 import { Page, PageTitle } from "@/components/page"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { NativeSelect } from "@/components/ui/native-select"
 import { createPlan } from "@/features/builder/api"
 import { BuildProgress } from "@/features/builder/build-progress"
 import { changeBuildStep } from "@/features/builder/build-motion"
@@ -24,7 +24,7 @@ import { TileShapeChoice } from "@/features/builder/tile-shape-choice"
 import { useAiAvailability } from "@/features/rooms/api"
 import { useAiChoice } from "@/features/upload/use-ai-choice"
 import { errorMessage } from "@/lib/api"
-import { BUILD_MOTION, BUILD_STEP, BUILDER, FLOOR_TYPE, FLOOR_TYPE_NAMES, MESSAGES, QUERY_KEYS, ROOM_TYPE, ROOM_TYPE_NAMES, ROUTES, TILE_PATTERN, type BuildStep, type FloorType, type RoomType, type TilePattern } from "@/lib/constants"
+import { BUILD_MOTION, BUILD_STEP, BUILDER, FLOOR_TYPE, MESSAGES, QUERY_KEYS, ROOM_TYPE, ROOM_TYPE_NAMES, ROUTES, TILE_PATTERN, type BuildStep, type FloorType, type RoomType, type TilePattern } from "@/lib/constants"
 import { SwatchFan } from "@/components/swatch-fan"
 
 /** The steps before the floor plan: how to start, then the walls and the floor, or the photo. */
@@ -54,8 +54,7 @@ const STARTS = [
 /**
  * Route `/build`: building a room. First the two ways to start: from scratch, or from a photo. From scratch, step 1,
  * the walls: the room type (which decides the common objects offered), the width, length and ceiling height in
- * metres, and the walls' color. Step 2, the floor: what it is made of and its color. A to-scale outline follows the
- * choices. Then the floor plan opens. From a photo, the photo is read into a plan, which opens.
+ * metres, and the walls' color. Step 2, the floor: what it is made of and its color. Then the floor plan opens. From a photo, the photo is read into a plan, which opens.
  */
 export function BuildPage() {
   const navigate = useNavigate()
@@ -122,8 +121,6 @@ export function BuildPage() {
     }
   }
 
-  // The outline: the room's floor to scale in a 200 px box.
-  const scale = 200 / Math.max(walls.width, walls.length)
   /** A Back button to an earlier step. */
   const back = (to: Step) => (
     <Button type="button" size="lg" variant="outline" onClick={() => setStep(to)}>
@@ -211,9 +208,9 @@ export function BuildPage() {
   }
 
   return (
-    <Page className="grid gap-8 md:grid-cols-[minmax(0,1fr)_16rem]">
+    <Page>
       <form
-        className="space-y-6"
+        className="space-y-5"
         aria-label="New room"
         data-build-step={step}
         onSubmit={(event) => {
@@ -238,42 +235,34 @@ export function BuildPage() {
 
         {step === BUILD_STEP.Walls ? (
           <>
-            <fieldset className="space-y-2">
-              <legend className="text-sm font-medium">Room type</legend>
-              <div role="radiogroup" aria-label="Room type" className="flex flex-wrap gap-2">
-                {Object.values(ROOM_TYPE).map((type) => (
-                  <button
-                    key={type}
-                    type="button"
-                    role="radio"
-                    aria-checked={roomType === type}
-                    onClick={() => setRoomType(type)}
-                    className={cn(
-                      "rounded-lg border px-3 py-1.5 text-sm outline-none transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50",
-                      roomType === type && "border-primary bg-accent text-accent-foreground hover:bg-accent"
-                    )}
-                  >
-                    {ROOM_TYPE_NAMES[type]}
-                  </button>
-                ))}
+            <div className="grid gap-4 md:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="room-type">Room type</Label>
+                <NativeSelect id="room-type" aria-label="Room type" value={roomType} onChange={(event) => setRoomType(event.target.value as RoomType)}>
+                  {Object.values(ROOM_TYPE).map((type) => (
+                    <option key={type} value={type}>{ROOM_TYPE_NAMES[type]}</option>
+                  ))}
+                </NativeSelect>
               </div>
-            </fieldset>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="plan-name">Name (optional)</Label>
-              <Input id="plan-name" value={name} maxLength={80} placeholder="Such as: our living room" onChange={(event) => setName(event.target.value)} />
+              <div className="space-y-1.5">
+                <Label htmlFor="plan-name">Name (optional)</Label>
+                <Input id="plan-name" value={name} maxLength={80} placeholder="Such as: our living room" onChange={(event) => setName(event.target.value)} />
+              </div>
             </div>
 
-            <fieldset className="space-y-2">
-              <legend className="text-sm font-medium">Walls, in metres</legend>
-              <div className="grid max-w-md grid-cols-3 gap-3">
-                <NumberField label="Width" step={0.1} value={walls.width} min={BUILDER.wall.min} max={BUILDER.wall.max} onCommit={(width) => setWalls({ ...walls, width })} />
-                <NumberField label="Length" step={0.1} value={walls.length} min={BUILDER.wall.min} max={BUILDER.wall.max} onCommit={(length) => setWalls({ ...walls, length })} />
-                <NumberField label="Ceiling height" step={0.1} value={walls.height} min={BUILDER.ceiling.min} max={BUILDER.ceiling.max} onCommit={(height) => setWalls({ ...walls, height })} />
-              </div>
-            </fieldset>
+            <div className="grid items-start gap-5 md:grid-cols-2">
+              <fieldset className="space-y-2">
+                <legend className="text-sm font-medium">Walls, in metres</legend>
+                <div className="grid grid-cols-3 gap-3">
+                  <NumberField label="Width" step={0.1} value={walls.width} min={BUILDER.wall.min} max={BUILDER.wall.max} onCommit={(width) => setWalls({ ...walls, width })} />
+                  <NumberField label="Length" step={0.1} value={walls.length} min={BUILDER.wall.min} max={BUILDER.wall.max} onCommit={(length) => setWalls({ ...walls, length })} />
+                  <NumberField label="Ceiling height" step={0.1} value={walls.height} min={BUILDER.ceiling.min} max={BUILDER.ceiling.max} onCommit={(height) => setWalls({ ...walls, height })} />
+                </div>
+                <p className="text-xs text-muted-foreground tabular-nums" data-room-size>
+                  {walls.width} × {walls.length} m · {Math.round(walls.width * walls.length * 10) / 10} m²
+                </p>
+              </fieldset>
 
-            <div className="max-w-md">
               <ColorChoice label="Walls" value={wallColor} colors={BUILDER.wallColors} onPick={setWallColor} />
             </div>
 
@@ -287,19 +276,21 @@ export function BuildPage() {
           </>
         ) : (
           <>
-            <div className="max-w-md space-y-2">
-              <p className="text-sm font-medium">Floor type</p>
-              <FloorChoice value={floor.type} color={floor.color} onPick={(type) => setFloor({ ...floor, type })} />
-            </div>
-            <div className="max-w-md">
-              <FloorColorChoice type={floor.type} value={floor.color} onPick={(color) => setFloor({ ...floor, color })} />
-            </div>
-            {floor.type === FLOOR_TYPE.Tiles && (
-              <div className="max-w-md" data-build-floor-tiles>
-                <TileShapeChoice label="Tile shape" value={floorTiles} fallback={TILE_PATTERN.Grid} color={floor.color} onPick={setFloorTiles} roomDefault={false} />
+            <div className="grid items-start gap-5 md:grid-cols-2">
+              <div className="space-y-2">
+                <p className="text-sm font-medium">Floor type</p>
+                <FloorChoice value={floor.type} color={floor.color} onPick={(type) => setFloor({ ...floor, type })} />
               </div>
-            )}
-            <label className="flex max-w-md items-start gap-3 rounded-xl border p-3 text-sm" data-furnish>
+              <div className="space-y-4">
+                <FloorColorChoice type={floor.type} value={floor.color} onPick={(color) => setFloor({ ...floor, color })} />
+                {floor.type === FLOOR_TYPE.Tiles && (
+                  <div data-build-floor-tiles>
+                    <TileShapeChoice label="Tile shape" value={floorTiles} fallback={TILE_PATTERN.Grid} color={floor.color} onPick={setFloorTiles} roomDefault={false} />
+                  </div>
+                )}
+              </div>
+            </div>
+            <label className="flex items-start gap-3 rounded-xl border p-3 text-sm" data-furnish>
               <input type="checkbox" className="mt-0.5 size-4 accent-primary" checked={furnish} onChange={(event) => setFurnish(event.target.checked)} />
               <span>
                 <span className="font-medium">Start with a suggested layout</span>
@@ -321,19 +312,6 @@ export function BuildPage() {
         )}
       </form>
 
-      <figure className="hidden flex-col items-center gap-3 md:flex" aria-label="The room from above">
-        <div className="grid size-56 place-items-center">
-          <div
-            className="rounded-sm shadow-soft ring-8"
-            style={{ width: walls.width * scale, height: walls.length * scale, backgroundColor: floor.color, ["--tw-ring-color" as string]: wallColor }}
-            data-room-outline
-          />
-        </div>
-        <figcaption className="text-center text-sm text-muted-foreground tabular-nums">
-          {walls.width} × {walls.length} m · {Math.round(walls.width * walls.length * 10) / 10} m²
-          {step === BUILD_STEP.Floor && <span className="block">{FLOOR_TYPE_NAMES[floor.type]}</span>}
-        </figcaption>
-      </figure>
     </Page>
   )
 }

@@ -118,9 +118,9 @@ try {
   await page.click('[data-build-choice=walls]')
   await page.waitForSelector('form[data-build-step=walls]')
   step('Build a room’s steps are in the address, so Back goes back a step', wallsStep === '?step=walls' && backToStart === '/build', `${wallsStep} then ${backToStart}`)
-  await page.click('[role=radiogroup][aria-label="Room type"] [role=radio]:nth-child(2)') // Bedroom
-  await page.click('[role=radiogroup][aria-label="Room type"] [role=radio]:nth-child(1)') // back to Living room
-  const outline = await page.$eval('[data-room-outline]', (e) => [e.style.width, e.style.height])
+  await page.select('select[aria-label="Room type"]', await page.$eval('select[aria-label="Room type"] option:nth-child(2)', (o) => o.value)) // Bedroom
+  await page.select('select[aria-label="Room type"]', await page.$eval('select[aria-label="Room type"] option:nth-child(1)', (o) => o.value)) // back to Living room
+  const outline = await page.$eval('[data-room-size]', (e) => e.textContent.trim())
 
   await page.click('form[aria-label="New room"] button[type=submit]')
   await page.waitForSelector('form[data-build-step=floor] [data-floor-type=Tiles]')
@@ -163,7 +163,7 @@ try {
   // All the room's objects at once, A to Z, then the ceiling lights.
   step('The plan opens with the living room\u2019s objects (no windows or things to hang), all at once A to Z, then the ceiling lights, and a search',
     planSections === 'objects,ceiling' && firstPage.length === 26 && firstPage.includes('sofa') && !firstPage.includes('window') && firstPage.includes('pendant-light')
-      && sortedLists && showMore === null && lamps.join() === 'floor-lamp,ceiling-lamp' && outline[1] === '200px' && floorType === 'Tiles' && floorTiles === 'Hexagon',
+      && sortedLists && showMore === null && lamps.join() === 'floor-lamp,ceiling-lamp' && outline === '4 × 5 m · 20 m²' && floorType === 'Tiles' && floorTiles === 'Hexagon',
     `${planSections}: ${firstPage.length}, sorted ${sortedLists}, lamps ${lamps}, outline ${outline}, floor ${floorType} ${floorTiles}`)
   step('A search that empties a list says so and clears with one click (or the box’s ×)',
     cleared === '' && emptyText.startsWith('No objects match “zzz”') && afterClear.length === 26, `${emptyText} | ${afterClear.length} after clearing`)
