@@ -111,12 +111,12 @@ export function HomePage() {
             </Button>
           </div>
         </div>
-        {/* The room as a 3D plan on the left of the divider, the finished photo on its right. */}
+        {/* The same kitchen from the same camera, shown in 3D and as the generated photo. */}
         <CompareSlider
           className="aspect-[4/3] rounded-2xl border shadow-float"
-          beforeLabel="3D plan"
+          beforeLabel="3D view"
           afterLabel="AI photo"
-          before={<img src={planPicture} alt="The room as a 3D plan" width={1200} height={900} decoding="async" className="size-full object-cover" />}
+          before={<img src={planPicture} alt="Front 3D view of a kitchen with wall-to-wall cabinets, an olive island, and a plant beside the left window" width={1200} height={900} decoding="async" className="size-full object-cover" />}
           after={
             // AVIF, else WebP (each in two widths for the screen), else the JPEG; it's the first thing seen, so it loads first.
             <picture>
@@ -124,9 +124,9 @@ export function HomePage() {
               <source type="image/webp" srcSet={`${heroWebpSmall} 960w, ${heroWebp} 1600w`} sizes={HERO_SIZES} />
               <img
                 src={heroPhoto}
-                alt="A bright living room: a linen sofa, a wooden armchair, a round oak coffee table and tall windows with sheer curtains"
+                alt="Generated front photo of the same kitchen with a bare stone island and a plant beside the left window"
                 width={1600}
-                height={1195}
+                height={1200}
                 fetchPriority="high"
                 decoding="async"
                 className="size-full object-cover"

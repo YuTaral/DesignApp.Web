@@ -83,10 +83,10 @@ export function CompareSlider({
       <motion.div className="absolute inset-0" style={{ clipPath: clip }}>
         {after}
       </motion.div>
-      <span className="pointer-events-none absolute top-3 left-3 rounded-full bg-background/95 px-2.5 py-1 text-xs font-medium text-foreground shadow-soft backdrop-blur">
+      <span className="pointer-events-none absolute top-3 z-10 left-3 rounded-full bg-background/95 px-2.5 py-1 text-xs font-medium text-foreground shadow-soft backdrop-blur">
         {beforeLabel}
       </span>
-      <span className="pointer-events-none absolute top-3 right-3 rounded-full bg-background/95 px-2.5 py-1 text-xs font-medium text-primary shadow-soft backdrop-blur">
+      <span className="pointer-events-none absolute top-3 z-10 right-3 rounded-full bg-background/95 px-2.5 py-1 text-xs font-medium text-primary shadow-soft backdrop-blur">
         {afterLabel}
       </span>
       <motion.div className="pointer-events-none absolute inset-y-0 w-0.5 -translate-x-1/2 bg-background shadow-soft" style={{ left }}>
