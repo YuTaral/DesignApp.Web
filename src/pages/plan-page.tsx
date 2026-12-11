@@ -15,6 +15,7 @@ import { ProductNav, ProductScreen } from "@/features/products/product-screen"
 import { useProductSession } from "@/features/products/product-session"
 import { CatalogPanel } from "@/features/builder/catalog-panel"
 import { GenerateDialog } from "@/features/builder/generate-dialog"
+import { usePhotoAi } from "@/features/builder/use-photo-ai"
 import { Inspector } from "@/features/builder/inspector"
 import { PlanCanvas } from "@/features/builder/plan-canvas"
 import { ReplaceBanner } from "@/features/builder/replace-banner"
@@ -28,7 +29,7 @@ import { WallView } from "@/features/builder/wall-view"
 import { ViewStage, ViewTabs, type BuilderView } from "@/features/builder/view-tabs"
 import { useRoom } from "@/features/rooms/api"
 import { errorMessage, isMissing } from "@/lib/api"
-import { AI_MODE, BUILDER, MESSAGES, PHOTO_LOOK, QUERY_KEYS, ROOM_TYPE_NAMES, ROUTES, type PhotoLook, type PhotoStyle } from "@/lib/constants"
+import { AI_MODE, BUILDER, MESSAGES, PHOTO_LOOK, QUERY_KEYS, ROOM_TYPE_NAMES, ROUTES, type AiMode, type PhotoLook, type PhotoStyle } from "@/lib/constants"
 import { RoomLoader } from "@/components/room-loader"
 import { SwatchFan } from "@/components/swatch-fan"
 
@@ -93,8 +94,9 @@ function Builder({ plan }: { plan: Plan }) {
   // The room the next photos replace, while it still exists (a run replaces it once).
   const replacing = useRoom(replace).data
   const { saving, failed, gone, flush } = useAutosave(plan)
-  const make = usePhotoMaker(plan, flush, replacing?.id)
-  const makePanorama = usePanoramaMaker(plan, flush, replacing?.id)
+  const photoAi = usePhotoAi(plan)
+  const make = usePhotoMaker(plan, flush, photoAi.sent, replacing?.id)
+  const makePanorama = usePanoramaMaker(plan, flush, photoAi.sent, replacing?.id)
   const navigate = useNavigate()
   const [asking, setAsking] = useState(false)
   const uploading = useProductSession((state) => state.session !== null)
@@ -251,7 +253,7 @@ function Builder({ plan }: { plan: Plan }) {
         {plan.items.length === 0 ? (
           <p className="text-xs text-muted-foreground">Add furniture to make a photo of the room.</p>
         ) : (
-          plan.aiMode === AI_MODE.Real && (
+          photoAi.ai === AI_MODE.Real && (
             <p className="text-xs text-muted-foreground">
               Generate photo makes photos of the views you pick with the real AI (FLUX 3 Image Klein on fal.ai): about 1 cent each. Each is saved as a room, not analyzed until you ask.
             </p>
@@ -262,6 +264,8 @@ function Builder({ plan }: { plan: Plan }) {
       <GenerateDialog
         open={asking}
         plan={plan}
+        ai={photoAi.ai}
+        onAi={photoAi.choose}
         onClose={() => setAsking(false)}
         make={make}
         makePanorama={makePanorama}
@@ -432,10 +436,11 @@ function useAutosave(plan: Plan) {
  * photo's colors are brought back to the room as planned by the masks, so every view of a run shows the same colors.
  * @param plan - The room.
  * @param flush - Saves the plan now.
+ * @param ai - The AI to make it with; missing for the room's own.
  * @param replaces - The room the new room replaces in its design; missing to add a room.
  * @returns The function that makes the 360° photo.
  */
-function usePanoramaMaker(plan: Plan, flush: () => Promise<void>, replaces?: string) {
+function usePanoramaMaker(plan: Plan, flush: () => Promise<void>, ai?: AiMode, replaces?: string) {
   return async (style: PhotoStyle, instructions: string, look: PhotoLook, into?: { roomId: string; reference: PlanShot }) => {
     const spot = panoramaSpot(plan)
     const startYaw = panoramaStartYaw(plan, spot)
@@ -445,6 +450,7 @@ function usePanoramaMaker(plan: Plan, flush: () => Promise<void>, replaces?: str
       replaces: into ? undefined : replaces,
       roomId: into?.roomId,
       referenceBoxes: into && objectBoxes({ ...plan, ...into.reference }),
+      ai,
     }
 
     await flush()
@@ -461,10 +467,11 @@ function usePanoramaMaker(plan: Plan, flush: () => Promise<void>, replaces?: str
  * own view. A Realistic photo's 3D view is drawn as a flat layout sketch.
  * @param plan - The room.
  * @param flush - Saves the plan now.
+ * @param ai - The AI to make it with; missing for the room's own.
  * @param replaces - The room a run's new room replaces in its design; missing to add a room.
  * @returns The function that makes a photo of one view.
  */
-function usePhotoMaker(plan: Plan, flush: () => Promise<void>, replaces?: string) {
+function usePhotoMaker(plan: Plan, flush: () => Promise<void>, ai?: AiMode, replaces?: string) {
   return async (shot: PlanShot, style: PhotoStyle, instructions: string, photos: RunPhoto) => {
     const seen = { ...plan, ...shot }
     const realistic = photos.look === PHOTO_LOOK.Realistic
@@ -475,6 +482,7 @@ function usePhotoMaker(plan: Plan, flush: () => Promise<void>, replaces?: string
       replaces: photos.roomId ? undefined : replaces,
       referenceBoxes: photos.reference && objectBoxes({ ...plan, ...photos.reference }),
       look: photos.look,
+      ai,
     }
 
     await flush()

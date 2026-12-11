@@ -3,7 +3,6 @@ import { cn } from "cn"
 
 import { useAiAvailability } from "@/features/rooms/api"
 import { AI_MODE, type AiMode } from "@/lib/constants"
-import { useAiChoice } from "./use-ai-choice"
 
 /** The two choices. */
 const MODES: { value: AiMode; title: string; note: string; icon: typeof SparklesIcon }[] = [
@@ -12,20 +11,22 @@ const MODES: { value: AiMode; title: string; note: string; icon: typeof Sparkles
 ]
 
 /**
- * The development switch between the fake and the real AI, in the header: what new uploads, sample rooms and built
- * rooms use. Shown only when the API allows choosing (never in production), and from tablet width up (on a phone the
- * header has no room for it); icons only below desktop width.
+ * The development switch between the fake and the real AI, in the Generate photo dialog: which AI makes the photos (and,
+ * as the app's choice, what new uploads, sample rooms and built rooms use). Shown only when the API allows choosing
+ * (never in production).
+ * @param props.value - The AI in use.
+ * @param props.onChange - Picks the other AI.
+ * @param props.variant - "row": in a bordered row with what each AI costs, for a dialog; "bare": just the two buttons.
  */
-export function AiSwitch() {
+export function AiSwitch({ value, onChange, variant = "bare" }: { value: AiMode; onChange: (mode: AiMode) => void; variant?: "bare" | "row" }) {
   const availability = useAiAvailability().data
-  const [value, choose] = useAiChoice(availability)
 
-  if (!availability?.canChoose || !value) {
+  if (!availability?.canChoose) {
     return null
   }
 
-  return (
-    <div role="radiogroup" aria-label="Which AI the app uses" className="hidden rounded-lg border bg-card p-0.5 sm:flex" data-ai-switch>
+  const group = (
+    <div role="radiogroup" aria-label="Which AI the app uses" className="flex shrink-0 rounded-lg border bg-card p-0.5" data-ai-switch>
       {MODES.map(({ value: mode, title, note, icon: Icon }) => {
         const unavailable = mode === AI_MODE.Real && !availability.realAvailable
 
@@ -38,7 +39,7 @@ export function AiSwitch() {
             aria-label={title}
             disabled={unavailable}
             title={unavailable ? "Add the Anthropic and fal.ai keys to the API's user secrets first." : note}
-            onClick={() => choose(mode)}
+            onClick={() => onChange(mode)}
             className={cn(
               "flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50",
               value === mode
@@ -49,10 +50,24 @@ export function AiSwitch() {
             )}
           >
             <Icon className="size-3.5" aria-hidden />
-            <span className="hidden lg:inline">{title}</span>
+            {title}
           </button>
         )
       })}
+    </div>
+  )
+
+  if (variant === "bare") {
+    return group
+  }
+
+  return (
+    <div className="flex items-center justify-between gap-3 rounded-xl border bg-muted/40 p-3" data-ai-row>
+      <div className="min-w-0">
+        <p className="text-sm font-medium">AI</p>
+        <p className="text-xs text-pretty text-muted-foreground">{value === AI_MODE.Real ? "Real AI: Claude and FLUX; costs a few cents." : "Fake AI: free and instant, a sample photo."}</p>
+      </div>
+      {group}
     </div>
   )
 }

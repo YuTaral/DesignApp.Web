@@ -1,4 +1,5 @@
 import { HTTP_STATUS, LIMITS, MESSAGES, MIME } from "@/lib/constants"
+import { holdForRequest } from "@/stores/busy-store"
 
 /**
  * Base URL of DesignApp.Api. Empty by default: the dev server forwards /api to the API, so calls
@@ -87,17 +88,22 @@ type RequestOptions = {
  */
 async function request<T>(path: string, { method = "GET", contentType, body, signal, cache }: RequestOptions): Promise<T> {
   const headers: Record<string, string> = contentType ? { Accept: MIME.json, "Content-Type": contentType } : { Accept: MIME.json }
+  const release = holdForRequest(body)
   let response: Response
 
   try {
     response = await fetch(apiUrl(path), { method, headers, body, signal, cache })
   } catch (error) {
+    release()
+
     if (signal?.aborted) {
       throw error
     }
 
     throw toApiError(HTTP_STATUS.network, undefined)
   }
+
+  release()
 
   if (!response.ok) {
     throw toApiError(response.status, await response.json().catch(() => undefined))

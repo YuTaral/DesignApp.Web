@@ -36,6 +36,15 @@ export async function launch({ headless = !process.argv.includes('--show'), open
   })
   const page = await browser.newPage()
   const log = []
+  const click = page.click.bind(page)
+
+  // The app holds every click while a page changes or a request a click started is out (its loading indicator): a pass
+  // clicks like a person, so it waits for the hold to end first.
+  page.click = async (selector, options) => {
+    await page.waitForFunction(() => !document.querySelector('[data-busy]'), { timeout: 30000 }).catch(() => undefined)
+
+    return click(selector, options)
+  }
 
   if (openSections) {
     await page.evaluateOnNewDocument((names) => {

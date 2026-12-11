@@ -2,7 +2,9 @@ import { HeadContent, Link, Outlet, useNavigate, useRouterState } from "@tanstac
 import { HouseIcon, LayoutGridIcon, LogInIcon, LogOutIcon, MenuIcon, UserRoundIcon, RulerIcon, ImagesIcon } from "lucide-react"
 import { toast } from "sonner"
 
+import { BusyOverlay } from "@/components/busy-overlay"
 import { Logo } from "@/components/logo"
+import { ScrollTopButton } from "@/components/scroll-top-button"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { Button } from "@/components/ui/button"
 import {
@@ -14,7 +16,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { useAccount, useSignOut } from "@/features/account/api"
-import { AiSwitch } from "@/features/upload/ai-switch"
+import { useScrolledPast } from "@/components/use-scrolled-past"
 import { errorMessage } from "@/lib/api"
 import { MESSAGES, ROUTES } from "@/lib/constants"
 
@@ -30,19 +32,27 @@ const NAV = [
 const navLinkClass =
   "rounded-lg px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground data-[status=active]:bg-muted data-[status=active]:text-foreground"
 
+/** How far (px) the page scrolls before the header gets its shadow. */
+const HEADER_SHADOW_AFTER = 8
+
 /**
- * Layout of every page: sticky header with logo, navigation (a menu on a phone), the AI switch (Development), account
+ * Layout of every page: sticky header with logo, navigation (a menu on a phone), account
  * and theme, then the page, then the footer (not under the builder and the photos, which fill the window).
  */
 export function AppShell() {
   const path = useRouterState({ select: (state) => state.location.pathname })
   const fillsWindow = /^\/build\/[^/]+$/.test(path) || /^\/rooms\/[^/]+\/photos$/.test(path)
+  const scrolled = useScrolledPast(HEADER_SHADOW_AFTER)
 
   return (
     <div className="flex min-h-dvh flex-col">
       {/* Each page's title in the browser tab (set on its route). */}
       <HeadContent />
-      <header data-site-header className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur-md supports-[backdrop-filter]:bg-background/60">
+      <header
+        data-site-header
+        data-scrolled={scrolled}
+        className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur-md transition-shadow duration-300 supports-[backdrop-filter]:bg-background/60 data-[scrolled=true]:shadow-soft"
+      >
         <div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-2 px-4 sm:px-6">
           {/* A flex box rather than an inline link, so the logo sits on the same middle line as the page links. */}
           <Link to={ROUTES.home} className="mr-2 flex items-center rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
@@ -56,7 +66,6 @@ export function AppShell() {
             ))}
           </nav>
           <div className="ml-auto flex items-center gap-1">
-            <AiSwitch />
             <AccountMenu />
             <ThemeToggle />
             <PhoneMenu />
@@ -67,6 +76,8 @@ export function AppShell() {
         <Outlet />
       </main>
       {!fillsWindow && <Footer />}
+      {!fillsWindow && <ScrollTopButton />}
+      <BusyOverlay />
     </div>
   )
 }
@@ -137,7 +148,7 @@ function AccountMenu() {
     const onAuthPage = here.startsWith("/sign-in") || here.startsWith("/sign-up")
 
     return (
-      // On a phone only its icon, so the header fits with the AI switch.
+      // On a phone only its icon, so the header stays short.
       <Button variant="ghost" size="sm" asChild>
         <Link to={ROUTES.signIn} search={onAuthPage ? {} : { redirect: here }} aria-label="Sign in">
           <LogInIcon data-icon="inline-start" />

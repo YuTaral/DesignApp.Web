@@ -3,11 +3,18 @@ import { ArrowRightIcon, LayoutGridIcon, RulerIcon, SofaIcon, SparklesIcon } fro
 import { motion } from "motion/react"
 
 import heroPhoto from "@/assets/home-room.jpg"
+import planPicture from "@/assets/home-plan-3d.webp"
 import heroAvif from "@/assets/home-room-1600.avif"
 import heroAvifSmall from "@/assets/home-room-960.avif"
 import heroWebp from "@/assets/home-room-1600.webp"
 import heroWebpSmall from "@/assets/home-room-960.webp"
+import { Reveal } from "@/components/reveal"
 import { Button } from "@/components/ui/button"
+import { CompareSlider } from "@/features/home/compare-slider"
+import { Marquee } from "@/features/home/marquee"
+import { RoomCards } from "@/features/home/room-cards"
+import { SampleCarousel } from "@/features/home/sample-carousel"
+import { StatRow } from "@/features/home/stat-row"
 import { PhotoStart } from "@/features/builder/photo-start"
 import { TargetBanner } from "@/features/designs/target-banner"
 import { useTargetDesign } from "@/features/designs/use-target-design"
@@ -73,7 +80,7 @@ export function HomePage() {
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4, ease: "easeOut" }}
-        className="grid items-center gap-8 lg:grid-cols-[1fr_1.15fr] lg:gap-12"
+        className="grid items-center gap-8 rounded-3xl border bg-gradient-to-br from-accent/70 via-card to-card p-6 shadow-soft sm:p-10 lg:grid-cols-[1fr_1.15fr] lg:gap-12"
         aria-labelledby="build-heading"
         data-build-hero
       >
@@ -104,25 +111,32 @@ export function HomePage() {
             </Button>
           </div>
         </div>
-        <div className="relative">
-          {/* A soft glow in the accent color behind the photo. */}
-          <div className="absolute -inset-6 -z-10 rounded-[3rem] bg-primary/15 blur-3xl" aria-hidden />
-          {/* AVIF, else WebP (each in two widths for the screen), else the JPEG; it's the first thing seen, so it loads first. */}
-          <picture>
-            <source type="image/avif" srcSet={`${heroAvifSmall} 960w, ${heroAvif} 1600w`} sizes={HERO_SIZES} />
-            <source type="image/webp" srcSet={`${heroWebpSmall} 960w, ${heroWebp} 1600w`} sizes={HERO_SIZES} />
-            <img
-              src={heroPhoto}
-              alt="A bright living room: a linen sofa, a wooden armchair, a round oak coffee table and tall windows with sheer curtains"
-              width={1600}
-              height={1195}
-              fetchPriority="high"
-              decoding="async"
-              className="aspect-[4/3] w-full rounded-3xl border object-cover shadow-float"
-            />
-          </picture>
-        </div>
+        {/* The room as a 3D plan on the left of the divider, the finished photo on its right. */}
+        <CompareSlider
+          className="aspect-[4/3] rounded-2xl border shadow-float"
+          beforeLabel="3D plan"
+          afterLabel="AI photo"
+          before={<img src={planPicture} alt="The room as a 3D plan" width={1200} height={900} decoding="async" className="size-full object-cover" />}
+          after={
+            // AVIF, else WebP (each in two widths for the screen), else the JPEG; it's the first thing seen, so it loads first.
+            <picture>
+              <source type="image/avif" srcSet={`${heroAvifSmall} 960w, ${heroAvif} 1600w`} sizes={HERO_SIZES} />
+              <source type="image/webp" srcSet={`${heroWebpSmall} 960w, ${heroWebp} 1600w`} sizes={HERO_SIZES} />
+              <img
+                src={heroPhoto}
+                alt="A bright living room: a linen sofa, a wooden armchair, a round oak coffee table and tall windows with sheer curtains"
+                width={1600}
+                height={1195}
+                fetchPriority="high"
+                decoding="async"
+                className="size-full object-cover"
+              />
+            </picture>
+          }
+        />
       </motion.section>
+
+      <Marquee />
 
       <section aria-label="How the room builder works" className="grid gap-4 sm:grid-cols-3">
         {steps.map(({ icon: Icon, title, text }, index) => (
@@ -144,7 +158,19 @@ export function HomePage() {
         ))}
       </section>
 
-      {!target && uploadSection}
+      <Reveal>
+        <StatRow />
+      </Reveal>
+
+      <Reveal>
+        <RoomCards designId={target?.id} />
+      </Reveal>
+
+      <Reveal>
+        <SampleCarousel designId={target?.id} />
+      </Reveal>
+
+      {!target && <Reveal>{uploadSection}</Reveal>}
 
       {!target && (
         <section

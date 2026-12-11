@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from "react"
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react"
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react"
 import { cn } from "cn"
 
@@ -13,6 +13,9 @@ import { PhotoStrip } from "./photo-strip"
  * lose the click when it was pressed in its upper half.
  */
 const arrowClass = "absolute inset-y-0 my-auto rounded-full bg-background/85 shadow-soft backdrop-blur-sm hover:bg-background"
+
+/** How long (ms) a photo takes to slide in, and how far (px) it slides. */
+const SLIDE = { ms: 380, distance: 28, waitForPicture: 350 }
 
 /**
  * A position in a list that goes round: one before the first is the last, one after the last the first.
@@ -53,6 +56,8 @@ export function PhotoViewer({
   overlay?: ReactNode
 }) {
   const rootRef = useRef<HTMLElement>(null)
+  const pictureRef = useRef<HTMLImageElement>(null)
+  const lastShown = useRef(shown)
 
   // The arrow keys switch photos: not while typing, nor while a dialog asks something (unless this is in that dialog),
   // nor, for one of several viewers, while the focus and the pointer are elsewhere.
@@ -78,6 +83,64 @@ export function PhotoViewer({
     return () => window.removeEventListener("keydown", onKey)
   }, [takes.length, shown, onShow, keys])
 
+  // The photos on either side load in the background, so switching to one shows it at once.
+  useEffect(() => {
+    for (const step of [-1, 1]) {
+      const next = takes[around(shown + step, takes.length)]
+
+      if (next && takes.length > 1) {
+        new Image().src = apiUrl(next.photoUrl)
+      }
+    }
+  }, [shown, takes])
+
+  // A new photo slides in from the side it was switched towards, once it has loaded (held hidden until then).
+  useLayoutEffect(() => {
+    const picture = pictureRef.current
+    const before = lastShown.current
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+
+    lastShown.current = shown
+
+    if (!picture || before === shown || still) {
+      return
+    }
+
+    const forward = around(shown - before, takes.length) <= takes.length / 2
+    const from = forward ? SLIDE.distance : -SLIDE.distance
+    const motion = picture.animate(
+      [
+        { opacity: 0, transform: `translateX(${from}px) scale(0.985)`, filter: "blur(5px)" },
+        { opacity: 1, transform: "none", filter: "none" },
+      ],
+      { duration: SLIDE.ms, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "backwards" }
+    )
+    // Plays once: a second play() on a finished animation would start it over (the load, then the wait running out).
+    const play = () => {
+      window.clearTimeout(give)
+      picture.removeEventListener("load", play)
+
+      if (motion.playState === "paused") {
+        motion.play()
+      }
+    }
+    const give = window.setTimeout(play, SLIDE.waitForPicture)
+
+    motion.pause()
+
+    if (picture.complete) {
+      play()
+    } else {
+      picture.addEventListener("load", play, { once: true })
+    }
+
+    return () => {
+      window.clearTimeout(give)
+      picture.removeEventListener("load", play)
+      motion.cancel()
+    }
+  }, [shown, takes.length])
+
   const take = takes[shown]
   const several = takes.length > 1
 
@@ -92,6 +155,7 @@ export function PhotoViewer({
       </figcaption>
       <div className="relative overflow-hidden rounded-2xl border bg-muted">
         <img
+          ref={pictureRef}
           src={apiUrl(take.photoUrl)}
           alt={take.note || "The room"}
           className={cn("mx-auto w-full object-contain", imageClassName)}

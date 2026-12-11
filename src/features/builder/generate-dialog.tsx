@@ -9,7 +9,9 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import type { Room } from "@/features/rooms/types"
 import { errorMessage } from "@/lib/api"
-import { AI_MODE, BUILDER, PHOTO_LOOK, PHOTO_STYLE, PHOTO_STYLE_NAMES, type PhotoLook, type PhotoStyle } from "@/lib/constants"
+import { AiSwitch } from "@/features/upload/ai-switch"
+import { useBusyWhile } from "@/stores/busy-store"
+import { AI_MODE, BUILDER, PHOTO_LOOK, PHOTO_STYLE, PHOTO_STYLE_NAMES, type AiMode, type PhotoLook, type PhotoStyle } from "@/lib/constants"
 import type { Plan, PlanShot, RunPhoto } from "./api"
 import { keyOf, viewName, type Made, type Picture } from "./generate-views"
 import { PhotoLookChoice } from "./photo-look-choice"
@@ -34,6 +36,8 @@ import { ViewPicker } from "./view-picker"
  * first, and the 360° view last, into their room, copying every object from the first view, so all of them match.
  * @param props.open - Whether it is shown.
  * @param props.plan - The room.
+ * @param props.ai - The AI that makes the photos (Development: the fake or the real one).
+ * @param props.onAi - Picks the other AI.
  * @param props.onClose - Closes it.
  * @param props.make - Makes one photo of a view (saving the room first): the run's first makes the room, the others
  * (with its id, and the view of the first, their reference) are added to it.
@@ -44,6 +48,8 @@ import { ViewPicker } from "./view-picker"
 export function GenerateDialog({
   open,
   plan,
+  ai,
+  onAi,
   onClose,
   make,
   makePanorama,
@@ -51,6 +57,8 @@ export function GenerateDialog({
 }: {
   open: boolean
   plan: Plan
+  ai: AiMode
+  onAi: (mode: AiMode) => void
   onClose: () => void
   make: (shot: PlanShot, style: PhotoStyle, instructions: string, photos: RunPhoto) => Promise<Room>
   makePanorama: (style: PhotoStyle, instructions: string, look: PhotoLook, into?: { roomId: string; reference: PlanShot }) => Promise<Room>
@@ -75,7 +83,7 @@ export function GenerateDialog({
   const count = chosen.size + (panorama ? 1 : 0)
   const total = (made?.length ?? 0) + (panoramaState ? 1 : 0)
   const cents = chosen.size + (panorama ? BUILDER.panoramaCents : 0)
-  const real = plan.aiMode === AI_MODE.Real
+  const real = ai === AI_MODE.Real
 
   /**
    * What a photo is, for its room's list of photos: its view's name, and its style when not as planned.
@@ -182,6 +190,9 @@ export function GenerateDialog({
     onClose()
   }
 
+  // The loading indicator holds the app while the views are drawn, so the dialog shows complete and nothing is clicked half-drawn.
+  useBusyWhile(open && !made && !drawn && !failed)
+
   // The pictures are drawn one by one when the dialog opens (from the room as it is then, so it opens at once and fills
   // in), and the room's own view is picked.
   useEffect(() => {
@@ -267,6 +278,7 @@ export function GenerateDialog({
                 Photograph the room from one or more views. The layout, sizes and colors stay as you planned them.
               </DialogDescription>
             </DialogHeader>
+            <AiSwitch value={ai} onChange={onAi} variant="row" />
             <section className="space-y-3 border-t pt-5" aria-label="Look">
               <StepHeading number={1}>Choose the look</StepHeading>
               <PhotoLookChoice value={look} onPick={setLook} />

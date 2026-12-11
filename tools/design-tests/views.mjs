@@ -44,7 +44,7 @@ try {
   fs.mkdirSync(out, { recursive: true })
   await page.setViewport({ width: 1280, height: 820 })
   await page.goto(WEB, { waitUntil: 'networkidle0' })
-  await page.click('[data-ai-switch] [aria-label^="Real"]')
+  await page.evaluate(() => sessionStorage.setItem('designapp.ai', 'Real')) // the app's AI choice (the Generate photo dialog's switch)
   await sleep(300)
 
   for (const room of ROOMS) {

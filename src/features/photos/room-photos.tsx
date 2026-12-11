@@ -4,6 +4,7 @@ import { WandSparklesIcon } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { SwapIn } from "@/components/swap-in"
 import { PlanPreview } from "@/features/builder/plan-preview"
 import type { PhotoTake, Room } from "@/features/rooms/types"
 import { ROUTES } from "@/lib/constants"
@@ -65,7 +66,7 @@ export function RoomPhotos({
           </Button>
         </div>
       </div>
-      <div className="px-3 pb-3">
+      <SwapIn swapKey={view} className="px-3 pb-3">
         {room.planId && view === "3d" ? (
           <PlanPreview planId={room.planId} roomId={room.id} label={label} canAdd={canAdd} />
         ) : room.panorama && view === "360" ? (
@@ -75,7 +76,7 @@ export function RoomPhotos({
             {takes[index].id === room.chosenTakeId && <Badge variant="secondary">Room&apos;s photo</Badge>}
           </PhotoViewer>
         )}
-      </div>
+      </SwapIn>
     </div>
   )
 }

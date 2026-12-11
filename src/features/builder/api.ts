@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
-import type { ObjectStyle } from "@/lib/constants"
+import type { AiMode, ObjectStyle } from "@/lib/constants"
 import type { Room } from "@/features/rooms/types"
 import { getJson, retryUnlessMissing, sendForm, sendJson } from "@/lib/api"
 import {
@@ -504,7 +504,7 @@ export function generatePanorama(
   startYaw: number,
   style: PhotoStyle,
   instructions: string,
-  run: { look: PhotoLook; replaces?: string; roomId?: string; referenceBoxes?: ItemBox[] },
+  run: { look: PhotoLook; replaces?: string; roomId?: string; referenceBoxes?: ItemBox[]; ai?: AiMode },
   masks?: Blob
 ): Promise<Room> {
   const form = new FormData()
@@ -516,6 +516,10 @@ export function generatePanorama(
   form.append("startYaw", String(startYaw))
   form.append("style", style)
   form.append("look", run.look)
+
+  if (run.ai) {
+    form.append("ai", run.ai)
+  }
 
   if (masks) {
     form.append("masks", masks, "masks.png")
@@ -590,7 +594,7 @@ export function generateRoom(
   seed?: number,
   boxes?: ItemBox[],
   shot?: PlanShot,
-  photos?: { roomId?: string; note?: string; replaces?: string; referenceBoxes?: ItemBox[]; look?: PhotoLook; productReferences?: boolean },
+  photos?: { roomId?: string; note?: string; replaces?: string; referenceBoxes?: ItemBox[]; look?: PhotoLook; productReferences?: boolean; ai?: AiMode },
   masks?: Blob
 ): Promise<Room> {
   const form = new FormData()
@@ -618,6 +622,10 @@ export function generateRoom(
 
   if (photos?.productReferences) {
     form.append("productReferences", "true")
+  }
+
+  if (photos?.ai) {
+    form.append("ai", photos.ai)
   }
 
   if (shot) {

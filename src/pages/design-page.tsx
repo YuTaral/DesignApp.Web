@@ -6,6 +6,7 @@ import { cn } from "cn"
 
 import { EmptyState } from "@/components/empty-state"
 import { Page } from "@/components/page"
+import { Reveal } from "@/components/reveal"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useAccount } from "@/features/account/api"
@@ -202,7 +203,7 @@ function RoomCard({ design, room, number }: { design: Design; room: DesignRoom; 
   )
 
   return (
-    <li className={cn("group relative overflow-hidden rounded-2xl border bg-card shadow-soft", photos && "sm:col-span-2 lg:col-span-3")}>
+    <Reveal as="li" delay={(number - 1) % 3 * 0.06} className={cn("group relative overflow-hidden rounded-2xl border bg-card shadow-soft", photos && "sm:col-span-2 lg:col-span-3")}>
       {details && photos ? (
         <RoomPhotos room={details} takes={takes} label={label} canAdd={design.rooms.length < LIMITS.design.rooms} actions={removeButton}>
           <p className="min-w-0 flex-1 font-medium">{label}</p>
@@ -237,6 +238,6 @@ function RoomCard({ design, room, number }: { design: Design; room: DesignRoom; 
           )
         }}
       />
-    </li>
+    </Reveal>
   )
 }

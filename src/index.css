@@ -415,3 +415,69 @@ html[data-build-motion="enter"]::view-transition-group(room-outline) {
     .swatch-fan-card:nth-of-type(3) { transform: rotate(64deg); }
     .room-loader-roller { opacity: 0; }
 }
+
+/* The home page's strip of room types: the track holds two copies and moves by one, so it loops without a jump. */
+@keyframes marquee-slide {
+  to { transform: translateX(calc(-50% - 0.375rem)); }
+}
+
+.marquee-track {
+  animation: marquee-slide 40s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track { animation: none; }
+}
+
+/* The global loading indicator: the softened page and the room loader show only when the wait lasts more than a moment. */
+@keyframes busy-appear {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes busy-pop {
+  from { opacity: 0; transform: translateY(8px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+
+.busy-layer {
+  animation: busy-appear 0.25s ease-out 0.3s backwards;
+}
+
+.busy-card {
+  animation: busy-pop 0.3s ease-out 0.3s backwards;
+}
+
+/* The blueprint loader: each line draws in turn over the first half of 2.6 s, the rooms fill with the accent, then it fades and starts again. */
+@keyframes blueprint-draw {
+  0% { stroke-dashoffset: 1; opacity: 1; }
+  45%, 88% { stroke-dashoffset: 0; opacity: 1; }
+  100% { stroke-dashoffset: 0; opacity: 0; }
+}
+
+@keyframes blueprint-fill {
+  0%, 40% { opacity: 0; }
+  60%, 88% { opacity: 0.22; }
+  100% { opacity: 0; }
+}
+
+.blueprint-line {
+  stroke-dasharray: 1;
+  animation: blueprint-draw 2.6s ease-in-out infinite;
+  animation-delay: calc(var(--n, 0) * 0.07s);
+}
+
+.blueprint-fill {
+  fill: var(--primary);
+  opacity: 0;
+  animation: blueprint-fill 2.6s ease-in-out infinite;
+}
+
+.blueprint-fill-b { animation-delay: 0.12s; }
+.blueprint-fill-c { animation-delay: 0.24s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .blueprint-line, .blueprint-fill { animation: none; }
+  .blueprint-line { stroke-dashoffset: 0; }
+  .blueprint-fill { opacity: 0.22; }
+}

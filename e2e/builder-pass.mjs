@@ -976,7 +976,7 @@ try {
   const lookFirst = await page.$eval('[data-photo-look][aria-checked=true]', (b) => b.dataset.photoLook)
 
   await page.click('[data-photo-look=Realistic]')
-  await page.click('[data-panorama-choice]')
+  await page.$eval('[data-panorama-choice]', (e) => e.click()) // a click in the page: the pinned footer can cover the row after a scroll
   await sleep(300)
   await shot('builder-generate-realistic')
   await page.evaluate(() => {

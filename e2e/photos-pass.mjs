@@ -276,7 +276,7 @@ try {
   await page.waitForSelector('[data-plan-canvas]')
   await page.click('::-p-text(Generate photo)')
   await until(page, () => document.querySelectorAll('[data-generate-dialog] [data-view-pick]').length >= 4, { timeout: 30000, label: 'views drawn' })
-  await page.click('[data-panorama-choice]')
+  await page.$eval('[data-panorama-choice]', (e) => e.click()) // a click in the page: the pinned footer can cover the row after a scroll
   await page.click('[data-generate-dialog] [data-view-pick][aria-checked=true]')
   await sleep(300)
   await page.click('[data-generate-confirm]')

@@ -3,6 +3,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { getJson, sendJson } from "@/lib/api"
 import { API, QUERY_KEYS, TIMINGS } from "@/lib/constants"
 
+/** Marks a mutation as one that holds the whole app until it is done (the global loading indicator). */
+const BLOCKING = { blocking: true }
+
 /** Who is signed in (mirrors the API's AccountResponse). */
 export type Account = {
   /** Whether an account is signed in; otherwise the browser is a guest. */
@@ -31,6 +34,7 @@ export function useGoogleSignIn() {
   const changed = useAccountChange()
 
   return useMutation({
+    meta: BLOCKING,
     mutationFn: (accessToken: string) => sendJson<Account & { passwordRemoved: boolean }>("POST", API.googleSignIn, { accessToken }),
     onSuccess: ({ signedIn, email }) => changed({ signedIn, email }),
   })
@@ -80,6 +84,7 @@ export function useSignUp() {
   const changed = useAccountChange()
 
   return useMutation({
+    meta: BLOCKING,
     mutationFn: (credentials: Credentials) => sendJson<Account>("POST", API.signUp, credentials),
     onSuccess: changed,
   })
@@ -90,6 +95,7 @@ export function useSignIn() {
   const changed = useAccountChange()
 
   return useMutation({
+    meta: BLOCKING,
     mutationFn: (credentials: Credentials) => sendJson<Account>("POST", API.signIn, credentials),
     onSuccess: changed,
   })
@@ -100,6 +106,7 @@ export function useSignOut() {
   const changed = useAccountChange()
 
   return useMutation({
+    meta: BLOCKING,
     mutationFn: () => sendJson<void>("POST", API.signOut),
     onSuccess: () => changed({ signedIn: false, email: null }),
   })

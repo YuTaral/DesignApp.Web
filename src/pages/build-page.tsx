@@ -22,6 +22,7 @@ import type { DesignChoice, NewDesign } from "@/features/builder/api"
 import { ColorChoice, NumberField } from "@/features/builder/fields"
 import { TileShapeChoice } from "@/features/builder/tile-shape-choice"
 import { useAiAvailability } from "@/features/rooms/api"
+import { useBusyWhile } from "@/stores/busy-store"
 import { useAiChoice } from "@/features/upload/use-ai-choice"
 import { errorMessage } from "@/lib/api"
 import { BUILD_MOTION, BUILD_STEP, BUILDER, FLOOR_TYPE, MESSAGES, QUERY_KEYS, ROOM_TYPE, ROOM_TYPE_NAMES, ROUTES, TILE_PATTERN, type BuildStep, type FloorType, type RoomType, type TilePattern } from "@/lib/constants"
@@ -75,6 +76,8 @@ export function BuildPage() {
   const [floorTiles, setFloorTiles] = useState<TilePattern | null>(null)
   const [furnish, setFurnish] = useState(true)
   const [busy, setBusy] = useState(false)
+
+  useBusyWhile(busy)
   // The New design dialog: asked for, or closed by the user (it opens by itself while they have no design).
   const [asking, setAsking] = useState(false)
   const [dismissed, setDismissed] = useState(false)
