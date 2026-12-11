@@ -2,7 +2,7 @@ import { create } from "zustand"
 
 import { PRODUCTS } from "@/lib/constants"
 import type { CatalogObject } from "@/features/builder/types"
-import type { EditSource } from "@/features/builder/object-screen"
+import type { EditSource } from "@/features/builder/inspector/object-screen"
 import type { UploadedProduct } from "./api"
 
 /** What the second page is open for: a photo to upload products from (or a shared product to change), or a catalog object to add (or a plan item to edit). */

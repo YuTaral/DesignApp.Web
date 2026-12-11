@@ -15,7 +15,7 @@ try {
   for (const [n, plan] of made.entries()) {
     console.log(plan.name, plan.id, plan.status, plan.error)
     const png = await page.evaluate(async (id) => {
-      const m = await import('/src/features/builder/scene-3d.ts')
+      const m = await import('/src/features/builder/scene/scene-3d.ts')
       const saved = await (await fetch(`/api/plans/${id}`)).json()
       const blob = await m.renderGuide(saved)
 

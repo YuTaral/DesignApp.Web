@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useAccount } from "@/features/account/api"
-import { PlanList } from "@/features/builder/plan-list"
+import { PlanList } from "@/features/builder/views/plan-list"
 import { useDesigns, type Design } from "@/features/designs/api"
 import { DeleteDesignDialog, DesignCover, DesignDetailsDialog } from "@/features/designs/components"
 import { dateFormat, roomCount } from "@/features/designs/format"

@@ -878,7 +878,7 @@ try {
   const zoned = await storedOnce((plan) => plan.items.some((i) => i.shape === 'WallZone' && i.material === 'WoodPanelling'))
   const zones = zoned.items.filter((i) => i.shape.endsWith('Zone')).map((i) => `${i.shape} ${i.material}`)
   const boxed = await page.evaluate(async () => {
-    const { objectBoxes } = await import('/src/features/builder/scene-3d.ts')
+    const { objectBoxes } = await import('/src/features/builder/scene/scene-3d.ts')
     const plan = await (await fetch(`/api/plans/${location.pathname.split('/').at(-1)}`)).json()
 
     return objectBoxes(plan).map((b) => plan.items[b.item].shape)

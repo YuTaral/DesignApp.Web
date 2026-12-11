@@ -235,7 +235,7 @@ try {
 
   // A furnished non-kitchen room uses viewer lighting in both the room and Ceiling tabs.
   const usesCaptureLighting = () => page.$eval(photo, async (canvas) => {
-    const { PlanScene } = await import('/src/features/builder/scene-3d.ts')
+    const { PlanScene } = await import('/src/features/builder/scene/scene-3d.ts')
     const { BUILDER } = await import('/src/lib/constants.ts')
     const plan = await (await fetch('/api/plans/' + location.pathname.split('/').at(-1))).json()
     const offscreen = document.createElement('canvas')

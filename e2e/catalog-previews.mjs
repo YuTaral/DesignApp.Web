@@ -38,10 +38,10 @@ const { browser, page } = await launch()
 try {
   await page.goto(WEB, { waitUntil: 'domcontentloaded' })
   const products = await page.evaluate(async ({ room, selected, withPlacement }) => {
-    const { ObjectPreview } = await import('/src/features/builder/object-preview.ts')
+    const { ObjectPreview } = await import('/src/features/builder/scene/object-preview.ts')
     const { createPlan } = await import('/src/features/builder/api.ts')
-    const { inVariation, isWallShape, itemOf, withParts } = await import('/src/features/builder/builder-store.ts')
-    const { catalogDesigns } = await import('/src/features/builder/catalog-designs.ts')
+    const { inVariation, isWallShape, itemOf, withParts } = await import('/src/features/builder/room/builder-store.ts')
+    const { catalogDesigns } = await import('/src/features/builder/catalog/catalog-designs.ts')
     const { OBJECT_STYLES } = await import('/src/lib/constants.ts')
     const reply = await fetch('/api/builder/catalog/' + encodeURIComponent(room))
 

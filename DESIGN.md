@@ -119,7 +119,7 @@ builder, which stays mounted (plan, 3D view and marks are kept). Sliding takes `
 reduced motion); the hidden page is `inert`. Its footer (Cancel, Add) is sticky at the bottom; on desktop the photo and the
 fields sit side by side. Titles are serif `text-xl`, as in a dialog.
 
-The fitted kitchen (`features/builder/kitchen-fields.tsx`) adds a `Kitchen modules` fieldset to the Add / Edit page: a strip of
+The fitted kitchen (`features/builder/inspector/kitchen-fields.tsx`) adds a `Kitchen modules` fieldset to the Add / Edit page: a strip of
 its modules left to right (each as wide as it is, tall units taller, the picked one in the selected-chip style), and for the
 picked one chip rows for the floor unit, tall unit, worktop item and wall item, its width, and move / copy / remove. The page's
 grid is `grid-cols-1` below `lg` so a long strip never widens the page. A `Backsplash height` chip row sits between the strip and
@@ -130,7 +130,7 @@ height field (0 = automatic) and, for cabinets, door-style and handle chips whos
 
 - Subtle only: cards lift 2 px on hover, arrows nudge right, the home sections fade up (motion). Everything respects
   `prefers-reduced-motion` (`index.css` turns it off; use `motion-reduce:` on transitions).
-- **Builder view tabs** (Plan, Wall, Ceiling, 3D view: `features/builder/view-tabs.tsx`): a highlight slides under
+- **Builder view tabs** (Plan, Wall, Ceiling, 3D view: `features/builder/views/view-tabs.tsx`): a highlight slides under
   the chosen tab, and the new view fades in from its tab's side with a short blur (~0.3 s). The view stays mounted
   and the motion starts after the next paint (`afterPaint`), since the 3D scene takes about half a second to build.
 - **3D camera modes** (Photo and Orbit): Photo keeps wall and corner framing. Orbit opens a cutaway with a
@@ -138,7 +138,7 @@ height field (0 = automatic) and, for cabinets, door-style and handle chips whos
   the photo framing. The Ceiling tab retains its own view. Interactive room views share a soft side light,
   material reflections, and tighter shadows so details stay readable at room scale.
 - **Step changes** (Build a room: start → walls → floor → floor plan) are view transitions, started with
-  `changeBuildStep(motion, navigate)` (`features/builder/build-motion.ts`; keyframes in `index.css`). Forward slides the
+  `changeBuildStep(motion, navigate)` (`features/builder/views/build-motion.ts`; keyframes in `index.css`). Forward slides the
   step out left and the next in from the right with a short blur (~0.4 s, ease-out); Back is the mirror; the last step
   dives into the floor plan while the room outline grows into it. The header, the `BuildProgress` bar (its fills grow)
   and the outline stay in place. A new step flow reuses `changeBuildStep`. Animate the page (`root`) and give a

@@ -61,7 +61,7 @@ try {
   await page.goto(WEB, { waitUntil: 'networkidle0' })
   const fixture = await page.evaluate(async () => {
     const { createPlan } = await import('/src/features/builder/api.ts')
-    const { catalogDesigns } = await import('/src/features/builder/catalog-designs.ts')
+    const { catalogDesigns } = await import('/src/features/builder/catalog/catalog-designs.ts')
     const response = await fetch('/api/builder/catalog/Bedroom')
     const catalog = await response.json()
     const gaps = catalog.flatMap((object) => object.variants.filter((variant) => catalogDesigns(variant.label)?.length !== 5)

@@ -4,7 +4,7 @@ import { cn } from "cn"
 
 import { Button } from "@/components/ui/button"
 import { ConfirmDialog } from "@/features/designs/components"
-import { ObjectScreen } from "@/features/builder/object-screen"
+import { ObjectScreen } from "@/features/builder/inspector/object-screen"
 import type { Plan } from "@/features/builder/types"
 import { MarkScreen } from "./mark-screen"
 import { useProductSession, type ProductSession } from "./product-session"

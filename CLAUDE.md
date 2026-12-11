@@ -27,8 +27,9 @@ changes.
 ## Code conventions
 
 - **Constants:** API paths, routes, query and storage keys, limits, timings, swatches, messages and the
-  API's enums (`ROOM_STATUS`, `AI_MODE`... with derived types) live in `src/lib/constants.ts`. Compare
-  against them (`ROOM_STATUS.Ready`), never string literals. Static labels, headings, page copy and
+  API's enums (`ROOM_STATUS`, `AI_MODE`... with derived types) live in `src/lib/constants.ts`, which re-exports
+  its parts in `src/lib/constants/` (`app`, `enums`, `object-styles`, `builder`): add a value to the part it belongs
+  to, and import it from `@/lib/constants`. Compare against them (`ROOM_STATUS.Ready`), never string literals. Static labels, headings, page copy and
   Tailwind classes stay in the components.
 - A callback that spans several lines (a mutation function, an `onConfirm` handler, an effect's frame callback)
   uses a block body, `() => { ... }`, not a multi-line expression. One-line callbacks (`.map((x) => x.id)`) stay.
@@ -41,6 +42,9 @@ changes.
   it is the first or last statement of its block.
 - **Braces on every body:** `if`, `else`, `for` and `while` always take braces, even for one statement:
   `if (!plan) {` / `return` / `}`, never `if (!plan) return`. An `else` joins the closing brace: `} else {`.
-- Feature folders under `src/features/`; server state in TanStack Query, editor state in the Zustand store.
+- Feature folders under `src/features/`; server state in TanStack Query, editor state in the Zustand store. A feature
+  past about 40 files gets subfolders by kind, as `features/builder` has: `models/` (3D models), `scene/` (3D scene,
+  textures, 360°), `catalog/` (room types' objects and designs), `room/` (store and geometry), `hooks/`, `inspector/`,
+  `views/`, `photo/`; `api.ts` and `types.ts` stay at its root. A new file goes in the folder of its kind.
 - Every export gets a JSDoc comment: the Class Reference document is generated from them.
 - Scripted edits on Windows: keep each file's line endings as they were.
