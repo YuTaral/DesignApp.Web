@@ -736,6 +736,9 @@ export const STYLE_DETAILS: Partial<Record<ObjectStyle, { trim: string; finish: 
 /** A persisted style key. */
 export type ObjectStyle = keyof typeof OBJECT_STYLES
 
+/** Each style's key, to compare against (`item.style === OBJECT_STYLE.TrackArms`), never a string literal. */
+export const OBJECT_STYLE = Object.fromEntries(Object.keys(OBJECT_STYLES).map((key) => [key, key])) as { [K in ObjectStyle]: K }
+
 /** The ceiling lights the Ceiling tab adds, each its catalog object and its name there, in that order. */
 export const CEILING_LIGHTS = [
   { shape: ITEM_SHAPE.PendantLight, key: "pendant-light", name: "Pendant" },

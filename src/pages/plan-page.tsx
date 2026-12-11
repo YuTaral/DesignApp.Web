@@ -1,14 +1,12 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useState } from "react"
 import { Link, useNavigate, useParams, useSearch } from "@tanstack/react-router"
-import { useQueryClient } from "@tanstack/react-query"
 import { AlertTriangleIcon, ArrowLeftIcon, CheckIcon, ImageIcon, RulerIcon } from "lucide-react"
 import { toast } from "sonner"
 import { cn } from "cn"
 
 import { EmptyState } from "@/components/empty-state"
 import { Button } from "@/components/ui/button"
-import { generatePanorama, generateRoom, savePlan, usePlan, type Plan, type PlanShot, type RunPhoto } from "@/features/builder/api"
-import { panoramaSpot, panoramaStartYaw } from "@/features/builder/panorama-spot"
+import { usePlan, type Plan } from "@/features/builder/api"
 import { isWallItem, useBuilderStore } from "@/features/builder/builder-store"
 import { useProductImages } from "@/features/products/api"
 import { ProductNav, ProductScreen } from "@/features/products/product-screen"
@@ -16,12 +14,13 @@ import { useProductSession } from "@/features/products/product-session"
 import { CatalogPanel } from "@/features/builder/catalog-panel"
 import { GenerateDialog } from "@/features/builder/generate-dialog"
 import { usePhotoAi } from "@/features/builder/use-photo-ai"
+import { useAutosave } from "@/features/builder/use-autosave"
+import { usePanoramaMaker, usePhotoMaker } from "@/features/builder/use-photo-makers"
 import { Inspector } from "@/features/builder/inspector"
 import { PlanCanvas } from "@/features/builder/plan-canvas"
 import { ReplaceBanner } from "@/features/builder/replace-banner"
 import { UndoButtons } from "@/features/builder/undo-buttons"
 import { ViewHint } from "@/features/builder/view-hint"
-import { objectBoxes, renderGuide, renderMaskPng, renderPanorama } from "@/features/builder/scene-3d"
 import { View3d } from "@/features/builder/view-3d"
 import { RoomView } from "@/features/builder/room-view"
 import { ViewChoice } from "@/features/builder/view-choice"
@@ -29,8 +28,7 @@ import { useBuilderShortcuts } from "@/features/builder/use-builder-shortcuts"
 import { WallView } from "@/features/builder/wall-view"
 import { ViewStage, ViewTabs, type BuilderView } from "@/features/builder/view-tabs"
 import { useRoom } from "@/features/rooms/api"
-import { errorMessage, isMissing } from "@/lib/api"
-import { AI_MODE, BUILDER, MESSAGES, PHOTO_LOOK, QUERY_KEYS, ROOM_TYPE_NAMES, ROUTES, type AiMode, type PhotoLook, type PhotoStyle } from "@/lib/constants"
+import { AI_MODE, BUILDER, MESSAGES, ROOM_TYPE_NAMES, ROUTES } from "@/lib/constants"
 import { RoomLoader } from "@/components/room-loader"
 import { SwatchFan } from "@/components/swatch-fan"
 
@@ -287,211 +285,4 @@ function Builder({ plan }: { plan: Plan }) {
     <ProductScreen plan={plan} />
     </>
   )
-}
-
-/**
- * Saves the plan shortly after each change. A failed save is tried again every few seconds until it gets through
- * (the error is shown once); leaving the builder saves what is left at once, and closing the tab first asks while
- * changes aren't saved. A room deleted meanwhile (in another tab, or on another device) can't be saved: that is said
- * once, and its changes are let go, so nothing is tried again and leaving doesn't ask.
- * @param plan - The room as shown.
- * @returns Whether it is saving, whether the last save failed, whether the room was deleted, and `flush`, which saves
- *   now (resolves once saved, or at once for a deleted room).
- */
-function useAutosave(plan: Plan) {
-  const queryClient = useQueryClient()
-  const { unsaved, saved } = useBuilderStore()
-  const [saving, setSaving] = useState(false)
-  const [failed, setFailed] = useState(false)
-  // A new number after each failure, so the wait for the next try starts again.
-  const [attempt, setAttempt] = useState(0)
-  const [gone, setGone] = useState(false)
-  const latest = useRef(plan)
-
-  /**
-   * Says that the room couldn't be saved, and why.
-   * @param error - What went wrong.
-   */
-  const showFailure = (error: unknown) => {
-    toast.error(`${MESSAGES.planSaveFailed} ${errorMessage(error)}`)
-  }
-
-  /**
-   * Sends the plan as shown now.
-   * @param changes - How many changes it holds.
-   */
-  const send = async (changes: number) => {
-    const result = await savePlan(latest.current)
-
-    queryClient.setQueryData(QUERY_KEYS.plan(result.id), result)
-    saved(changes)
-  }
-
-  /**
-   * Lets the changes go when the room was deleted meanwhile, saying so the first time.
-   * @param error - Why the save failed.
-   * @param changes - How many changes there are.
-   * @returns Whether it was deleted.
-   */
-  const deleted = (error: unknown, changes: number) => {
-    if (!isMissing(error)) {
-      return false
-    }
-
-    if (!gone) {
-      toast.error(MESSAGES.planGone, { duration: Infinity })
-    }
-
-    setGone(true)
-    setFailed(false)
-    saved(changes)
-
-    return true
-  }
-
-  /** Saves the plan as shown now. */
-  const flush = async () => {
-    const changes = useBuilderStore.getState().unsaved
-
-    if (changes === 0) {
-      return
-    }
-
-    if (gone) {
-      saved(changes)
-
-      return
-    }
-
-    setSaving(true)
-
-    try {
-      await send(changes)
-      setFailed(false)
-    } catch (error) {
-      if (deleted(error, changes)) {
-        return
-      }
-
-      if (!failed) {
-        showFailure(error)
-      }
-
-      setFailed(true)
-      setAttempt((n) => n + 1)
-      throw error
-    } finally {
-      setSaving(false)
-    }
-  }
-
-  // The plan as shown now, for the saves to send.
-  latest.current = plan
-
-  useEffect(() => {
-    if (unsaved === 0) {
-      return
-    }
-
-    const timer = setTimeout(() => void flush().catch(() => {}), failed ? BUILDER.saveRetryMs : BUILDER.autosaveMs)
-
-    return () => clearTimeout(timer)
-    // flush reads the latest plan itself; a new change or a failed try restarts the wait.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [unsaved, attempt])
-
-  // Leaving the builder sends what isn't saved yet at once; closing or reloading the tab asks first while it isn't.
-  useEffect(() => {
-    const warn = (event: BeforeUnloadEvent) => {
-      if (useBuilderStore.getState().unsaved > 0) {
-        event.preventDefault()
-      }
-    }
-
-    window.addEventListener("beforeunload", warn)
-
-    return () => {
-      const changes = useBuilderStore.getState().unsaved
-
-      window.removeEventListener("beforeunload", warn)
-
-      if (changes > 0) {
-        send(changes).catch((error) => {
-          // A deleted room's changes have nowhere to go.
-          if (!isMissing(error)) {
-            showFailure(error)
-          }
-        })
-      }
-    }
-    // Set up once: everything it reads is read when it runs.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-
-  return { saving: !gone && (saving || unsaved > 0), failed, gone, flush }
-}
-
-/**
- * Makes the 360° view for Generate photo: saves the plan, draws the room's 360° 3D view from its clearest spot, and has
- * the AI make one photo of it, as a new room, or into a run's room (a Realistic run's, made after its views), copying
- * every object from the view of its first photo. A Realistic one is drawn as a flat layout sketch; either way the
- * photo's colors are brought back to the room as planned by the masks, so every view of a run shows the same colors.
- * @param plan - The room.
- * @param flush - Saves the plan now.
- * @param ai - The AI to make it with; missing for the room's own.
- * @param replaces - The room the new room replaces in its design; missing to add a room.
- * @returns The function that makes the 360° photo.
- */
-function usePanoramaMaker(plan: Plan, flush: () => Promise<void>, ai?: AiMode, replaces?: string) {
-  return async (style: PhotoStyle, instructions: string, look: PhotoLook, into?: { roomId: string; reference: PlanShot }) => {
-    const spot = panoramaSpot(plan)
-    const startYaw = panoramaStartYaw(plan, spot)
-    const realistic = look === PHOTO_LOOK.Realistic
-    const run = {
-      look,
-      replaces: into ? undefined : replaces,
-      roomId: into?.roomId,
-      referenceBoxes: into && objectBoxes({ ...plan, ...into.reference }),
-      ai,
-    }
-
-    await flush()
-    const { guide, masks, boxes } = await renderPanorama(plan, spot, realistic)
-
-    return generatePanorama(plan.id, guide, boxes, spot, startYaw, style, instructions, run, masks)
-  }
-}
-
-/**
- * Makes one photo for Generate photo: saves the plan, draws the 3D view of the chosen view and its object masks, and has
- * the AI make a photo of it in the chosen style, as a new room, its colors brought back to the plan's by the masks; a
- * run's later photos send where each object is in its first photo, for the AI to copy them from it. The plan keeps its
- * own view. A Realistic photo's 3D view is drawn as a flat layout sketch.
- * @param plan - The room.
- * @param flush - Saves the plan now.
- * @param ai - The AI to make it with; missing for the room's own.
- * @param replaces - The room a run's new room replaces in its design; missing to add a room.
- * @returns The function that makes a photo of one view.
- */
-function usePhotoMaker(plan: Plan, flush: () => Promise<void>, ai?: AiMode, replaces?: string) {
-  return async (shot: PlanShot, style: PhotoStyle, instructions: string, photos: RunPhoto) => {
-    const seen = { ...plan, ...shot }
-    const realistic = photos.look === PHOTO_LOOK.Realistic
-    // Only a run's first photo makes the room, which replaces the old one.
-    const run = {
-      roomId: photos.roomId,
-      note: photos.note,
-      replaces: photos.roomId ? undefined : replaces,
-      referenceBoxes: photos.reference && objectBoxes({ ...plan, ...photos.reference }),
-      look: photos.look,
-      ai,
-    }
-
-    await flush()
-    const guide = await renderGuide(seen, realistic)
-    const masks = await renderMaskPng(seen)
-
-    // Each object's box in the view keeps the image model to the plan's layout (it kept sizes and places better so).
-    return generateRoom(plan.id, guide, style, instructions, photos.seed, objectBoxes(seen), shot, run, masks)
-  }
 }

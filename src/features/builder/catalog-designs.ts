@@ -1,4 +1,4 @@
-import { OBJECT_STYLES, type ObjectStyle } from "@/lib/constants"
+import { OBJECT_STYLE, OBJECT_STYLES, type ObjectStyle } from "@/lib/constants"
 import { kitchenDesigns, kitchenFamilies } from "./kitchen-designs"
 import { bedroomDesigns, bedroomFamilies, bedroomFamilyForStyle } from "./bedroom-designs"
 import { bathroomDesigns, bathroomFamilies } from "./bathroom-designs"
@@ -242,16 +242,16 @@ export function objectStyleName(label: string, style: ObjectStyle) {
     return glassNames[style] ?? OBJECT_STYLES[style]
   }
 
-  if (/armchair|club chair/i.test(label) && style === "BenchSeat") {
+  if (/armchair|club chair/i.test(label) && style === OBJECT_STYLE.BenchSeat) {
     return "Single seat cushion · slim arms"
   }
 
   if (/sideboard|highboard/i.test(label)) {
-    if (style === "OpenMedia") {
+    if (style === OBJECT_STYLE.OpenMedia) {
       return "Open display shelves · low plinth"
     }
 
-    if (style === "ShakerMedia") {
+    if (style === OBJECT_STYLE.ShakerMedia) {
       return "Framed doors · open display shelf"
     }
   }
@@ -273,7 +273,7 @@ export function objectStyleName(label: string, style: ObjectStyle) {
     return boosterNames[style] ?? OBJECT_STYLES[style]
   }
 
-  if (/^black mesh office chair with armrests$/i.test(label) && style === "ShellSwivel") {
+  if (/^black mesh office chair with armrests$/i.test(label) && style === OBJECT_STYLE.ShellSwivel) {
     return "Mesh back · slim arms"
   }
 

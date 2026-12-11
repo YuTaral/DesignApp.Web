@@ -915,8 +915,8 @@ try {
     cards: document.querySelectorAll('[data-photo-style]').length,
   }))
 
-  await page.click('[data-view-pick="0:Left"]')
-  await page.click('[data-style-toggle]')
+  await clickInDialog('[data-view-pick="0:Left"]')
+  await clickInDialog('[data-style-toggle]')
   await page.waitForSelector('[data-photo-style=Boho]', { visible: true })
   // Use keyboard activation so the settled selection is independent of the pinned footer's pointer hit area.
   await page.focus('[data-photo-style=Boho]')

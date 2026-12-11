@@ -1,8 +1,8 @@
 import * as THREE from "three"
-import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js"
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js"
 
 import {
+  OBJECT_STYLE,
   BACKSPLASH,
   BUILDER,
   PRODUCTS,
@@ -16,7 +16,6 @@ import {
   CURTAIN_STYLE,
   ITEM_FORM,
   ITEM_SHAPE,
-  KITCHEN_SINK,
   STYLE_DETAILS,
   MOULDING,
   PANORAMA,
@@ -26,11 +25,12 @@ import {
   WALL_FINISH,
   ZONE,
   type FloorType,
+  type ItemShape,
   type TilePattern,
   type WallFinish,
 } from "@/lib/constants"
 import type { ItemBox, OutlinePoint, Plan, PlanItem, PlanShot, RoomFittings, WindowCovering, Worktop } from "./api"
-import { applianceFront, basinModel, builtInAppliances, cabinetFront, drawerFront, hobModel, shelfModel, sinkModel, type CabinetModelFittings } from "./cabinet-3d"
+import { cabinetFront, type CabinetModelFittings } from "./cabinet-3d"
 import { bathroomFloorPreset, bathroomWallPreset } from "./bathroom-models"
 import { diningFloorPreset } from "./dining-models"
 import { officeFloorPreset, officeWallPreset } from "./office-models"
@@ -49,10 +49,13 @@ import { kitchenFittings, kitchenFurniture, kitchenIsland } from "./kitchen-furn
 import { kitchenWallDetail } from "./kitchen-wall-models"
 import { livingWallPreset, openingPreset } from "./living-room-wall-models"
 import { coffeeTablePreset, mediaStandPreset } from "./product-models"
-import { bedroomBedFrame, bedroomFloorPreset, bedroomWallPanel } from "./bedroom-models"
-import { plantModel } from "./plant-3d"
+import { bedroomFloorPreset, bedroomWallPanel } from "./bedroom-models"
 import { isCeilingLight, isLightOn, spotGrid, trackHeads } from "./lights"
 import { onProductImageLoaded, productTexture } from "./product-texture"
+import { bevelledBox, blockAdder, material } from "./blocks-3d"
+import { pieceKit, type PieceBuilder, type PieceItem, type PieceOptions } from "./piece-kit"
+import { bedPiece, chairPiece, sofaPiece } from "./piece-seats"
+import { boxPiece, cylinderPiece, lampPiece, plantPiece, roundedPiece, rugPiece, tablePiece } from "./piece-forms"
 import { contactShadow, cornerShading, isShared, metricUvs, surface, toRelief } from "./look-3d"
 import { CUBE_FACES, type Vec3 } from "./panorama"
 import type { PanoramaJob } from "./panorama.worker"
@@ -64,7 +67,6 @@ import { archRadius, casingFor, trimBands, trimRuns } from "./trim"
 import { behindUnit, OPEN_BEHIND, ownSplashColor, splashHeight, SPLASH_TILE_METRES, type Behind } from "./worktop"
 import { paintWall, WALL_TILE_METRES, wallSurface } from "./wall-texture"
 import { isEllipticalTop } from "./table-top"
-import { tabletopGeometry } from "./table-top-3d"
 import { backsplashTilePattern, floorTilePattern, wallTilePattern } from "./tile-pattern"
 
 /**
@@ -2060,7 +2062,7 @@ function opening(plan: Plan, item: PlanItem & { wall: number }) {
       // The handle sits on the leaf's edge away from its hinge: the middle for a pair of leaves.
       const side = leaves === 2 ? (i === 0 ? 1 : -1) : 1
 
-      if (item.style === "GlazedDoor") {
+      if (item.style === OBJECT_STYLE.GlazedDoor) {
         const lower = (h - frame) * 0.49
         const panel = Math.min(leaf * 0.14, 0.10)
 
@@ -2092,44 +2094,6 @@ function opening(plan: Plan, item: PlanItem & { wall: number }) {
   group.rotation.y = wallTurn(wallOf(plan, item.wall))
 
   return group
-}
-
-/**
- * A function that adds a box to a group, casting and receiving shadows: its width, height and depth, where its middle
- * is, its look (the group's paint when missing) and, in place of the box, another shape scaled afterwards. A box's
- * edges are eased (see `bevelledBox`), so they catch the light as a real board's do.
- * @param group - The group the boxes go in.
- * @param paint - Their usual look.
- * @returns The function, which returns the mesh it added.
- */
-function blockAdder(group: THREE.Group, paint: THREE.Material) {
-  return (bw: number, bh: number, bd: number, x: number, y: number, z: number, look: THREE.Material = paint, geometry?: THREE.BufferGeometry) => {
-    const mesh = new THREE.Mesh(geometry ?? bevelledBox(bw, bh, bd), look)
-
-    mesh.position.set(x, y, z)
-    mesh.castShadow = mesh.receiveShadow = true
-    group.add(mesh)
-
-    return mesh
-  }
-}
-
-/**
- * A box with its edges eased by a few millimetres (a share of its thinnest side), so they catch a highlight; a part
- * thinner than `BUILDER.scene.bevel.thinnest` (a seam, a pane, a rail) stays a plain box.
- * @param bw - Its width, in metres.
- * @param bh - Its height.
- * @param bd - Its depth.
- */
-function bevelledBox(bw: number, bh: number, bd: number) {
-  const { share, least, most, thinnest, segments } = BUILDER.scene.bevel
-  const thinnestSide = Math.min(bw, bh, bd)
-
-  if (thinnestSide < thinnest) {
-    return new THREE.BoxGeometry(bw, bh, bd)
-  }
-
-  return new RoundedBoxGeometry(bw, bh, bd, segments, Math.min(most, Math.max(least, thinnestSide * share)))
 }
 
 /**
@@ -2330,43 +2294,6 @@ function model(item: PlanItem, behind: Behind, roomFittings: RoomFittings) {
   return group
 }
 
-/**
- * A sewn cushion with a crowned face and a piped perimeter. Rounding a unit sphere with signed powers
- * preserves its broad upholstered faces and gives a continuous curve from the crown down to the seam.
- */
-function sewnCushion(width: number, height: number, depth: number, paint: THREE.Material, upright = false) {
-  const shape = new THREE.SphereGeometry(1, 48, 28)
-  const positions = shape.getAttribute("position")
-  const group = new THREE.Group()
-  const half = [width, height, depth].map((side) => Math.max(0.001, side / 2))
-  const soften = (x: number) => Math.sign(x) * Math.pow(Math.abs(x), 0.42)
-  const seam: THREE.Vector3[] = []
-
-  for (let i = 0; i < positions.count; i++) {
-    positions.setXYZ(i, half[0] * soften(positions.getX(i)), half[1] * soften(positions.getY(i)), half[2] * soften(positions.getZ(i)))
-  }
-
-  shape.computeVertexNormals()
-  const body = new THREE.Mesh(shape, paint)
-
-  body.castShadow = body.receiveShadow = true
-  group.add(body)
-
-  for (let i = 0; i < 80; i++) {
-    const turn = 2 * Math.PI * i / 80
-    const a = soften(Math.cos(turn))
-    const b = soften(Math.sin(turn))
-
-    seam.push(upright ? new THREE.Vector3(a * half[0], b * half[1], 0) : new THREE.Vector3(a * half[0], 0, b * half[2]))
-  }
-
-  const cord = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(seam, true), 96, Math.min(0.0035, ...half.map((side) => side * 0.04)), 6, true)
-
-  group.add(new THREE.Mesh(cord, paint))
-
-  return group
-}
-
 /** Front profiles and hardware are local to the styled piece; other units keep the room defaults. */
 function styledFittings(item: PlanItem, room: RoomFittings): CabinetModelFittings {
   const kitchen = kitchenFittings(item, room)
@@ -2384,11 +2311,24 @@ function styledFittings(item: PlanItem, room: RoomFittings): CabinetModelFitting
     return room
   }
 
-  const fronts = profile.profile >= 1.25 ? CABINET_FRONTS.Shaker : item.style === "Glam" || item.style === "MidCentury" ? CABINET_FRONTS.Fluted : CABINET_FRONTS.Slab
-  const handles = fronts === CABINET_FRONTS.Shaker ? HANDLE_STYLE.CupPull : item.style === "Modern" ? HANDLE_STYLE.EdgePull : HANDLE_STYLE.Bar
-  const hardware = item.style === "Industrial" ? HARDWARE.MatteBlack : profile.finish === "brass" || item.style === "Traditional" ? HARDWARE.BrushedBrass : room.hardware
+  const fronts = profile.profile >= 1.25 ? CABINET_FRONTS.Shaker : item.style === OBJECT_STYLE.Glam || item.style === OBJECT_STYLE.MidCentury ? CABINET_FRONTS.Fluted : CABINET_FRONTS.Slab
+  const handles = fronts === CABINET_FRONTS.Shaker ? HANDLE_STYLE.CupPull : item.style === OBJECT_STYLE.Modern ? HANDLE_STYLE.EdgePull : HANDLE_STYLE.Bar
+  const hardware = item.style === OBJECT_STYLE.Industrial ? HARDWARE.MatteBlack : profile.finish === "brass" || item.style === OBJECT_STYLE.Traditional ? HARDWARE.BrushedBrass : room.hardware
 
   return { ...room, fronts, handles, hardware }
+}
+
+/** Each standing shape's model; any other shape is drawn as a box (`boxPiece`). */
+const PIECES: Partial<Record<ItemShape, PieceBuilder>> = {
+  [ITEM_SHAPE.Rounded]: roundedPiece,
+  [ITEM_SHAPE.Cylinder]: cylinderPiece,
+  [ITEM_SHAPE.Sofa]: sofaPiece,
+  [ITEM_SHAPE.Bed]: bedPiece,
+  [ITEM_SHAPE.Table]: tablePiece,
+  [ITEM_SHAPE.Chair]: chairPiece,
+  [ITEM_SHAPE.Rug]: rugPiece,
+  [ITEM_SHAPE.Plant]: plantPiece,
+  [ITEM_SHAPE.Lamp]: lampPiece,
 }
 
 /**
@@ -2398,20 +2338,9 @@ function styledFittings(item: PlanItem, room: RoomFittings): CabinetModelFitting
  * @param options - For pieces of an L: `openRight` leaves out a sofa's right arm, `chaise` makes it a seat with one arm and no back;
  * `behind` is what a worktop's backsplash meets; `fittings`, how the room is fitted (a cabinet's fronts and handles, a sink, a basin).
  */
-function piece(
-  item: Pick<PlanItem, "label" | "shape" | "width" | "depth" | "height" | "color" | "form" | "worktop" | "sheen" | "material" | "style" | "decorations" | "productId" | "kitchen">,
-  options: { openRight?: boolean; chaise?: boolean; behind?: Behind; fittings?: CabinetModelFittings }
-) {
-  const [width, d, h] = [item.width / 100, item.depth / 100, Math.max(item.height, 1) / 100]
-  const waterfall = !!item.worktop && h > BUILDER.scene.worktop.thickness
-    && (item.style === "WaterfallIsland" || BUILDER.waterfallWords.test(item.label))
-  const endThickness = Math.min(BUILDER.scene.worktop.thickness, width * 0.20)
-  // The stone end slabs own the outer faces. Inset the body to keep those faces clear of cabinet meshes.
-  const w = waterfall ? width - 2 * endThickness : width
-  const paint = surface(item.color, item.material, item.sheen)
-  const style = item.style && STYLE_DETAILS[item.style]
-  const darker = style ? surface(style.trim, style.finish, null) : material(shade(item.color, 0.78))
-  const group = new THREE.Group()
+function piece(item: PieceItem, options: PieceOptions) {
+  const kit = pieceKit(item, options)
+  const { group, width, w, d, h, bodyHeight, waterfall, paint, style, darker, block, round, dimensions } = kit
 
   // Everything standing on the floor leaves a soft shade under it (a rug lies flat, and glass casts none).
   if (item.shape !== ITEM_SHAPE.Rug && item.form !== ITEM_FORM.GlassScreen && item.form !== ITEM_FORM.GlassCubicle) {
@@ -2422,40 +2351,10 @@ function piece(
   }
 
   // A kitchen unit's worktop lies on it; a leg of an L has no wall behind it, so only the run has a backsplash.
-  const bodyHeight = Math.max(0.01, item.worktop ? h - BUILDER.scene.worktop.thickness : h)
-
   if (item.worktop && !item.kitchen) {
     group.add(worktopModel(item.worktop, width, d, h, options.behind ?? OPEN_BEHIND, backsplashTilePattern(options.fittings, item.worktop), waterfall))
   }
 
-  /** Adds a block of the object, by its size and the position of its middle. */
-  const block = blockAdder(group, paint)
-  /** Adds a soft block, with rounded edges. */
-  const soft = (bw: number, bh: number, bd: number, x: number, y: number, z: number, look: THREE.Material = paint) =>
-    block(bw, bh, bd, x, y, z, look, new RoundedBoxGeometry(bw, bh, bd, 3, Math.min(bw, bh, bd) * 0.25))
-  /** Adds a round piece, stretched to an ellipse when its sides differ. */
-  const round = (bw: number, bh: number, bd: number, y: number, top = 0.5, bottom = 0.5, look: THREE.Material = paint) => {
-    const mesh = block(1, 1, 1, 0, y, 0, look, new THREE.CylinderGeometry(top, bottom, 1, 32))
-
-    mesh.scale.set(bw, bh, bd)
-
-    return mesh
-  }
-  /** Adds a padded block whose corners are rounded by a given radius (a cushion's, a mattress's). */
-  const padded = (bw: number, bh: number, bd: number, x: number, y: number, z: number, radius: number, look: THREE.Material = paint) =>
-    block(bw, bh, bd, x, y, z, look, new RoundedBoxGeometry(bw, bh, bd, 4, Math.min(radius, bw / 2, bh / 2, bd / 2)))
-  /** Adds four square legs narrowing towards the floor, `inset` in from the corners. */
-  const taperedLegs = (legHeight: number, size: number, inset: number, look: THREE.Material = paint) => {
-    for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
-      const leg = block(1, 1, 1, sx * (w / 2 - inset - size / 2), legHeight / 2, sz * (d / 2 - inset - size / 2), look,
-        new THREE.CylinderGeometry(0.5 * Math.SQRT2, (style?.taper ?? 0.64) * 0.5 * Math.SQRT2, 1, 4))
-
-      leg.rotation.y = Math.PI / 4
-      leg.scale.set(size * (style?.profile ?? 1), legHeight, size * (style?.profile ?? 1))
-    }
-  }
-
-  const dimensions = { w, d, h }
   const picture = item.productId ? productTexture(item.productId) : null
 
   if (picture) {
@@ -2529,539 +2428,9 @@ function piece(
     return group
   }
 
-  switch (item.shape) {
-    case ITEM_SHAPE.Rounded: {
-      // A low upholstered body, recessed base and a separate seat with a welt around its edge.
-      const base = h * 0.13
-      const pad = h * 0.24
+  const draw = PIECES[item.shape] ?? boxPiece
 
-      padded(w * 0.86, base, d * 0.86, 0, base / 2, 0, base / 8, darker)
-      soft(w, h - base - pad, d, 0, (h + base - pad) / 2, 0)
-      padded(w, pad, d, 0, h - pad / 2, 0, pad * 0.38)
-      break
-    }
-    case ITEM_SHAPE.Cylinder: {
-      if (BUILDER.tableWords.test(item.label)) {
-        // A round table: its top on a pedestal with a wide foot, so it reads as a table rather than a drum.
-        const top = Math.min(0.04, h * 0.08)
-
-        round(w, top, d, h - top / 2)
-        round(0.1, h - top, 0.1, (h - top) / 2, 0.5, 0.5, darker)
-        round(w * 0.45, 0.03, d * 0.45, 0.015, 0.5, 0.5, darker)
-        break
-      }
-
-      if (!item.label.toLowerCase().includes(BUILDER.stoolWord)) {
-        // A darker rim marks its top, so its height reads (a plain cylinder came out taller in photos).
-        const rim = Math.min(0.03, h * 0.08)
-
-        round(w, h - rim, d, (h - rim) / 2)
-        round(w * 1.02, rim, d * 1.02, h - rim / 2, 0.5, 0.5, darker)
-        break
-      }
-
-      // A stool: a round seat on four slightly splayed legs joined by a footrest ring, so it reads as a stool.
-      const seat = Math.min(0.05, h * 0.1)
-
-      round(w, seat, d, h - seat / 2)
-      const leg = Math.min(0.03, w / 10)
-
-      for (let i = 0; i < 4; i++) {
-        const turn = Math.PI / 4 + (i * Math.PI) / 2
-        const [dx, dz] = [Math.cos(turn) * (w / 2 - leg) * 0.8, Math.sin(turn) * (d / 2 - leg) * 0.8]
-        const post = block(leg, h - seat, leg, dx, (h - seat) / 2, dz, darker, new THREE.CylinderGeometry(0.5, 0.5, 1, 12))
-
-        post.scale.set(leg, h - seat, leg)
-        post.rotation.set(Math.sin(turn) * 0.06, 0, -Math.cos(turn) * 0.06)
-      }
-
-      const ring = block(1, 1, 1, 0, h * 0.35, 0, darker, new THREE.TorusGeometry(0.5, 0.04, 8, 32))
-
-      ring.scale.set(w * 0.8, w * 0.8, w * 0.8)
-      ring.rotation.x = Math.PI / 2
-      break
-    }
-    case ITEM_SHAPE.Sofa: {
-      // A plinth on short tapered legs, seat cushions side by side (one per seat), back cushions leaning on a low back
-      // frame, and rounded arms, so it reads as an upholstered sofa or armchair.
-      const swivel = /swivel reading chair/i.test(item.label)
-      const foot = swivel ? Math.min(h * 0.19, 0.16) : Math.min(h * 0.16, 0.08 / (style?.profile ?? 1))
-      const seat = Math.min(0.45, h * 0.55)
-      const cushion = 0.13
-      const arm = Math.min(0.16 * (style?.profile ?? 1) * (item.style === "PillowBack" ? 1.45 : item.style === "BenchSeat" ? 0.65 : 1), w * 0.18)
-      const back = Math.min(0.24, d * 0.28)
-      const frame = Math.min(0.1, back * 0.45)
-      const armHeight = Math.min(h * 0.78, seat + 0.2)
-      const arms = options.openRight ? 1 : 2
-      const plinth = seat - cushion - foot
-      const rolled = item.style === "Traditional" || item.style === "Glam" || item.style === "RolledTufted"
-      const sideArm = (x: number) => {
-        padded(arm, armHeight - foot, d, x, foot + (armHeight - foot) / 2, 0, 0.06)
-
-        if (item.style === "TrackArms") {
-          padded(arm, h * 0.075, d * 0.96, x, armHeight, 0, h * 0.015)
-        }
-
-        if (rolled || item.style === "ChannelBack") {
-          const roll = block(1, 1, 1, x, armHeight, 0, paint, new THREE.CylinderGeometry(1, 1, 1, 32))
-
-          roll.rotation.x = Math.PI / 2
-          roll.scale.set(arm * 0.62, d * 0.98, arm * 0.62)
-        }
-      }
-      const gap = 0.012
-
-      if (swivel) {
-        round(w * 0.80, foot * 0.25, d * 0.80, foot / 8, 0.5, 0.5, darker)
-        round(w * 0.27, foot * 0.82, d * 0.27, foot * 0.61, 0.5, 0.5, darker)
-      } else {
-        taperedLegs(foot, 0.045, 0.04, darker)
-      }
-      padded(w, plinth, d, 0, foot + plinth / 2, 0, 0.02)
-
-      if (style) {
-        const rail = Math.min(0.055, plinth * 0.25)
-
-        padded(w * 0.98, rail, d * 0.99, 0, foot + rail / 2, 0, rail / 4, darker)
-      }
-
-      if (options.chaise) {
-        // The leg of a corner sofa: one long seat cushion with an arm on its outer side, its back being the run's seat.
-        const chaise = sewnCushion(w - arm - gap, cushion, d - gap, paint)
-
-        chaise.position.set(-arm / 2, seat - cushion / 2, 0)
-        group.add(chaise)
-        sideArm(w / 2 - arm / 2)
-        break
-      }
-
-      const inner = w - arms * arm
-      const seats = item.style === "Modern" || item.style === "BenchSeat" ? 1 : Math.max(1, Math.min(3, Math.round(inner / 0.7)))
-      const each = inner / seats
-      const left = -w / 2 + arm
-      const backHeight = h - seat
-
-      padded(w, h - foot - plinth - 0.06, frame, 0, foot + plinth + (h - foot - plinth - 0.06) / 2, -d / 2 + frame / 2, 0.03)
-
-      for (let n = 0; n < seats; n++) {
-        const x = left + each * (n + 0.5)
-
-        const pad = sewnCushion(each - gap, cushion, d - back + 0.04 - gap, paint)
-        const loose = item.style === "PillowBack"
-        const pillow = sewnCushion(each - gap, backHeight * (loose ? 0.83 : 0.96), (back - frame) * (loose ? 1.5 : 1), paint, true)
-
-        pad.position.set(x, seat - cushion / 2, (back - 0.04) / 2)
-        pillow.position.set(x, seat + backHeight * 0.46 - 0.02, -d / 2 + frame + (back - frame) / 2)
-        pillow.rotation.x = loose ? -0.25 : -0.12
-        pillow.rotation.z = loose ? (n % 2 ? 0.10 : -0.10) : 0
-
-        if (item.style === "ChannelBack") {
-          const channel = each / 5
-
-          for (let column = 0; column < 5; column++) {
-            padded(channel * 0.91, backHeight * 0.88, back * 0.35, x + (column - 2) * channel,
-              seat + backHeight * 0.46, -d / 2 + back * 0.94, channel * 0.40)
-          }
-        }
-
-        if (rolled || item.style === "MidCentury") {
-          for (const fraction of [-0.23, 0.23]) {
-            const button = new THREE.Mesh(new THREE.SphereGeometry(Math.min(item.style === "RolledTufted" ? 0.017 : 0.012, each * 0.04), 10, 8), darker)
-
-            button.scale.z = 0.45
-            button.position.set(each * fraction, 0, (back - frame) * 0.49)
-            pillow.add(button)
-          }
-        }
-
-        group.add(pad, pillow)
-      }
-
-      sideArm(-w / 2 + arm / 2)
-
-      if (!options.openRight) {
-        sideArm(w / 2 - arm / 2)
-      }
-
-      break
-    }
-    case ITEM_SHAPE.Bed: {
-      // A frame on low legs, a pale mattress, the bedding in the bed's color over two thirds of it with its top folded
-      // back, soft pillows against an upholstered headboard.
-      const foot = Math.min(0.07, h * 0.14)
-      const frame = Math.min(0.3, h * 0.35)
-      const mattress = Math.min(0.22, h * 0.25)
-      const head = Math.min(0.09, d * 0.05)
-      const sheet = material(BUILDER.scene.linen)
-      const pillows = w > 1.2 ? 2 : 1
-      const gap = Math.min(0.04, w * 0.18, d * 0.18)
-      const length = d - head - gap
-      const duvet = length * 0.68
-      const top = frame + mattress
-      const lying = d / 2 - duvet / 2
-      const fold = Math.min(0.22, duvet * 0.42)
-      const pillowDepth = Math.min(0.42, d * 0.24)
-      const pillowHeight = Math.min(0.14, h * 0.20)
-
-      if (!bedroomBedFrame(block, item, dimensions, { frame, foot, head }, paint, darker)) {
-        taperedLegs(foot, 0.05, 0.03, darker)
-        padded(w, frame - foot, d - head, 0, foot + (frame - foot) / 2, head / 2, 0.02, darker)
-        padded(w, h - foot, head, 0, foot + (h - foot) / 2, -d / 2 + head / 2, 0.04, darker)
-      }
-      padded(w - gap, mattress, length, 0, frame + mattress / 2, head / 2, 0.06, sheet)
-      // The bedding hangs over the mattress's sides and foot, down to the frame.
-      padded(w - 0.01, mattress + 0.05, duvet, 0, frame + (mattress + 0.05) / 2, lying, 0.03)
-      padded(w - 0.01, Math.min(0.06, mattress * 0.55), fold, 0, top + Math.min(0.04, mattress * 0.30), lying - duvet / 2 + fold / 2, 0.03)
-
-      for (let i = 0; i < pillows; i++) {
-        const span = (w - 2 * gap) / pillows
-        const x = -w / 2 + gap + span * (i + 0.5)
-        const plump = padded(span - gap, pillowHeight, pillowDepth, x, top + pillowHeight / 2,
-          -d / 2 + head + pillowDepth * 0.61, pillowHeight / 2, sheet)
-
-        plump.rotation.x = 0.18
-      }
-
-      break
-    }
-    case ITEM_SHAPE.Table: {
-      // A top with softened edges on an apron (a low table has none) and four legs narrowing to the floor.
-      const top = Math.min(0.04, h * 0.08)
-      const leg = Math.min(0.055, w / 6, d / 6)
-      const inset = Math.min(0.04, w / 12, d / 12)
-      const apron = h > 0.6 ? Math.min(0.08, h * 0.1) : 0
-      const outline = tabletopGeometry(item.form, w, d, top)
-
-      if (outline) {
-        const base = Math.min(w, d)
-        block(w, top, d, 0, h - top / 2, 0, paint, outline)
-        round(Math.min(0.08, base * 0.25), h - top, Math.min(0.08, base * 0.25), (h - top) / 2, 0.5, 0.5, style ? darker : paint)
-        round(base * 0.5, 0.03, base * 0.5, 0.015)
-
-        break
-      }
-
-      padded(w, top, d, 0, h - top / 2, 0, 0.008)
-      taperedLegs(h - top, leg, inset, style ? darker : paint)
-
-      if (apron > 0) {
-        const [span, deep] = [w - 2 * inset - leg, d - 2 * inset - leg]
-
-        block(span, apron, 0.02, 0, h - top - apron / 2, -deep / 2)
-        block(span, apron, 0.02, 0, h - top - apron / 2, deep / 2)
-        block(0.02, apron, deep, -span / 2, h - top - apron / 2, 0)
-        block(0.02, apron, deep, span / 2, h - top - apron / 2, 0)
-      }
-
-      break
-    }
-    case ITEM_SHAPE.Chair: {
-      if (item.form === ITEM_FORM.Swivel) {
-        // An office chair: five spokes on wheels, a gas column, a padded seat, a tall back leaning slightly back, and
-        // two armrests on posts, so the photo shows an office chair rather than a dining chair.
-        const seat = Math.min(0.5, h * 0.42)
-        const metal = new THREE.MeshStandardMaterial({ color: BUILDER.scene.metal, roughness: 0.35, metalness: 0.8 })
-        const frame = material(BUILDER.scene.chairFrame, 0.45)
-        const reach = Math.min(w, d) / 2
-        const pad = Math.min(0.08, (h - seat) * 0.2)
-        const backHeight = h - seat - pad
-
-        for (let i = 0; i < 5; i++) {
-          const turn = (i * 2 * Math.PI) / 5
-          const spoke = block(reach, 0.03, 0.04, (Math.sin(turn) * reach) / 2, 0.07, (Math.cos(turn) * reach) / 2, frame)
-          const wheel = block(1, 1, 1, Math.sin(turn) * reach * 0.95, 0.03, Math.cos(turn) * reach * 0.95, frame, new THREE.SphereGeometry(0.5, 12, 8))
-
-          spoke.rotation.y = turn - Math.PI / 2
-          wheel.scale.set(0.05, 0.05, 0.05)
-        }
-
-        const column = block(1, 1, 1, 0, (0.08 + seat - pad) / 2, 0, metal, new THREE.CylinderGeometry(0.5, 0.5, 1, 16))
-
-        column.scale.set(0.05, seat - pad - 0.08, 0.05)
-        padded(w * 0.9, pad, d * 0.85, 0, seat - pad / 2, d * 0.05, 0.035)
-        const back = padded(w * 0.85, backHeight, 0.08, 0, seat + backHeight / 2, -d / 2 + 0.06, 0.04)
-
-        back.rotation.x = -0.1
-        block(w * 0.3, 0.04, 0.1, 0, seat - pad - 0.02, -d / 2 + 0.1, frame)
-
-        for (const side of [-1, 1]) {
-          block(0.03, 0.2, 0.03, side * (w / 2 - 0.04), seat + 0.1, 0, frame)
-          padded(0.07, 0.035, d * 0.45, side * (w / 2 - 0.04), seat + 0.21, 0, 0.015, frame)
-        }
-
-        break
-      }
-
-      // A dining chair on four tapering legs, its back leaning back a little. Upholstered (its material a fabric or
-      // leather) it has a padded seat and a padded back on dark legs; otherwise a wooden seat with eased edges and a
-      // curved back rest on two posts rising from the back legs, so it reads as a chair from any side. A stool with a
-      // back (a bar or counter stool) has its seat at counter height, a short back above it and a footrest between its
-      // legs: at a dining chair's seat height its tall back read as a lounge seat.
-      const C = BUILDER.scene.chair
-      const stool = item.label.toLowerCase().includes(BUILDER.stoolWord)
-      const seat = stool ? h * C.stoolSeat : Math.min(C.seat, h * 0.53)
-      const rise = h - seat
-
-      if (stool) {
-        block(w * 0.8, C.leg * 0.6, C.leg * 0.6, 0, seat * C.footrest, d / 2 - C.inset - C.leg, material(C.legs, 0.5))
-      }
-
-      // A Windsor seat is wooden however it is named; a metal frame has slim black legs, wooden legs their wood's color.
-      const windsor = BUILDER.windsorWords.test(item.label)
-      const metalFrame = BUILDER.metalFrameWords.test(`${item.material ?? ""} ${item.label}`)
-
-      if (BUILDER.curvedBackWords.test(item.label)) {
-        // A curved back: a padded (or woven) shell wrapping round the back and sides of the seat, on its legs.
-        const legLook = material(metalFrame ? C.metal : BUILDER.woodLegWords.test(item.label) ? C.woodLegs : C.legs, metalFrame ? 0.35 : 0.5)
-        const radius = Math.min(w, d) / 2 - C.inset
-        const height = rise * C.backShare
-        const shell = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius * 0.92, height, 32, 1, true, Math.PI - C.wrap / 2, C.wrap), paint.clone())
-
-        ;(shell.material as THREE.Material).side = THREE.DoubleSide
-        taperedLegs(seat - C.cushion, metalFrame ? C.metalLeg : C.leg, C.inset, legLook)
-        round(w * 0.94, C.cushion, d * 0.94, seat - C.cushion / 2)
-        shell.position.set(0, seat + height / 2 - C.cushion / 2, 0)
-        group.add(shell)
-        break
-      }
-
-      if (!windsor && BUILDER.upholsteredWords.test(`${item.material ?? ""} ${item.label}`)) {
-        const legLook = material(metalFrame ? C.metal : BUILDER.woodLegWords.test(item.label) ? C.woodLegs : C.legs, metalFrame ? 0.35 : 0.5)
-
-        taperedLegs(seat - C.cushion, metalFrame ? C.metalLeg : C.leg, C.inset, legLook)
-        padded(w, C.cushion, d * 0.96, 0, seat - C.cushion / 2, d * 0.02, C.round)
-        padded(w * 0.96, rise, C.backDepth, 0, seat + rise / 2, -d / 2 + C.backDepth / 2, C.round).rotation.x = -C.lean
-        break
-      }
-
-      const post = Math.min(C.leg, w / 8, d / 8)
-      const back = -(d / 2 - C.inset - post / 2)
-
-      taperedLegs(seat - C.board, post, C.inset)
-      padded(w, C.board, d, 0, seat - C.board / 2, 0, C.board / 3)
-
-      for (const side of [-1, 1]) {
-        block(post, rise, post, side * (w / 2 - C.inset - post / 2), seat + rise / 2, back).rotation.x = -C.lean / 2
-      }
-
-      // The back rest: a strip of a circle round the sitter, its middle on the back posts and its ends on them too.
-      const radius = (w / 2 - C.inset) / Math.sin(C.curve / 2)
-      const bothSides = paint.clone()
-
-      bothSides.side = THREE.DoubleSide
-      block(1, 1, 1, 0, h - rise * C.rest / 2, back + radius, bothSides, new THREE.CylinderGeometry(1, 1, 1, 24, 1, true, Math.PI - C.curve / 2, C.curve)).scale.set(radius, rise * C.rest, radius)
-
-      // A Windsor back: thin spindles from the seat up to the curved rail, along its curve.
-      for (let s = 0; windsor && s < C.spindles; s++) {
-        const turn = Math.PI - C.curve / 2 + (C.curve * (s + 0.5)) / C.spindles
-        const length = rise * (1 - C.rest)
-        const spindle = block(1, 1, 1, radius * Math.sin(turn), seat + length / 2, back + radius + radius * Math.cos(turn), paint, new THREE.CylinderGeometry(0.5, 0.5, 1, 8))
-
-        spindle.scale.set(0.012, length, 0.012)
-      }
-
-      break
-    }
-    case ITEM_SHAPE.Rug:
-      block(w, 0.01, d, 0, 0.005, 0)
-
-      if (style) {
-        const band = Math.min(w, d) * 0.018 * style.profile
-
-        for (const side of [-1, 1]) {
-          block(w * 0.90, 0.002, band, 0, 0.011, side * d * 0.45, darker)
-          block(band, 0.002, d * 0.90, side * w * 0.45, 0.011, 0, darker)
-        }
-      }
-
-      break
-    case ITEM_SHAPE.Plant:
-      plantModel(block, { width: w, height: h, depth: d }, item.color, Math.round(item.width * 13 + item.height * 7 + item.depth), style ? darker : undefined, catalogDesign(item.label, item.style)?.index)
-      break
-    case ITEM_SHAPE.Lamp: {
-      const shadeHeight = Math.min(0.35, h * 0.25)
-
-      const frame = style ? darker : paint
-      const shadeY = h - shadeHeight / 2
-      const arc = /arc/i.test(item.label)
-      const shadeX = arc ? w * 0.29 : 0
-      const shadeW = arc ? w * 0.42 : w
-      const baseX = arc ? -w * 0.32 : 0
-
-      if (/tripod/i.test(item.label)) {
-        for (let leg = 0; leg < 3; leg++) {
-          const turn = leg * Math.PI * 2 / 3
-          const foot = new THREE.Vector3(Math.cos(turn) * w * 0.46, 0, Math.sin(turn) * d * 0.46)
-          const apex = new THREE.Vector3(0, shadeY, 0)
-          const axis = apex.clone().sub(foot)
-          const middle = foot.clone().lerp(apex, 0.5)
-          const post = block(1, 1, 1, middle.x, middle.y, middle.z, frame, new THREE.CylinderGeometry(0.012, 0.022, axis.length(), 12))
-
-          post.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), axis.normalize())
-        }
-      } else {
-        const base = round(arc ? w * 0.32 : w * 0.6, 0.03, d * 0.6, 0.015, 0.5, 0.5, frame)
-        const stem = new THREE.CatmullRomCurve3([
-          new THREE.Vector3(baseX, 0.03, 0), new THREE.Vector3(baseX, h * 0.55, 0),
-          new THREE.Vector3(arc ? (baseX + shadeX) / 2 : 0, arc ? h * 0.95 : h * 0.72, 0), new THREE.Vector3(shadeX, arc ? h - 0.015 : shadeY, 0),
-        ])
-
-        base.position.x = baseX
-        block(1, 1, 1, 0, 0, 0, frame, new THREE.TubeGeometry(stem, 32, 0.014, 10, false))
-      }
-
-      const design = catalogDesign(item.label, item.style)
-
-      if (design?.family === "lamp") {
-        shadePreset(block, { width: shadeW, height: shadeHeight, depth: d, x: shadeX, y: shadeY, z: 0 }, design.index, paint, material("#FFF1D5"))
-        break
-      }
-
-      const shadeLook = paint.clone()
-
-      shadeLook.side = THREE.DoubleSide
-      const shadeMesh = block(1, 1, 1, shadeX, shadeY, 0, shadeLook, new THREE.CylinderGeometry(0.35 * (style?.profile ?? 1), 0.5, 1, 48, 1, true))
-
-      shadeMesh.scale.set(shadeW, shadeHeight, d)
-      block(1, 1, 1, shadeX, shadeY - shadeHeight * 0.12, 0, material("#FFF1D5"), new THREE.SphereGeometry(Math.min(shadeW, d, shadeHeight) * 0.20, 16, 12))
-      break
-    }
-    default: {
-      // Several catalog pieces share a rectangular plan footprint but have distinct silhouettes in elevation.
-      if (/bench|square side table/i.test(item.label)) {
-        const seat = Math.min(0.10, h * 0.18)
-
-        taperedLegs(h - seat, Math.min(0.055, w * 0.1, d * 0.1), Math.min(0.04, d * 0.08), darker)
-        padded(w, seat, d, 0, h - seat / 2, 0, seat * 0.18)
-        break
-      }
-
-      if (/hanging rail|coat stand|towel rail/i.test(item.label)) {
-        const upright = Math.min(w, d, h) * 0.06
-        const reach = w * 0.84
-
-        for (const side of [-1, 1]) {
-          block(upright, h, upright, side * reach / 2, h / 2, 0, darker)
-          padded(upright * 2, upright, d, side * reach / 2, upright / 2, 0, upright / 3)
-        }
-
-        block(reach, upright, upright, 0, h - upright, 0)
-        break
-      }
-
-      if (/fireplace/i.test(item.label)) {
-        const jamb = w * 0.15
-        const opening = h * 0.67
-
-        for (const side of [-1, 1]) {
-          block(jamb, opening, d, side * (w - jamb) / 2, opening / 2, 0)
-        }
-
-        block(w, h - opening, d, 0, (h + opening) / 2, 0)
-        block(w - 2 * jamb, opening, d * 0.12, 0, opening / 2, -d * 0.43, material("#302B28"))
-        padded(w, h * 0.06, d, 0, h * 0.03, 0, 0.01, darker)
-        break
-      }
-
-      if (/washing machine|washer|dishwasher|fridge|refrigerator|cooker/i.test(item.label)) {
-        const glass = new THREE.MeshStandardMaterial({ color: "#283136", metalness: 0.48, roughness: 0.19 })
-        const front = d / 2
-
-        padded(w, h, d, 0, h / 2, 0, 0.018)
-        block(w * 0.90, h * 0.09, 0.012, 0, h * 0.91, front, darker)
-
-        if (/wash(?:ing machine|er)/i.test(item.label) && !/dish/i.test(item.label)) {
-          const radius = Math.min(w * 0.34, h * 0.28)
-          const door = block(1, 1, 1, 0, h * 0.48, front + 0.012, glass, new THREE.CircleGeometry(radius, 48))
-          const rim = new THREE.Mesh(new THREE.TorusGeometry(radius, radius * 0.10, 12, 48), darker)
-
-          rim.position.copy(door.position)
-          group.add(rim)
-        } else {
-          block(w * 0.92, h * 0.74, 0.014, 0, h * 0.44, front, /cooker/i.test(item.label) ? glass : paint)
-          block(w * 0.52, h * 0.022, 0.035, 0, h * 0.78, front + 0.018, darker)
-        }
-
-        break
-      }
-
-      // Under a worktop the unit stops at its underside, so the two never share a face (they would flicker).
-      const body = bodyHeight
-      // Fitted cabinetry, and furniture with doors or drawers (a wardrobe, a nightstand), gets its fronts.
-      const fitted = !!options.fittings && (isCabinet(item) || BUILDER.frontedWords.test(item.label))
-      // Fitted cabinetry stands on a plinth set back under its doors.
-      const plinth = fitted ? Math.min(BUILDER.scene.fittings.plinth.height, body * 0.15) : 0
-
-      if (!fitted && BUILDER.shelfWords.test(item.label)) {
-        // A bookcase: open shelves with books, not a closed box.
-        shelfModel(block, { width: w, height: h, depth: d }, paint, Math.round(item.width * 31 + item.height * 17 + item.depth), BUILDER.bookWords.test(item.label))
-
-        break
-      }
-
-      padded(w, body - plinth, d, 0, plinth + (body - plinth) / 2, 0, 0.009 * (style?.profile ?? 1))
-
-      if (plinth > 0) {
-        const { inset, shade: darker } = BUILDER.scene.fittings.plinth
-
-        block(w, plinth, d - inset, 0, plinth / 2, -inset / 2, material(shade(item.color, darker)))
-      }
-
-      // An island on legs has a square post at each corner, standing a little proud of its sides.
-      for (const [sx, sz] of BUILDER.islandLegWords.test(item.label) ? [[-1, -1], [1, -1], [-1, 1], [1, 1]] : []) {
-        const { post } = BUILDER.scene.island
-
-        block(post, body, post, sx * (w / 2 - post / 2 + 0.01), body / 2, sz * (d / 2 - post / 2 + 0.01))
-      }
-
-      // Fitted cabinetry gets its fronts and handles (around its built-in oven or microwave), a sink unit its sink and
-      // tap, a unit with a hob its hob, a vanity its basin.
-      if (options.fittings && fitted) {
-        const tall = !item.worktop && h > 1.2
-        const farmhouse = item.worktop && BUILDER.sinkWords.test(item.label) && options.fittings.sink === KITCHEN_SINK.Farmhouse
-        // Lower the doors and pulls below the exposed apron of a butler sink.
-        const apron = farmhouse ? Math.max(0, Math.min(body * 0.4, BUILDER.scene.fittings.sink.apron - (h - body) + 0.014)) : 0
-        const face = { width: w, bottom: plinth, top: body - 0.01 - apron, front: d / 2 }
-        const appliances = builtInAppliances(item.label)
-
-        if (appliances.length > 0) {
-          applianceFront(block, face, item.color, options.fittings, appliances, tall)
-        } else if (BUILDER.drawerWords.test(item.label)) {
-          drawerFront(block, face, item.color, options.fittings)
-        } else {
-          cabinetFront(block, face, item.color, options.fittings, tall ? "tall" : "base")
-        }
-      }
-
-      if (BUILDER.openShelfWords.test(item.label)) {
-        // An open bay at the right end of its front, over the fronts: a dark recess with shelves across it.
-        const { bayShare, bay, shelves } = BUILDER.scene.island
-        const width = Math.min(bay, w * bayShare)
-        const [x, inner] = [w / 2 - width / 2, body - plinth - 0.04]
-
-        block(width - 0.03, inner, 0.012, x, plinth + 0.02 + inner / 2, d / 2 + 0.008, material(shade(item.color, 0.45)))
-
-        for (let shelf = 1; shelf <= shelves; shelf++) {
-          block(width - 0.03, 0.022, 0.03, x, plinth + 0.02 + (inner * shelf) / (shelves + 1), d / 2 + 0.02)
-        }
-      }
-
-      if (options.fittings && item.worktop && BUILDER.sinkWords.test(item.label)) {
-        sinkModel(block, { width: w, depth: d, top: h }, options.fittings, {
-          double: /double sink/i.test(item.label), drainboard: item.style === "DrainboardSink",
-          ledge: item.style === "WorkstationSink", slimRim: item.style === "GooseneckSink",
-        })
-      }
-
-      if (options.fittings && item.worktop && isCabinet(item) && BUILDER.hobWords.test(item.label)) {
-        hobModel(block, { width: w, depth: d, top: h })
-      }
-
-      if (options.fittings && BUILDER.vanityWords.test(item.label)) {
-        basinModel(block, { width: w, depth: d, top: h }, options.fittings)
-      }
-    }
-  }
+  draw(kit)
 
   return group
 }
@@ -3116,15 +2485,6 @@ function tileMaterial(paint: (context: CanvasRenderingContext2D, size: number) =
   toRelief(context, side)
 
   return new THREE.MeshStandardMaterial({ map: texture, roughness, metalness: 0, normalMap: tiled(bumps, THREE.NoColorSpace), normalScale: new THREE.Vector2(relief, relief) })
-}
-
-/**
- * A plain material of a color, matte unless a roughness is given (see `sheenRoughness`).
- * @param color - The color, "#RRGGBB" or rgb().
- * @param roughness - How rough (unshiny) it is.
- */
-function material(color: string, roughness: number = BUILDER.scene.sheen.plain) {
-  return new THREE.MeshStandardMaterial({ color: new THREE.Color(color), roughness, metalness: 0 })
 }
 
 /**
