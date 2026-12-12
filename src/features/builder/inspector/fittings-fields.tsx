@@ -97,7 +97,7 @@ export function FittingsFields({ plan }: { plan: Plan }) {
       )}
       {vanity && <ChoiceChips label="Basin" chips={chipsOf(BASIN, BASIN_NAMES)} value={fittings.basin} onPick={(basin) => set({ basin })} attribute="basin" />}
       {tiledWorktop && (
-        <TileShapeChoice label="Kitchen backsplash tile shape" value={fittings.backsplashTiles} fallback={fittings.tiles}
+        <TileShapeChoice backsplash label="Kitchen backsplash tile shape" value={fittings.backsplashTiles} fallback={fittings.tiles}
           color={tiledWorktop.backsplashColor} onPick={(backsplashTiles) => set({ backsplashTiles })} />
       )}
       {tiles && (

@@ -14,6 +14,7 @@ export type Chip<T extends string> = {
  * A labelled row of chips to pick one of, wrapping onto more lines; the one picked is highlighted. Given a list of
  * values instead, it is a row of checkboxes, each chip on or off (`onPick` gets the chip clicked, to switch it).
  * @param props.label - What the choice is (also its name for screen readers).
+ * @param props.hideLabel - The surrounding section already shows the label.
  * @param props.chips - The choices.
  * @param props.value - The one picked (null for none), or those that are on.
  * @param props.onPick - Picks one.
@@ -23,6 +24,7 @@ export type Chip<T extends string> = {
  */
 export function ChoiceChips<T extends string>({
   label,
+  hideLabel,
   chips,
   value,
   onPick,
@@ -31,6 +33,7 @@ export function ChoiceChips<T extends string>({
   after,
 }: {
   label: string
+  hideLabel?: boolean
   chips: Chip<T>[]
   value: T | readonly T[] | null
   onPick: (value: T) => void
@@ -43,7 +46,7 @@ export function ChoiceChips<T extends string>({
 
   return (
     <div className="space-y-2">
-      <p className="text-sm font-medium">{label}</p>
+      {!hideLabel && <p className="text-sm font-medium">{label}</p>}
       <div className="flex flex-wrap gap-1.5">
         <div role={several ? "group" : "radiogroup"} aria-label={label} className="contents" {...group}>
           {chips.map((chip) => (

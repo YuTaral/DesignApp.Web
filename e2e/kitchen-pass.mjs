@@ -13,6 +13,13 @@ const click = async (selector) => {
   await page.click(selector)
 }
 
+const undo = async () => {
+  await page.keyboard.down('Control')
+  await page.keyboard.press('z')
+  await page.keyboard.up('Control')
+  await sleep(250)
+}
+
 const room = async () => {
   const id = await page.evaluate(async () => {
     const body = { roomType: 'Kitchen', name: 'Kitchen check', width: 5.2, length: 4.5, height: 2.8,
@@ -36,6 +43,41 @@ const look = async () => {
 const modules = () => page.$$eval('[data-kitchen-strip] [data-kitchen-module]', (buttons) => buttons.map((button) => button.dataset.kitchenLower))
 const pick = (index) => click('[data-kitchen-strip] [data-kitchen-module="' + index + '"]')
 const floor = (lower) => click(fields + ' [data-kitchen-lower=' + lower + ']')
+const selectedModules = () => page.$$eval('[data-kitchen-module][aria-pressed=true]', (buttons) => buttons.map((button) => Number(button.dataset.kitchenModule)))
+const watchPreview = () => page.evaluate(async () => {
+  const { ObjectPreview } = await import('/src/features/builder/scene/object-preview.ts')
+  const show = ObjectPreview.prototype.show
+
+  ObjectPreview.prototype.show = function (...args) {
+    window.kitchenPreview = this
+    show.apply(this, args)
+  }
+})
+// Pick a point over the actual mesh so the interaction uses the live canvas and its current camera.
+const modulePoint = async (index) => {
+  const point = await page.$eval('[data-object-preview] canvas', (canvas, index) => {
+    canvas.scrollIntoView({ block: 'center' })
+    const box = canvas.getBoundingClientRect()
+
+    for (let y = box.top + 10; y < box.bottom - 10; y += 6) {
+      for (let x = box.left + 10; x < box.right - 10; x += 6) {
+        if (window.kitchenPreview?.pickKitchenModule(x, y) === index) return { x, y }
+      }
+    }
+  }, index)
+
+  assert.ok(point, `module ${index} has a visible 3D surface`)
+  return point
+}
+const pickIn3d = async (index) => {
+  const { x, y } = await modulePoint(index)
+  await page.mouse.click(x, y)
+}
+const themeShot = async (name, dark) => {
+  await page.evaluate((dark) => document.documentElement.classList.toggle('dark', dark), dark)
+  await sleep(250)
+  await shot(name)
+}
 const save = async (selector) => {
   await click(selector)
   await until(page, () => !document.querySelector('[data-add-object-dialog]') && !!document.querySelector('[data-save-state=saved]'), { label: 'plan saved' })
@@ -49,10 +91,17 @@ try {
   await page.waitForSelector(dialog + ' [data-kitchen-fields]')
   assert.deepEqual(await modules(), ['TallFridge', 'Drawers', 'Sink', 'Dishwasher', 'Hob'])
   assert.equal(await page.$eval(dialog + ' input[aria-label="Width"]', (input) => input.value), '300')
+  assert.equal(await page.$('[data-kitchen-lower=DoubleOvenTower]'), null)
+  assert.equal(await page.$('[data-kitchen-lower-handles]'), null, 'the fridge has fixed hardware')
   await shot('kitchen-add-start')
   console.log('PASS the fitted kitchen opens the add page with its starting modules')
 
   await pick(1)
+  await click('[data-kitchen-unit=tall]')
+  assert.equal((await modules())[1], 'TallCabinet')
+  assert.equal(await page.$(fields + ' [data-kitchen-lower=Oven]'), null)
+  await undo()
+  assert.equal((await modules())[1], 'Drawers')
   await floor('Oven')
   await pick(0)
   await floor('OvenTower')
@@ -69,13 +118,17 @@ try {
 
   // Resizing the whole kitchen keeps every module inside its limits and adds up to the width.
   const widths = () => page.$$eval('[data-kitchen-strip] [data-kitchen-module] span:last-child', (spans) => spans.map((span) => Number(span.textContent)))
-  const setWidth = async (value) => {
-    await click(dialog + ' input[aria-label="Width"]')
+  const typeInto = async (selector, value) => {
+    await click(selector)
     await page.keyboard.down('Control')
     await page.keyboard.press('a')
     await page.keyboard.up('Control')
     await page.keyboard.type(String(value))
     await page.keyboard.press('Tab')
+  }
+
+  const setWidth = async (value) => {
+    await typeInto(dialog + ' input[aria-label="Width"]', value)
     await sleep(300)
   }
 
@@ -100,15 +153,6 @@ try {
   console.log('PASS a module moves, copies and is removed')
 
   // Two rows of wall cabinets in different heights and door styles, and a backsplash up to the wall cabinets.
-  const typeInto = async (selector, value) => {
-    await click(selector)
-    await page.keyboard.down('Control')
-    await page.keyboard.press('a')
-    await page.keyboard.up('Control')
-    await page.keyboard.type(String(value))
-    await page.keyboard.press('Tab')
-  }
-
   await pick(5)
   assert.equal(await page.$(fields + ' [data-kitchen-row=upper2]'), null, 'a hood has no second row')
   await pick(3)
@@ -120,6 +164,18 @@ try {
     assert.notEqual(await look(), before, what + ' shows in the 3D view')
   }
 
+  await same(() => click('[data-kitchen-lower-handles=CupPull]'), 'floor handles')
+  for (const row of ['base', 'middle', 'upper', 'upper2']) {
+    const toggle = '[data-panel-section=kitchen-' + row + '] [data-section-toggle]'
+
+    await click(toggle)
+    await sleep(350)
+    assert.equal(await page.$('#panel-kitchen-' + row), null)
+    await click(toggle)
+    await sleep(350)
+  }
+  assert.ok(await page.$('[data-kitchen-lower-handles=CupPull][aria-checked=true]'))
+  console.log('PASS the four sections fold and keep their values')
   await same(() => click('[data-kitchen-panel=ToWallCabinets]'), 'a backsplash up to the wall cabinets')
   await same(() => click('[data-kitchen-panel=ToTop]'), 'a backsplash up the whole wall')
   await same(() => click('[data-kitchen-panel=Standard]'), 'the usual backsplash')
@@ -151,6 +207,7 @@ try {
   const two = kitchen.kitchen.columns[3]
 
   assert.equal(kitchen.kitchen.panel, 'ToWallCabinets')
+  assert.equal(two.lowerHandles, 'CupPull')
   assert.equal(two.upper2, 'Cabinet')
   assert.equal(two.upper2Style.color, '#2E4057')
   assert.equal(two.upperStyle.height, 60)
@@ -158,22 +215,66 @@ try {
 
   assert.equal(kitchen.label, 'fitted kitchen')
   assert.deepEqual(kitchen.kitchen.columns.map((column) => column.lower), ['OvenTower', 'Oven', 'UnderFridge', 'Sink', 'Dishwasher', 'Hob'])
-  assert.deepEqual({ ...kitchen.kitchen.columns[1], width: 60 }, { width: 60, lower: 'Oven', middle: 'None', upper: 'Cabinet', upper2: 'None', upperStyle: { height: 0, front: null, handles: null, color: null }, upper2Style: { height: 0, front: null, handles: null, color: null } })
+  assert.deepEqual({ ...kitchen.kitchen.columns[1], width: 60 }, { width: 60, lower: 'Oven', lowerHandles: null, middle: 'None', upper: 'Cabinet', upper2: 'None', upperStyle: { height: 0, front: null, handles: null, color: null }, upper2Style: { height: 0, front: null, handles: null, color: null } })
   assert.equal(kitchen.kitchen.columns.reduce((sum, column) => sum + column.width, 0), kitchen.width)
   assert.equal(kitchen.worktop.material, 'quartz')
   console.log('PASS the added kitchen is stored with its modules and worktop')
 
   await page.reload({ waitUntil: 'networkidle0' })
+  await watchPreview()
   await click('[data-plan-canvas] [data-item="0"]')
   await click('[data-edit-object]')
   await page.waitForSelector(dialog + ' [data-kitchen-fields]')
   assert.deepEqual(await modules(), ['OvenTower', 'Oven', 'UnderFridge', 'Sink', 'Dishwasher', 'Hob'])
   assert.equal(await page.$$eval(dialog + ' [data-worktop-fields]', (found) => found.length), 1, 'one worktop section')
+  await pick(3)
+  assert.ok(await page.$('[data-kitchen-lower-handles=CupPull][aria-checked=true]'))
   await pick(5)
   await click(fields + ' [data-kitchen-upper=Hood]')
   await click(fields + ' [data-kitchen-upper=OpenShelves]')
+  await pickIn3d(1)
+  assert.deepEqual(await selectedModules(), [1])
+  await page.keyboard.down('Control')
+  await pickIn3d(3)
+  await page.keyboard.up('Control')
+  assert.deepEqual(await selectedModules(), [1, 3])
+  const drag = await modulePoint(3)
+  await page.mouse.move(drag.x, drag.y)
+  await page.mouse.down()
+  await page.mouse.move(drag.x + 45, drag.y + 20, { steps: 5 })
+  await page.mouse.up()
+  assert.deepEqual(await selectedModules(), [1, 3], 'orbiting does not alter selection')
+  await page.mouse.wheel({ deltaY: -120 })
+  await sleep(350)
+  const second = fields + ' [data-kitchen-upper2=GlassCabinet]'
+  const view = () => page.evaluate(() => ({
+    camera: window.kitchenPreview.camera.position.toArray(),
+    target: window.kitchenPreview.controls.target.toArray(),
+    scroll: document.querySelector('[data-product-screen]').scrollTop,
+  }))
+
+  await page.$eval(second, (button) => button.scrollIntoView({ block: 'center' }))
+  const before = await view()
+
+  await page.click(second)
+  await sleep(400)
+  assert.deepEqual(await view(), before, 'second row keeps orbit, zoom and scroll')
+  await undo()
+  assert.deepEqual(await selectedModules(), [1, 3])
+  assert.deepEqual(await view(), before)
+  console.log('PASS editing and undoing a second row preserves camera and scroll')
+  await click(fields + ' [data-kitchen-upper-handles=Bar]')
+  await typeInto(fields + ' input[aria-label="Module width (cm)"]', 65)
+  await themeShot('kitchen-3d-multi-select-desktop', false)
+  await themeShot('kitchen-3d-multi-select-desktop-dark', true)
   await save('[data-save-object]')
-  assert.equal((await stored()).items[0].kitchen.columns[5].upper, 'OpenShelves')
+  const edited = (await stored()).items[0].kitchen.columns
+  assert.equal(edited[3].lowerHandles, 'CupPull')
+  assert.equal(edited[5].upper, 'OpenShelves')
+  assert.deepEqual([edited[1].width, edited[3].width], [65, 65])
+  assert.deepEqual([edited[1].upperStyle.handles, edited[3].upperStyle.handles, edited[3].upperStyle.height], ['Bar', 'Bar', 60])
+  assert.equal(edited[2].width, kitchen.kitchen.columns[2].width)
+  console.log('PASS clicking and Ctrl-clicking the 3D kitchen selects modules and saves a shared width and handle change')
   console.log('PASS editing a fitted kitchen keeps its modules and saves a change')
 
   // A new type of run starts again with its own modules.
@@ -182,12 +283,15 @@ try {
   await page.select(dialog + ' select[aria-label=Type]', 'compact')
   assert.deepEqual(await modules(), ['Cabinet', 'Sink', 'Hob'])
   assert.equal(await page.$eval(dialog + ' input[aria-label="Width"]', (input) => input.value), '180')
+  await undo()
+  assert.deepEqual(await modules(), edited.map((column) => column.lower))
   await click(dialog + ' [data-add-cancel]')
   console.log('PASS a different run length starts with its own modules')
 
   for (const width of [390, 320]) {
     await page.setViewport({ width, height: 800 })
     await page.reload({ waitUntil: 'networkidle0' })
+    await watchPreview()
     await click('[data-plan-canvas] [data-item="0"]')
     await click('[data-edit-object]')
     await page.waitForSelector(dialog + ' [data-kitchen-fields]')
@@ -196,6 +300,27 @@ try {
     const wide = fits ? [] : await page.$$eval('[data-product-screen] *', (all) => all.filter((e) => e.getBoundingClientRect().right > innerWidth + 0.5).map((e) => e.tagName + '.' + String(e.className).slice(0, 50)).slice(0, 6))
 
     assert.ok(fits, 'kitchen page fits at ' + width + ' px: ' + wide.join(' | '))
+    const fold = '[data-panel-section=kitchen-layout] [data-section-toggle]'
+
+    await click(fold)
+    await sleep(350)
+    assert.equal(await page.$('[data-kitchen-panel]'), null)
+    await click('[data-kitchen-unit=base]')
+    await click('[data-kitchen-undo]')
+    assert.equal((await modules())[0], 'OvenTower')
+    await click(fold)
+    await sleep(350)
+    await click('[data-kitchen-multi-select]')
+    await pickIn3d(2)
+    assert.deepEqual(await selectedModules(), [0, 2])
+    await themeShot('kitchen-3d-multi-select-phone-' + width, false)
+    await themeShot('kitchen-3d-multi-select-phone-dark-' + width, true)
+    await click('[data-kitchen-unselect]')
+    assert.deepEqual(await selectedModules(), [])
+    assert.equal(await page.$(fields), null)
+    assert.ok(await page.$('[data-kitchen-unselect]:disabled'))
+    await pickIn3d(2)
+    assert.deepEqual(await selectedModules(), [2])
     await click(dialog + ' [data-add-cancel]')
     console.log('PASS kitchen controls fit at ' + width + ' px')
   }

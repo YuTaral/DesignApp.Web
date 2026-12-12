@@ -105,6 +105,8 @@ export type KitchenColumn = {
   /** Its width along the run, in cm: a share of the object's width. */
   width: number
   lower: KitchenLower
+  /** Base or tall cabinet handles, inherited from the room when absent. */
+  lowerHandles?: HandleStyle | null
   middle: KitchenMiddle
   /** What hangs on the wall: the first (lower) row. */
   upper: KitchenUpper

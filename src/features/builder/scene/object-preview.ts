@@ -8,6 +8,8 @@ import { hasParts, isWallItem, isWallShape, legSide } from "../room/builder-stor
 import { isCeilingLight } from "../room/lights"
 import { dispose, objectModel, openingWallModel } from "./scene-3d"
 
+const MODULE_OUTLINE = "#C76C42"
+
 /**
  * One object in 3D on its own, for the add dialog: lit without a ground shadow, turned all the way round (and over) by dragging,
  * zoomed by the wheel or a pinch. Showing a new version of the object (another type, color, material or size) keeps the
@@ -26,7 +28,9 @@ export class ObjectPreview {
   private context: THREE.Group | null = null
   private shown: THREE.Object3D | null = null
   private fitted = false
+  private kitchenSize: string | null = null
   private wallKey: string | null = null
+  private readonly moduleOutlines: THREE.Box3Helper[] = []
   private initialPolar: number = BUILDER.preview.polar
   private initialAzimuth: number = BUILDER.preview.azimuth
 
@@ -90,6 +94,9 @@ export class ObjectPreview {
     const P = BUILDER.preview
     const onWall = !!wallContext && isWallItem(item)
     const wallKey = onWall ? plan.id + "/" + item.wall : null
+    // Row and finish edits replace geometry, but must leave the user's orbit and zoom untouched.
+    const kitchenSize = item.kitchen ? [item.width, item.height, item.depth].join("/") : null
+    const keepKitchenView = kitchenSize !== null && kitchenSize === this.kitchenSize && this.fitted
     const keepWallView = wallKey !== null && wallKey === this.wallKey && this.fitted
     const next = onWall ? openingWallModel(plan, item, this.renderer.capabilities.getMaxAnisotropy(), wallContext.replaced)
       : objectModel(plan, item)
@@ -120,6 +127,7 @@ export class ObjectPreview {
       this.fitted = false
     }
 
+    this.kitchenSize = kitchenSize
     this.bounds = bounds.clone()
     if (this.withPlacement) {
       this.placeContext(plan, item, next, mounted, ceiling, floorToCeiling)
@@ -130,6 +138,7 @@ export class ObjectPreview {
     Object.assign(shadow, { left: -radius, right: radius, top: radius, bottom: -radius, near: radius, far: radius * 5 })
     shadow.updateProjectionMatrix()
 
+    this.clearModuleOutlines()
     if (this.shown) {
       this.scene.remove(this.shown)
       dispose(this.shown)
@@ -138,11 +147,58 @@ export class ObjectPreview {
     this.shown = next
     this.scene.add(next)
 
-    if (keepWallView) {
+    if (keepWallView || keepKitchenView) {
       this.draw()
     } else {
       this.fit()
     }
+  }
+
+  /** Finds the kitchen module whose geometry is visible at a point on the canvas. */
+  pickKitchenModule(clientX: number, clientY: number): number | undefined {
+    if (!this.shown) {
+      return
+    }
+
+    const rect = this.renderer.domElement.getBoundingClientRect()
+    const pointer = new THREE.Vector2((2 * (clientX - rect.left)) / rect.width - 1, 1 - (2 * (clientY - rect.top)) / rect.height)
+    const ray = new THREE.Raycaster()
+
+    ray.setFromCamera(pointer, this.camera)
+    const hit = ray.intersectObject(this.shown).find(({ object }) => object.visible)
+
+    for (let part: THREE.Object3D | null = hit?.object ?? null; part && part !== this.shown; part = part.parent) {
+      if (typeof part.userData.kitchenModule === "number") {
+        return part.userData.kitchenModule
+      }
+    }
+  }
+
+  /** Highlights the selected modules without changing the model or the camera. */
+  highlightKitchenModules(selected: readonly number[]) {
+    this.clearModuleOutlines()
+    this.shown?.traverse((part) => {
+      if (typeof part.userData.kitchenModule === "number" && selected.includes(part.userData.kitchenModule)) {
+        const bounds = new THREE.Box3().setFromObject(part).expandByScalar(0.008)
+        const outline = new THREE.Box3Helper(bounds, MODULE_OUTLINE)
+
+        ;(outline.material as THREE.LineBasicMaterial).depthTest = false
+        outline.renderOrder = 1
+        this.moduleOutlines.push(outline)
+        this.scene.add(outline)
+      }
+    })
+    this.draw()
+  }
+
+  /** Releases the outlines when the selection or the model changes. */
+  private clearModuleOutlines() {
+    for (const outline of this.moduleOutlines) {
+      this.scene.remove(outline)
+      outline.dispose()
+    }
+
+    this.moduleOutlines.length = 0
   }
 
   /**
@@ -159,6 +215,7 @@ export class ObjectPreview {
 
   /** Frees the GPU memory and the WebGL context (browsers allow only a few at a time). */
   dispose() {
+    this.clearModuleOutlines()
     if (this.shown) {
       dispose(this.shown)
     }

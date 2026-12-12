@@ -13,7 +13,7 @@ import { MESSAGES } from "@/lib/constants"
  * A number field that takes the value once it is a number in range; until then the typing stays as typed, and leaving
  * the field shows the value in use again.
  * @param props.label - Its label.
- * @param props.value - The value in use.
+ * @param props.value - The value in use, or null when the selected items have different values.
  * @param props.min - The lowest value taken.
  * @param props.max - The highest value taken.
  * @param props.step - The arrows' step.
@@ -28,7 +28,7 @@ export function NumberField({
   onCommit,
 }: {
   label: string
-  value: number
+  value: number | null
   min: number
   max: number
   step?: number
@@ -36,6 +36,7 @@ export function NumberField({
 }) {
   // What is being typed; null while the field isn't being typed in, so it shows the value in use.
   const [text, setText] = useState<string | null>(null)
+  const display = value === null ? "" : String(value)
 
   return (
     <label className="grid gap-1 text-xs text-muted-foreground">
@@ -44,12 +45,13 @@ export function NumberField({
         type="number"
         inputMode="decimal"
         className="h-8"
-        value={text ?? String(value)}
+        value={text ?? display}
+        placeholder={value === null ? "Mixed" : undefined}
         min={min}
         max={max}
         step={step}
         aria-label={label}
-        onFocus={() => setText(String(value))}
+        onFocus={() => setText(display)}
         onBlur={() => setText(null)}
         onChange={(event) => {
           setText(event.target.value)
@@ -131,20 +133,23 @@ export function ColorChoice({
   onPick,
   swatch,
   compact = false,
+  mixed = false,
 }: {
   label: string
   value: string
   colors: readonly string[]
   onPick: (color: string) => void
   compact?: boolean
+  /** The selected items have different colors. `value` opens the native color picker at a useful starting color. */
+  mixed?: boolean
   swatch?: (color: string) => ReactNode
 }) {
   const id = useId()
   const [tab, setTab] = useState<ColorTab>("swatches")
   const palettes = usePalettes()
   const paints = palettes.data?.flatMap((palette) => palette.paints) ?? []
-  const exact = paints.find((paint) => paint.color.toUpperCase() === value.toUpperCase())
-  const closest = exact ?? closestPaint(value, paints)
+  const exact = mixed ? undefined : paints.find((paint) => paint.color.toUpperCase() === value.toUpperCase())
+  const closest = mixed ? undefined : exact ?? closestPaint(value, paints)
 
   return (
     <div className="space-y-2">
@@ -171,7 +176,7 @@ export function ColorChoice({
             ))}
           </div>
           <label className="flex items-center gap-2 text-xs text-muted-foreground">
-            <span className="font-mono">{value}</span>
+            <span className="font-mono">{mixed ? "Mixed" : value}</span>
             <span className="relative size-6 overflow-hidden rounded-md border" style={{ backgroundColor: value }}>
               <input
                 type="color"
@@ -192,12 +197,12 @@ export function ColorChoice({
                 key={color}
                 type="button"
                 role="radio"
-                aria-checked={value.toUpperCase() === color.toUpperCase()}
+                aria-checked={!mixed && value.toUpperCase() === color.toUpperCase()}
                 aria-label={`Color ${color}`}
                 onClick={() => onPick(color)}
                 className={cn(
                   "aspect-square overflow-hidden rounded-md border shadow-soft outline-none transition-transform hover:scale-110 focus-visible:ring-3 focus-visible:ring-ring/50",
-                  value.toUpperCase() === color.toUpperCase() && "ring-2 ring-primary ring-offset-2 ring-offset-card"
+                  !mixed && value.toUpperCase() === color.toUpperCase() && "ring-2 ring-primary ring-offset-2 ring-offset-card"
                 )}
                 style={{ backgroundColor: color }}
               >

@@ -39,6 +39,7 @@ export function kitchenRun(
     const w = widths[index]
     const part = new THREE.Group()
 
+    part.userData.kitchenModule = index
     part.position.x = left + w / 2
     group.add(part)
     kitchenModule(newBlock(part), column, { w, d: size.d, h: size.h }, item.color, fittings)
@@ -98,13 +99,16 @@ function topOver(group: THREE.Group, from: number, to: number, worktopOver: (wid
  * @param fittings - How the room is fitted.
  */
 function kitchenModule(block: Block, column: KitchenColumn, size: Module, color: string, fittings: CabinetModelFittings) {
+  // A floor override must never leak into either wall row.
+  const floor = column.lowerHandles ? { ...fittings, handles: column.lowerHandles } : fittings
+
   if (isTallLower(column.lower)) {
-    tallUnit(block, column.lower, size, color, fittings)
+    tallUnit(block, column.lower, size, color, floor)
 
     return
   }
 
-  baseUnit(block, column.lower, size, color, fittings)
+  baseUnit(block, column.lower, size, color, floor)
   middleItem(block, column, size)
   wallUnit(block, column, size, color, fittings)
 }

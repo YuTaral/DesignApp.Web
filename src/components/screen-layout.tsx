@@ -1,3 +1,4 @@
+import { cn } from "cn"
 import type { ComponentProps, ReactNode } from "react"
 
 /**
@@ -8,9 +9,9 @@ import type { ComponentProps, ReactNode } from "react"
  * @param props.actions - The buttons of the footer (Cancel and the confirming one).
  * @param props.children - The content.
  */
-export function ScreenLayout({ title, description, actions, children, ...rest }: { title: string; description: string; actions: ReactNode; children: ReactNode } & ComponentProps<"div">) {
+export function ScreenLayout({ title, description, actions, children, className, ...rest }: { title: string; description: string; actions: ReactNode; children: ReactNode } & ComponentProps<"div">) {
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-5 px-4 pt-4 sm:px-6 sm:pt-6" {...rest}>
+    <div className={cn("mx-auto w-full max-w-6xl space-y-5 px-4 pt-4 sm:px-6 sm:pt-6", className)} {...rest}>
       <div className="space-y-1">
         <h2 className="text-xl font-semibold tracking-tight">{title}</h2>
         <p className="text-sm text-pretty text-muted-foreground">{description}</p>

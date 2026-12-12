@@ -16,38 +16,38 @@ export function backsplashTilePattern(fittings?: RoomFittings, worktop?: Worktop
   return worktop?.backsplashTiles ?? fittings?.backsplashTiles ?? fittings?.tiles ?? TILE_PATTERN.Grid
 }
 
+/** Height of a repeat relative to its width. Flat-topped hexagons advance 1.5 radii across and √3 radii up. */
+export function backsplashAspect(pattern: TilePattern) {
+  return pattern === TILE_PATTERN.Hexagon ? 7 * Math.sqrt(3) / (8 * 1.5) : 1
+}
+
 /** One tile laid on the painted square: where it is and its size, in metres. */
 type Laid = { x: number; y: number; w: number; h: number }
 type Point = [number, number]
 type Mosaic = { x: number; y: number; corners: Point[] }
 
 /**
- * Paints tiles laid in a pattern (other than the plain grid) on one square texture tile that repeats seamlessly: subway
+ * Paints tiles laid in a pattern on one square texture tile that repeats seamlessly: subway
  * tiles in a brick bond, herringbone, long tiles stacked vertically, or large-format tiles. Each tile is a little
- * lighter or darker than the next, on grout a little lighter than the tiles; tiles crossing an edge wrap round, so the
+ * lighter or darker than the next, on contrasting grout; tiles crossing an edge wrap round, so the
  * square repeats without a seam.
  * @param context - Where to paint.
  * @param color - The tiles' color, "#RRGGBB".
  * @param size - The square's size, in pixels.
  * @param metres - How many metres the square covers.
  * @param pattern - How the tiles are laid.
- * @param random - The painter's seeded random numbers (the same tile every time).
- * @param shade - Lightens (above 1) or darkens a color.
+ * @param paint - Seeded color variation, shading and an optional grout color for ceramic backsplashes.
  */
 export function paintTilePattern(
-  context: CanvasRenderingContext2D,
-  color: string,
-  size: number,
-  metres: number,
-  pattern: TilePattern,
-  random: () => number,
-  shade: (color: string, factor: number) => string
+  context: CanvasRenderingContext2D, color: string, size: number, metres: number, pattern: TilePattern,
+  paint: { random: () => number; shade: (color: string, factor: number) => string; groutColor?: string },
 ) {
+  const { random, shade, groutColor } = paint
   const metre = size / metres
   const grout = Math.max(1, size / 256)
   const mosaic = mosaicLayout(pattern, metres)
 
-  context.fillStyle = shade(color, 1.18)
+  context.fillStyle = groutColor ?? shade(color, 1.18)
   context.fillRect(0, 0, size, size)
 
   if (mosaic) {
@@ -176,6 +176,17 @@ function layout(pattern: TilePattern, metres: number): Laid[] {
   const tiles: Laid[] = []
 
   switch (pattern) {
+    case TILE_PATTERN.Grid: {
+      const side = metres / 4
+
+      for (let row = 0; row < 4; row++) {
+        for (let col = 0; col < 4; col++) {
+          tiles.push({ x: col * side, y: row * side, w: side, h: side })
+        }
+      }
+
+      break
+    }
     case TILE_PATTERN.Subway: {
       const [w, h] = [metres / 8, metres / 24]
 

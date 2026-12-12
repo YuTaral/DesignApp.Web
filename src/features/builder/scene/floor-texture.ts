@@ -14,9 +14,10 @@ const tileUrls = new Map<string, string>()
  * @param color - Its color.
  * @param size - The tile's size, in pixels.
  * @param pattern - How tiles are laid (for tiles).
+ * @param backsplash - Match the ceramic finish of the kitchen preview.
  */
-export function floorTileUrl(type: FloorType, color: string, size = 128, pattern: TilePattern = TILE_PATTERN.Grid) {
-  const key = `${type}:${color}:${size}:${pattern}`
+export function floorTileUrl(type: FloorType, color: string, size = 128, pattern: TilePattern = TILE_PATTERN.Grid, backsplash = false) {
+  const key = `${backsplash}:${type}:${color}:${size}:${pattern}`
   const kept = tileUrls.get(key)
 
   if (kept) {
@@ -26,12 +27,30 @@ export function floorTileUrl(type: FloorType, color: string, size = 128, pattern
   const canvas = document.createElement("canvas")
 
   canvas.width = canvas.height = size
-  paintFloor(canvas.getContext("2d")!, type, color, size, pattern)
+  const context = canvas.getContext("2d")!
+
+  if (backsplash) {
+    paintBacksplash(context, color, size, pattern)
+  } else {
+    paintFloor(context, type, color, size, pattern)
+  }
+
   const url = canvas.toDataURL("image/png")
 
   tileUrls.set(key, url)
 
   return url
+}
+
+/** A ceramic repeat with contrasting grout. Its relief pass keeps joints recessed even for dark tiles. */
+export function paintBacksplash(context: CanvasRenderingContext2D, color: string, size: number, pattern: TilePattern, relief = false) {
+  const rgb = parseInt(color.slice(1), 16)
+  const light = (rgb >> 16) * 0.21 + ((rgb >> 8) & 255) * 0.72 + (rgb & 255) * 0.07
+  const groutColor = relief ? "#505050" : light > 165 ? shade(color, 0.7) : "#CCC7BF"
+
+  paintTilePattern(context, relief ? "#FFFFFF" : color, size, 1, pattern, {
+    random: relief ? () => 0.5 : seeded(7), shade, groutColor,
+  })
 }
 
 /**
@@ -105,7 +124,7 @@ export function paintFloor(context: CanvasRenderingContext2D, type: FloorType, c
     case FLOOR_TYPE.Tiles:
     case FLOOR_TYPE.Stone: {
       if (type === FLOOR_TYPE.Tiles && pattern !== TILE_PATTERN.Grid) {
-        paintTilePattern(context, color, size, FLOOR_TILE_METRES, pattern, random, shade)
+        paintTilePattern(context, color, size, FLOOR_TILE_METRES, pattern, { random, shade })
         break
       }
 

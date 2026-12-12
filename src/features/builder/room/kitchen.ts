@@ -120,18 +120,18 @@ export function defaultKitchen(width: number): KitchenLayout {
 }
 
 /**
- * The modules with one changed, as the draft keeps it: the module's own width stays inside the API's limits.
+ * Changes the selected modules individually, keeping their widths and combinations inside the API's limits.
  * @param layout - The modules.
- * @param index - Which one.
- * @param change - What changes in it.
+ * @param selected - The module indexes to edit.
+ * @param change - The fields to change for each module.
  */
-export function withColumn(layout: KitchenLayout, index: number, change: Partial<KitchenColumn>): KitchenLayout {
+export function withKitchenColumns(layout: KitchenLayout, selected: readonly number[], change: (column: KitchenColumn) => Partial<KitchenColumn>): KitchenLayout {
   const columns = layout.columns.map((column, at) => {
-    if (at !== index) {
+    if (!selected.includes(at)) {
       return column
     }
 
-    const changed = tidyColumn({ ...column, ...change })
+    const changed = tidyColumn({ ...column, ...change(column) })
 
     return { ...changed, width: Math.min(KITCHEN.maxModule, Math.max(KITCHEN.minModule, Math.round(changed.width))) }
   })

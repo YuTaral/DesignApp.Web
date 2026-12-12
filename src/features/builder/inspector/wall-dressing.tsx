@@ -1,7 +1,8 @@
-import { BACKSPLASH, BUILDER, COVERING_KIND, CURTAIN_LENGTH, CURTAIN_STYLE, WALL_FINISH, type TilePattern } from "@/lib/constants"
+import { BACKSPLASH, BUILDER, COVERING_KIND, CURTAIN_LENGTH, CURTAIN_STYLE, FLOOR_TYPE, type TilePattern } from "@/lib/constants"
 import type { Worktop, WindowCovering } from "../types"
 import { curtainHeading, isCurtains } from "../room/covering"
-import { wallTileUrl } from "../scene/wall-texture"
+import { floorTileUrl } from "../scene/floor-texture"
+import { backsplashAspect } from "../room/tile-pattern"
 import { ownSplashColor, SPLASH_TILE_METRES } from "../room/worktop"
 
 /**
@@ -134,6 +135,7 @@ export function Backsplash({
 }) {
   const color = ownSplashColor(worktop) ? worktop.backsplashColor : worktop.color
   const tileCm = SPLASH_TILE_METRES * 100
+  const tileHeight = tileCm * backsplashAspect(pattern)
 
   return (
     <g className="pointer-events-none" data-wall-backsplash={worktop.backsplash} data-tile-pattern={worktop.backsplash === BACKSPLASH.Tiles ? pattern : undefined}>
@@ -141,8 +143,8 @@ export function Backsplash({
       {worktop.backsplash === BACKSPLASH.Tiles && (
         <>
           <defs>
-            <pattern id={id} patternUnits="userSpaceOnUse" width={tileCm} height={tileCm} y={bottom}>
-              <image href={wallTileUrl(WALL_FINISH.Tiles, color, undefined, pattern)} width={tileCm} height={tileCm} preserveAspectRatio="none" />
+            <pattern id={id} patternUnits="userSpaceOnUse" width={tileCm} height={tileHeight} y={bottom}>
+              <image href={floorTileUrl(FLOOR_TYPE.Tiles, color, 512, pattern, true)} width={tileCm} height={tileHeight} preserveAspectRatio="none" />
             </pattern>
           </defs>
           <rect x={left} y={top} width={width} height={bottom - top} fill={`url(#${id})`} />

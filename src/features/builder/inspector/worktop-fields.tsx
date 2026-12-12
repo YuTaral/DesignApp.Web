@@ -1,3 +1,4 @@
+import type { ReactNode } from "react"
 import { BACKSPLASH, BACKSPLASH_NAMES, BUILDER, WORKTOP, WORKTOP_SPOT, type Backsplash, type TilePattern } from "@/lib/constants"
 import type { CatalogObject, Worktop } from "../types"
 import { ChoiceChips } from "./choice-chips"
@@ -16,12 +17,14 @@ const BACKSPLASH_CHIPS = Object.values(BACKSPLASH).map((kind) => ({ value: kind,
  * @param props.worktop - The draft's worktop, if any.
  * @param props.known - The catalog's intended worktop placement.
  * @param props.tileDefault - The room's tile shape and layout when the backsplash inherits it.
+ * @param props.backsplashHeight - Fitted kitchens group backsplash choices above the collapsible worktop.
  * @param props.onChange - Updates the draft.
  */
-export function WorktopFields({ worktop, known, tileDefault, onChange }: {
+export function WorktopFields({ worktop, known, tileDefault, backsplashHeight, onChange }: {
   worktop: Worktop | null
   known: CatalogObject["worktop"]
   tileDefault: TilePattern
+  backsplashHeight?: ReactNode
   onChange: (value: Worktop | null) => void
 }) {
   // A renamed unit with a worktop can still edit it.
@@ -57,38 +60,48 @@ export function WorktopFields({ worktop, known, tileDefault, onChange }: {
     return null
   }
 
+  const backsplash = spot === WORKTOP_SPOT.Wall && (
+    <>
+      {worktop && (
+        <ChoiceChips
+          label="Backsplash"
+          chips={BACKSPLASH_CHIPS}
+          value={worktop.backsplash}
+          onPick={pickBacksplash}
+          attribute="backsplash"
+        />
+      )}
+      {backsplashHeight}
+      {worktop?.backsplash === BACKSPLASH.Tiles && (
+        <TileShapeChoice backsplash label="Backsplash tile shape" value={worktop.backsplashTiles} fallback={tileDefault}
+          color={worktop.backsplashColor} onPick={(backsplashTiles) => onChange({ ...worktop, backsplashTiles })} />
+      )}
+      {worktop && ownColor && (
+        <ColorChoice
+          compact
+          label="Backsplash color"
+          value={worktop.backsplashColor}
+          colors={WORKTOP.backsplashColors}
+          onPick={(backsplashColor) => onChange({ ...worktop, backsplashColor })}
+        />
+      )}
+    </>
+  )
+
   return (
-    <PanelSection name="settings-worktop" title="Worktop" summary={worktop?.material ?? "none"}>
-      <div className="space-y-3" data-worktop-fields>
-        <ChoiceChips label="Material" chips={chips} value={worktop?.material ?? BUILDER.none} onPick={pickMaterial} attribute="worktop" />
-        {worktop && (
-          <>
-            <ColorChoice compact label="Color" value={worktop.color} colors={WORKTOP.colors} onPick={(color) => onChange({ ...worktop, color })} />
-            {spot === WORKTOP_SPOT.Wall && (
-              <ChoiceChips
-                label="Backsplash"
-                chips={BACKSPLASH_CHIPS}
-                value={worktop.backsplash}
-                onPick={pickBacksplash}
-                attribute="backsplash"
-              />
-            )}
-            {spot === WORKTOP_SPOT.Wall && worktop.backsplash === BACKSPLASH.Tiles && (
-              <TileShapeChoice label="Backsplash tile shape" value={worktop.backsplashTiles} fallback={tileDefault}
-                color={worktop.backsplashColor} onPick={(backsplashTiles) => onChange({ ...worktop, backsplashTiles })} />
-            )}
-            {ownColor && (
-              <ColorChoice
-                compact
-                label="Backsplash color"
-                value={worktop.backsplashColor}
-                colors={WORKTOP.backsplashColors}
-                onPick={(backsplashColor) => onChange({ ...worktop, backsplashColor })}
-              />
-            )}
-          </>
-        )}
-      </div>
-    </PanelSection>
+    <>
+      {backsplashHeight && backsplash}
+      <PanelSection name="settings-worktop" title="Worktop" summary={worktop?.material ?? "none"}>
+        <div className="space-y-3" data-worktop-fields>
+          <ChoiceChips label="Material" chips={chips} value={worktop?.material ?? BUILDER.none} onPick={pickMaterial} attribute="worktop" />
+          {worktop && (
+            <>
+              <ColorChoice compact label="Color" value={worktop.color} colors={WORKTOP.colors} onPick={(color) => onChange({ ...worktop, color })} />
+              {!backsplashHeight && backsplash}
+            </>
+          )}
+        </div>
+      </PanelSection>
+    </>
   )
 }

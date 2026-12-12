@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react"
-import { PlusIcon } from "lucide-react"
+import { PlusIcon, Undo2Icon } from "lucide-react"
 import { toast } from "sonner"
 import { cn } from "cn"
 
@@ -16,7 +16,9 @@ import { catalogDesigns } from "../catalog/catalog-designs"
 import { EditObjectFields } from "./edit-object-fields"
 import { ColorChoice, NumberField } from "./fields"
 import { defaultKitchen, fitKitchen, kitchenRange, kitchenWidth } from "../room/kitchen"
-import { KitchenFields } from "./kitchen-fields"
+import { PanelSection } from "./panel-section"
+import { useKitchenUndo } from "./use-kitchen-undo"
+import { BacksplashHeight, KitchenFields } from "./kitchen-fields"
 import { isCeilingLight } from "../room/lights"
 import { pickedMaterial } from "../room/materials"
 import { ObjectPreviewView } from "./object-preview-view"
@@ -48,6 +50,7 @@ export function ObjectScreen({ plan, object, wall, edit, onClose }: {
   const add = useBuilderStore((state) => state.add)
   const variants = object?.variants ?? []
   const [chosen, setChosen] = useState(edit?.variantIndex ?? 0)
+  const [pickedModules, setPickedModules] = useState<number[]>([0])
   const [value, setValue] = useState<PlanItem>(() => {
     if (edit) {
       return edit.item
@@ -62,8 +65,14 @@ export function ObjectScreen({ plan, object, wall, edit, onClose }: {
   })
   const draft = useMemo(() => withParts(value), [value])
   const kitchen = draft.kitchen ?? null
+  const { remember, undo, canUndo } = useKitchenUndo({ value, chosen, pickedModules }, (previous) => {
+    setValue(previous.value)
+    setChosen(previous.chosen)
+    setPickedModules(previous.pickedModules)
+  }, !!kitchen)
   const variant = variants[chosen]
   const onWall = draft.wall != null
+  const largePreview = !!kitchen || onWall
   const hung = isMountedShape(draft.shape)
   const hanging = isCeilingLight(draft.shape)
   const table = hasTableTop(draft)
@@ -77,7 +86,18 @@ export function ObjectScreen({ plan, object, wall, edit, onClose }: {
   const name = displayLabel.charAt(0).toUpperCase() + displayLabel.slice(1)
   const maxWidth = edit && draft.wall != null ? Math.round(wallLength(plan, draft.wall)) : BUILDER.item.max
   const maxHeight = edit && onWall ? Math.round(plan.height * 100) : BUILDER.item.max
-  const update = (change: Partial<PlanItem>) => setValue((previous) => ({ ...previous, ...change }))
+  const update = (change: Partial<PlanItem>) => {
+    if (kitchen && Object.entries(change).every(([key, next]) => JSON.stringify(value[key as keyof PlanItem]) === JSON.stringify(next))) {
+      return
+    }
+
+    remember()
+    setValue((previous) => ({ ...previous, ...change }))
+  }
+
+  /** Both the 3D preview and the keyboard-accessible module strip update the same selection. */
+  const pickModule = (index: number, toggle: boolean) => setPickedModules((picked) => !toggle ? [index]
+    : picked.includes(index) ? picked.filter((at) => at !== index) : [...picked, index])
 
   const choose = (index: number) => {
     const next = variants[index]
@@ -85,7 +105,9 @@ export function ObjectScreen({ plan, object, wall, edit, onClose }: {
     const change = { ...toVariation(next, plan.height * 100), ...(object?.key === KITCHEN.catalogKey ? { kitchen: defaultKitchen(next.width) } : {}) }
     const decorated = acceptsDecorations(next.shape)
 
+    remember()
     setChosen(index)
+    setPickedModules([0])
     setValue((previous) => {
       const currentChoices = catalogDesigns(previous.label, previous.style)
       const nextChoices = catalogDesigns(next.label)
@@ -137,16 +159,104 @@ export function ObjectScreen({ plan, object, wall, edit, onClose }: {
     onClose()
   }
 
+  const settings = (
+    <>
+      <div className="grid gap-3 sm:grid-cols-3">
+        {variant && (
+          <label className="grid gap-1 text-sm font-medium">
+            {kitchen ? "Starting layout" : "Type"}
+            <NativeSelect aria-label="Type" title={kitchen ? "Picking another starting layout replaces your modules" : undefined} value={variant.key} onChange={(event) => choose(event.target.selectedIndex)}>
+              {variants.map((v) => (
+                <option key={v.key} value={v.key} data-object-type={v.key}>
+                  {v.name} · {v.width} × {isWallShape(v.shape) ? v.height : v.depth} cm
+                </option>
+              ))}
+            </NativeSelect>
+          </label>
+        )}
+        <label className="grid gap-1 text-sm font-medium">
+          Material
+          {object ? (
+            <NativeSelect aria-label="Material" value={material} onChange={(event) => update(pickedMaterial(event.target.value))}>
+              <option value="">None</option>
+              {materials.map((made) => <option key={made} value={made}>{made}</option>)}
+            </NativeSelect>
+          ) : (
+            <Input aria-label="Material" value={material} maxLength={BUILDER.materialLength} onChange={(event) => update({ material: event.target.value })} />
+          )}
+        </label>
+        <ObjectStyleChoice shape={draft.shape} label={variant?.label ?? draft.label} value={draft.style} onPick={(style) => update({ style })} />
+      </div>
+
+      {kitchen && (
+        <WorktopFields worktop={draft.worktop ?? null} known={WORKTOP_SPOT.Wall} tileDefault={backsplashTilePattern(plan.finish.fittings)}
+          backsplashHeight={<BacksplashHeight layout={kitchen} onChange={(layout) => update({ kitchen: layout })} />}
+          onChange={(worktop) => update({ worktop })} />
+      )}
+
+      <ColorChoice compact label="Color" value={draft.color} colors={onWall && !hung ? BUILDER.frameColors : SWATCHES} onPick={(color) => update({ color })} />
+
+      {table && (
+        <label className="grid gap-1 text-sm font-medium">
+          Tabletop shape
+          <NativeSelect aria-label="Tabletop shape" value={topForm}
+            onChange={(event) => {
+              const form = event.target.value as TableTopForm | typeof ITEM_FORM.LShaped
+              const side = Math.max(draft.width, draft.depth)
+
+              update({ shape: ITEM_SHAPE.Table, form, parts: null, ...(hasEqualTableSides(form) ? { width: side, depth: side } : {}) })
+            }}>
+            {(hasParts(draft) || variant?.form === ITEM_FORM.LShaped || edit?.item.form === ITEM_FORM.LShaped) && (
+              <option value={ITEM_FORM.LShaped}>L-shaped</option>
+            )}
+            {Object.entries(TABLE_TOP_NAMES).map(([form, label]) => <option key={form} value={form}>{label}</option>)}
+          </NativeSelect>
+        </label>
+      )}
+
+      <fieldset className="space-y-2">
+        <legend className="text-sm font-medium">Size (cm)</legend>
+        <div className={cn("grid gap-2", equalSides || (onWall && !hung) ? "grid-cols-2" : kitchen ? "grid-cols-2 min-[380px]:grid-cols-3" : "grid-cols-3")}>
+          <NumberField label={topForm === ITEM_FORM.Circular ? "Diameter" : equalSides ? "Side length" : "Width"}
+            value={draft.width} min={kitchen ? kitchen.columns.length * KITCHEN.minModule : BUILDER.item.min}
+            max={kitchen ? Math.min(maxWidth, kitchen.columns.length * KITCHEN.maxModule) : maxWidth}
+            onCommit={(width) => {
+              const fitted = kitchen ? fitKitchen(kitchen, width) : null
+
+              update(fitted ? { width: kitchenWidth(fitted), kitchen: fitted } : equalSides ? { width, depth: width } : { width })
+            }} />
+          {!equalSides && (!onWall || hung) && (
+            <NumberField label={hung ? "Sticks out" : "Depth"} value={draft.depth} min={BUILDER.item.min}
+              max={hung ? BUILDER.maxMountedDepth : BUILDER.item.max} onCommit={(depth) => update({ depth })} />
+          )}
+          <NumberField label={edit && hanging ? "Drop" : "Height"} value={draft.height} min={BUILDER.item.min} max={maxHeight} onCommit={(height) => update({ height })} />
+        </div>
+        {kitchen && (
+          <p className="text-xs text-muted-foreground" data-kitchen-width-range>
+            {kitchenRange(kitchen.columns.length).min}–{kitchenRange(kitchen.columns.length).max} cm with {kitchen.columns.length} modules (each {KITCHEN.minModule}–{KITCHEN.maxModule} cm).
+            Changing the starting layout replaces your modules.
+          </p>
+        )}
+        {!edit && hasParts(draft) && <p className="text-xs text-muted-foreground">Its parts (back run, corner leg{draft.form === ITEM_FORM.PShaped ? ", chaise" : ""}) can be resized one by one once it is in the room.</p>}
+      </fieldset>
+    </>
+  )
+
   const title = edit ? "Edit " + (table ? displayLabel : edit.item.label) : "Add " + withArticle(displayLabel)
   const actions = (
     <>
+      {kitchen && (
+        <Button type="button" className="mr-auto shrink-0" variant="ghost" disabled={!canUndo} aria-label="Undo" title="Undo (Ctrl+Z)" onClick={undo} data-kitchen-undo>
+          <Undo2Icon /><span className="hidden sm:inline">Undo</span>
+        </Button>
+      )}
       <Button variant="outline" onClick={onClose} data-add-cancel>Cancel</Button>
       {edit ? (
-        <Button once disabled={!draft.label.trim()} onClick={confirm} data-save-object>Save changes</Button>
+        <Button once disabled={!draft.label.trim()} onClick={confirm} data-save-object>{kitchen ? <><span className="sm:hidden">Save</span><span className="hidden sm:inline">Save changes</span></> : "Save changes"}</Button>
       ) : (
         <Button className="h-auto min-h-9 whitespace-normal" once onClick={confirm} data-add-object>
           <PlusIcon data-icon="inline-start" />
-          Add {name}
+          {kitchen ? <><span className="sm:hidden">Add</span><span className="hidden sm:inline">Add {name}</span></> : <>Add {name}</>}
         </Button>
       )}
     </>
@@ -154,15 +264,17 @@ export function ObjectScreen({ plan, object, wall, edit, onClose }: {
 
   return (
     <ScreenLayout
+      className={largePreview ? "max-w-screen-2xl [overflow-anchor:none]" : undefined}
       title={title}
       description={edit ? "Review the preview and save your changes." : "Choose its type, color, material, style and size."}
       actions={actions}
       data-add-object-dialog
       data-edit-object-dialog={edit ? "" : undefined}
     >
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-start">
-        <div className="lg:sticky lg:top-4">
-          <ObjectPreviewView plan={plan} item={previewItem} wallContext={wallContext} replaced={edit?.item} />
+      <div className={cn("grid grid-cols-1 gap-6 lg:items-start", largePreview ? "lg:grid-cols-[minmax(0,1.5fr)_minmax(26rem,1fr)]" : "lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]")}>
+        <div className={cn("lg:sticky lg:top-4", largePreview && "-mx-2 sm:mx-0")}>
+          <ObjectPreviewView plan={plan} item={previewItem} wallContext={wallContext} replaced={edit?.item}
+            kitchenPicking={kitchen ? { selected: pickedModules, onPick: pickModule, onClear: () => setPickedModules([]) } : undefined} />
         </div>
         <div className="space-y-4">
 
@@ -179,87 +291,18 @@ export function ObjectScreen({ plan, object, wall, edit, onClose }: {
               <Input aria-label="Name" value={draft.label} maxLength={BUILDER.labelLength} onChange={(event) => update({ label: event.target.value })} />
             </label>
           )}
-          <div className="grid gap-3 sm:grid-cols-3">
-            {variant && (
-              <label className="grid gap-1 text-sm font-medium">
-                {kitchen ? "Starting layout" : "Type"}
-                <NativeSelect aria-label="Type" title={kitchen ? "Picking another starting layout replaces your modules" : undefined} value={variant.key} onChange={(event) => choose(event.target.selectedIndex)}>
-                  {variants.map((v) => (
-                    <option key={v.key} value={v.key} data-object-type={v.key}>
-                      {v.name} · {v.width} × {isWallShape(v.shape) ? v.height : v.depth} cm
-                    </option>
-                  ))}
-                </NativeSelect>
-              </label>
-            )}
-            <label className="grid gap-1 text-sm font-medium">
-              Material
-              {object ? (
-                <NativeSelect aria-label="Material" value={material} onChange={(event) => update(pickedMaterial(event.target.value))}>
-                  <option value="">None</option>
-                  {materials.map((made) => <option key={made} value={made}>{made}</option>)}
-                </NativeSelect>
-              ) : (
-                <Input aria-label="Material" value={material} maxLength={BUILDER.materialLength} onChange={(event) => update({ material: event.target.value })} />
-              )}
-            </label>
-            <ObjectStyleChoice shape={draft.shape} label={variant?.label ?? draft.label} value={draft.style} onPick={(style) => update({ style })} />
-          </div>
-
-          <ColorChoice compact label="Color" value={draft.color} colors={onWall && !hung ? BUILDER.frameColors : SWATCHES} onPick={(color) => update({ color })} />
-
-          {table && (
-            <label className="grid gap-1 text-sm font-medium">
-              Tabletop shape
-              <NativeSelect aria-label="Tabletop shape" value={topForm}
-                onChange={(event) => {
-                  const form = event.target.value as TableTopForm | typeof ITEM_FORM.LShaped
-                  const side = Math.max(draft.width, draft.depth)
-
-                  update({ shape: ITEM_SHAPE.Table, form, parts: null, ...(hasEqualTableSides(form) ? { width: side, depth: side } : {}) })
-                }}>
-                {(hasParts(draft) || variant?.form === ITEM_FORM.LShaped || edit?.item.form === ITEM_FORM.LShaped) && (
-                  <option value={ITEM_FORM.LShaped}>L-shaped</option>
-                )}
-                {Object.entries(TABLE_TOP_NAMES).map(([form, label]) => <option key={form} value={form}>{label}</option>)}
-              </NativeSelect>
-            </label>
-          )}
-
-          <fieldset className="space-y-2">
-            <legend className="text-sm font-medium">Size (cm)</legend>
-            <div className={cn("grid gap-2", equalSides || (onWall && !hung) ? "grid-cols-2" : "grid-cols-3")}>
-              <NumberField label={topForm === ITEM_FORM.Circular ? "Diameter" : equalSides ? "Side length" : "Width"}
-                value={draft.width} min={kitchen ? kitchen.columns.length * KITCHEN.minModule : BUILDER.item.min}
-                max={kitchen ? Math.min(maxWidth, kitchen.columns.length * KITCHEN.maxModule) : maxWidth}
-                onCommit={(width) => {
-                  const fitted = kitchen ? fitKitchen(kitchen, width) : null
-
-                  update(fitted ? { width: kitchenWidth(fitted), kitchen: fitted } : equalSides ? { width, depth: width } : { width })
-                }} />
-              {!equalSides && (!onWall || hung) && (
-                <NumberField label={hung ? "Sticks out" : "Depth"} value={draft.depth} min={BUILDER.item.min}
-                  max={hung ? BUILDER.maxMountedDepth : BUILDER.item.max} onCommit={(depth) => update({ depth })} />
-              )}
-              <NumberField label={edit && hanging ? "Drop" : "Height"} value={draft.height} min={BUILDER.item.min} max={maxHeight} onCommit={(height) => update({ height })} />
+          {kitchen ? (
+            <div className="rounded-xl border px-3 py-2">
+              <PanelSection name="kitchen-layout" title="Layout & finishes" summary={draft.width + " cm"} defaultOpen>
+                {settings}
+              </PanelSection>
             </div>
-            {kitchen && (
-              <p className="text-xs text-muted-foreground" data-kitchen-width-range>
-                {kitchenRange(kitchen.columns.length).min}–{kitchenRange(kitchen.columns.length).max} cm with {kitchen.columns.length} modules (each {KITCHEN.minModule}–{KITCHEN.maxModule} cm).
-                Changing the starting layout replaces your modules.
-              </p>
-            )}
-            {!edit && hasParts(draft) && <p className="text-xs text-muted-foreground">Its parts (back run, corner leg{draft.form === ITEM_FORM.PShaped ? ", chaise" : ""}) can be resized one by one once it is in the room.</p>}
-          </fieldset>
+          ) : settings}
 
           {kitchen && (
-            <>
-              <KitchenFields layout={kitchen} color={draft.color} height={draft.height} onChange={(layout) => update({ kitchen: layout, width: kitchenWidth(layout) })} />
-              {/* The section's heading reaches 8 px past its box; the padding keeps that inside the page. */}
-              <div className="px-2">
-                <WorktopFields worktop={draft.worktop ?? null} known={WORKTOP_SPOT.Wall} tileDefault={backsplashTilePattern(plan.finish.fittings)} onChange={(worktop) => update({ worktop })} />
-              </div>
-            </>
+            <KitchenFields layout={kitchen} color={draft.color} height={draft.height} maxWidth={maxWidth}
+              selected={pickedModules} onPick={pickModule} onSelect={setPickedModules}
+              onChange={(layout) => update({ kitchen: layout, width: kitchenWidth(layout) })} />
           )}
 
           {edit && <EditObjectFields plan={plan} item={draft} worktopSpot={object?.worktop} onChange={update} />}

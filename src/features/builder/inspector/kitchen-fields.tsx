@@ -1,4 +1,3 @@
-import { useState } from "react"
 import { ArrowLeftIcon, ArrowRightIcon, CopyIcon, PlusIcon, Trash2Icon } from "lucide-react"
 import { cn } from "cn"
 
@@ -8,10 +7,24 @@ import {
   KITCHEN_PANEL, KITCHEN_PANEL_NAMES, KITCHEN_UPPER, KITCHEN_UPPER_NAMES, SWATCHES,
   type CabinetFronts, type HandleStyle, type KitchenLower, type KitchenMiddle, type KitchenPanel, type KitchenUpper,
 } from "@/lib/constants"
-import type { KitchenLayout, KitchenWallStyle } from "../types"
+import type { KitchenColumn, KitchenLayout, KitchenWallStyle } from "../types"
 import { ChoiceChips, type Chip } from "./choice-chips"
+import { PanelSection } from "./panel-section"
 import { ColorChoice, NumberField } from "./fields"
-import { isTallLower, kitchenWidth, tidyColumn, wallSpace, withColumn, withRowStyle } from "../room/kitchen"
+import { isTallLower, kitchenWidth, tidyColumn, wallSpace, withKitchenColumns, withRowStyle } from "../room/kitchen"
+
+/** Backsplash height applies across the entire kitchen, independent of the selected modules. */
+export function BacksplashHeight({ layout, onChange }: { layout: KitchenLayout; onChange: (layout: KitchenLayout) => void }) {
+  return (
+    <ChoiceChips<KitchenPanel>
+      label="Backsplash height"
+      chips={PANELS}
+      value={layout.panel ?? KITCHEN_PANEL.Standard}
+      onPick={(panel) => onChange({ ...layout, panel })}
+      attribute="kitchen-panel"
+    />
+  )
+}
 
 /** The chips of a list of choices, named as the user reads them. */
 function chipsOf<T extends string>(values: readonly T[], names: Record<T, string>): Chip<T>[] {
@@ -19,7 +32,7 @@ function chipsOf<T extends string>(values: readonly T[], names: Record<T, string
 }
 
 const BASE_UNITS = chipsOf(Object.values(KITCHEN_LOWER).filter((lower) => !isTallLower(lower)), KITCHEN_LOWER_NAMES)
-const TALL_UNITS = chipsOf(KITCHEN.tall, KITCHEN_LOWER_NAMES)
+const TALL_UNITS = chipsOf(KITCHEN.tall.filter((kind) => kind !== KITCHEN_LOWER.DoubleOvenTower), KITCHEN_LOWER_NAMES)
 const MIDDLE = chipsOf(Object.values(KITCHEN_MIDDLE), KITCHEN_MIDDLE_NAMES)
 const UPPER = chipsOf(Object.values(KITCHEN_UPPER), KITCHEN_UPPER_NAMES)
 /** What a second row can be: cabinets or shelves (never a hood), or no second row. */
@@ -34,84 +47,128 @@ const FRONTS = [{ value: ROOM, name: "Room's" }, ...Object.values(CABINET_FRONTS
 const HANDLES = [{ value: ROOM, name: "Room's" }, ...Object.values(HANDLE_STYLE).map((value) => ({ value, name: HANDLE_STYLE_NAMES[value].name }))]
 const PANELS = chipsOf(Object.values(KITCHEN_PANEL), KITCHEN_PANEL_NAMES)
 
+/** Only cabinet fronts use the room's hardware. Appliances carry their own fixed pulls. */
+const CABINET_UNITS: readonly KitchenLower[] = [
+  KITCHEN_LOWER.Cabinet, KITCHEN_LOWER.Drawers, KITCHEN_LOWER.Sink, KITCHEN_LOWER.Hob,
+  KITCHEN_LOWER.TallCabinet, KITCHEN_LOWER.Pantry, KITCHEN_LOWER.OvenTower, KITCHEN_LOWER.DoubleOvenTower,
+]
+
+/** The same independent handle choices for each run of cabinet fronts. */
+function HandleChoice({ row, values, onChange }: {
+  row: string
+  values: (HandleStyle | null | undefined)[]
+  onChange: (handles: HandleStyle | null) => void
+}) {
+  return (
+    <ChoiceChips<string> label="Handles" chips={HANDLES} value={common(values.map((value) => value ?? ROOM))}
+      attribute={"kitchen-" + row + "-handles"} onPick={(value) => onChange(value === ROOM ? null : value as HandleStyle)} />
+  )
+}
+
+/** A field shows a selected value only when every selected module has it. */
+function common<T>(values: readonly T[]): T | null {
+  return values.length && values.every((value) => value === values[0]) ? values[0] : null
+}
+
 /**
  * One row of wall cabinets of the picked module: what hangs there, how high it is (0 for as high as the space leaves it),
  * and, for cabinets, its own door style and handles instead of the room's.
  * @param props.title - What the row is.
  * @param props.attribute - Names its chips for tests (`data-kitchen-<attribute>`).
  * @param props.types - What the row can be.
- * @param props.kind - What hangs there now.
+ * @param props.rows - The selected modules' units and styles in this row.
  * @param props.base - The kitchen's color, shown while the row has none of its own.
- * @param props.style - Its height, doors and handles.
  * @param props.onKind - Picks what hangs there.
  * @param props.onStyle - Takes its changed style.
  */
-function WallRow({ title, attribute, types, kind, base, style, onKind, onStyle }: {
+function WallRow({ title, attribute, types, rows, base, onKind, onStyle }: {
   title: string
   attribute: string
   types: Chip<KitchenUpper>[]
-  kind: KitchenUpper
+  rows: { kind: KitchenUpper; style?: KitchenWallStyle }[]
   base: string
-  style: KitchenWallStyle | undefined
   onKind: (kind: KitchenUpper) => void
-  onStyle: (style: KitchenWallStyle) => void
+  onStyle: (style: Partial<KitchenWallStyle>) => void
 }) {
-  const hung = kind !== KITCHEN_UPPER.None
-  const doors = kind === KITCHEN_UPPER.Cabinet || kind === KITCHEN_UPPER.GlassCabinet
+  const kind = common(rows.map((row) => row.kind))
+  const hung = rows.every((row) => row.kind !== KITCHEN_UPPER.None)
+  const tintable = hung && rows.every((row) => row.kind !== KITCHEN_UPPER.Hood)
+  const doors = rows.every((row) => row.kind === KITCHEN_UPPER.Cabinet || row.kind === KITCHEN_UPPER.GlassCabinet)
+  const colors = rows.map((row) => row.style?.color ?? null)
+  const color = common(colors)
 
   return (
     <div className="space-y-2 rounded-lg border bg-background/40 p-2" data-kitchen-row={attribute}>
-      <ChoiceChips<KitchenUpper> label={title} chips={types} value={kind} onPick={onKind} attribute={"kitchen-" + attribute} />
-      {hung && (
-        <div className="w-40">
-          <NumberField label="Height (cm, 0 = automatic)" value={style?.height ?? 0} min={0} max={KITCHEN.maxRow} onCommit={(height) => onStyle(withRowStyle(style, { height }))} />
-        </div>
-      )}
-      {hung && kind !== KITCHEN_UPPER.Hood && (
-        <>
-          <ChoiceChips<string> label="Color" chips={OWN} value={style?.color ? "own" : ROOM} attribute={"kitchen-" + attribute + "-color"}
-            onPick={(pick) => onStyle(withRowStyle(style, { color: pick === ROOM ? null : (style?.color ?? base) }))} />
-          {style?.color && (
-            <ColorChoice compact label="Row color" value={style.color} colors={SWATCHES} onPick={(color) => onStyle(withRowStyle(style, { color }))} />
-          )}
-        </>
-      )}
-      {doors && (
-        <>
-          <ChoiceChips<string> label="Doors" chips={FRONTS} value={style?.front ?? ROOM} attribute={"kitchen-" + attribute + "-front"}
-            onPick={(front) => onStyle(withRowStyle(style, { front: front === ROOM ? null : (front as CabinetFronts) }))} />
-          <ChoiceChips<string> label="Handles" chips={HANDLES} value={style?.handles ?? ROOM} attribute={"kitchen-" + attribute + "-handles"}
-            onPick={(handles) => onStyle(withRowStyle(style, { handles: handles === ROOM ? null : (handles as HandleStyle) }))} />
-        </>
-      )}
+      <PanelSection name={"kitchen-" + attribute} title={title} defaultOpen>
+        <ChoiceChips<KitchenUpper> hideLabel label={title} chips={types} value={kind} onPick={onKind} attribute={"kitchen-" + attribute} />
+        {hung && (
+          <div className="w-40">
+            <NumberField label="Height (cm, 0 = automatic)" value={common(rows.map((row) => row.style?.height ?? 0))} min={0} max={KITCHEN.maxRow} onCommit={(height) => onStyle({ height })} />
+          </div>
+        )}
+        {tintable && (
+          <>
+            <ChoiceChips<string> label="Color" chips={OWN} value={common(colors.map((value) => value ? "own" : ROOM))} attribute={"kitchen-" + attribute + "-color"}
+              onPick={(pick) => onStyle({ color: pick === ROOM ? null : (color ?? base) })} />
+            {colors.some(Boolean) && (
+              <ColorChoice compact label="Row color" value={color ?? base} mixed={color === null} colors={SWATCHES} onPick={(color) => onStyle({ color })} />
+            )}
+          </>
+        )}
+        {doors && (
+          <>
+            <ChoiceChips<string> label="Doors" chips={FRONTS} value={common(rows.map((row) => row.style?.front ?? ROOM))} attribute={"kitchen-" + attribute + "-front"}
+              onPick={(front) => onStyle({ front: front === ROOM ? null : (front as CabinetFronts) })} />
+            <HandleChoice row={attribute} values={rows.map((row) => row.style?.handles)} onChange={(handles) => onStyle({ handles })} />
+          </>
+        )}
+      </PanelSection>
     </div>
   )
 }
 
 /**
- * The modules of a fitted kitchen: a strip of its modules from left to right (each as wide as it is), and for the module
- * picked: what stands on the floor (a base unit, an appliance or a tall unit), what sits on its worktop and what hangs
- * above it, its width, and where it is in the run (move, copy or remove it). Add a module after the one picked.
+ * Edits the selected fitted-kitchen modules. Shared fields apply to the entire selection, while changes to the order
+ * and number of modules use one selected module as their reference.
  * @param props.layout - The modules.
  * @param props.color - The kitchen's own color, which a wall row takes unless it has one of its own.
  * @param props.height - The kitchen's height in cm, which leaves the wall cabinets their room.
+ * @param props.maxWidth - The widest the fitted kitchen can be in cm.
+ * @param props.selected - The indexes shared with the 3D selection.
+ * @param props.onPick - Selects or toggles one module.
+ * @param props.onSelect - Sets selection after a structural edit.
  * @param props.onChange - Takes the changed modules.
  */
-export function KitchenFields({ layout, color, height, onChange }: { layout: KitchenLayout; color: string; height: number; onChange: (layout: KitchenLayout) => void }) {
-  const [picked, setPicked] = useState(0)
+export function KitchenFields({ layout, color, height, maxWidth, selected, onPick, onSelect, onChange }: {
+  layout: KitchenLayout
+  color: string
+  height: number
+  maxWidth: number
+  selected: readonly number[]
+  onPick: (index: number, toggle: boolean) => void
+  onSelect: (indexes: number[]) => void
+  onChange: (layout: KitchenLayout) => void
+}) {
   const count = layout.columns.length
-  const at = Math.min(picked, count - 1)
-  const column = layout.columns[at]
-  const tall = isTallLower(column.lower)
+  const at = selected[0]
+  const single = selected.length === 1
+  const picked = selected.map((index) => layout.columns[index])
+  const tall = common(picked.map((column) => isTallLower(column.lower)))
+  const lowerTitle = tall ? "Tall units" : "Base units and appliances"
+  const hob = picked.some((column) => column.lower === KITCHEN_LOWER.Hob)
   const full = count >= KITCHEN.maxModules
-  const change = (next: Partial<typeof column>) => onChange(withColumn(layout, at, next))
+  const change = (next: Partial<KitchenColumn>) => onChange(withKitchenColumns(layout, selected, () => next))
+  const style = (row: "upperStyle" | "upper2Style", next: Partial<KitchenWallStyle>) =>
+    onChange(withKitchenColumns(layout, selected, (column) => ({ [row]: withRowStyle(column[row], next) })))
+  const selectedWidth = picked.reduce((sum, column) => sum + column.width, 0)
+  const moduleMax = Math.min(KITCHEN.maxModule, Math.floor((maxWidth - kitchenWidth(layout) + selectedWidth) / Math.max(1, picked.length)))
 
-  const insert = (index: number, module: typeof column) => {
+  const insert = (index: number, module: KitchenColumn) => {
     const columns = [...layout.columns]
 
     columns.splice(index, 0, module)
     onChange({ ...layout, columns })
-    setPicked(index)
+    onSelect([index])
   }
 
   const move = (to: number) => {
@@ -120,37 +177,38 @@ export function KitchenFields({ layout, color, height, onChange }: { layout: Kit
 
     columns.splice(to, 0, module)
     onChange({ ...layout, columns })
-    setPicked(to)
+    onSelect([to])
   }
 
   const remove = () => {
     onChange({ ...layout, columns: layout.columns.filter((_, index) => index !== at) })
-    setPicked(Math.max(0, at - 1))
+    onSelect([Math.max(0, at - 1)])
   }
 
   return (
     <fieldset className="min-w-0 space-y-3 rounded-xl border px-3 py-3" data-kitchen-fields>
       <legend className="px-1 text-sm font-medium">Kitchen modules</legend>
       <p className="text-xs text-muted-foreground">
-        From left to right as you face it: {count} module{count === 1 ? "" : "s"}, {kitchenWidth(layout)} cm. Pick one to change it.
+        From left to right as you face it: {count} module{count === 1 ? "" : "s"}, {kitchenWidth(layout)} cm.
       </p>
-      <p className="text-sm font-medium" data-kitchen-picked>
-        {KITCHEN_LOWER_NAMES[column.lower]}, {column.width} cm <span className="font-normal text-muted-foreground">(module {at + 1} of {count})</span>
+      <p className="text-sm font-medium" role="status" data-kitchen-picked>
+        {single ? <>{KITCHEN_LOWER_NAMES[picked[0].lower]}, {picked[0].width} cm <span className="font-normal text-muted-foreground">(module {at + 1} of {count})</span></>
+          : picked.length ? `${picked.length} modules selected` : "Select a module to edit it."}
       </p>
       <div className="flex items-end gap-1 overflow-x-auto pb-1" role="group" aria-label="Kitchen modules" data-kitchen-strip>
         {layout.columns.map((module, index) => (
           <button
             key={index}
             type="button"
-            aria-pressed={index === at}
+            aria-pressed={selected.includes(index)}
             title={`${KITCHEN_LOWER_NAMES[module.lower]}, ${module.width} cm`}
             style={{ flex: `${module.width} 1 0` }}
             className={cn(
               "min-h-11 min-w-11 rounded-lg border px-1 py-1.5 text-center text-[11px] leading-tight outline-none transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50",
               isTallLower(module.lower) ? "h-20" : "h-14",
-              index === at && "border-primary bg-accent text-accent-foreground ring-1 ring-primary hover:bg-accent"
+              selected.includes(index) && "border-primary bg-accent text-accent-foreground ring-1 ring-primary hover:bg-accent"
             )}
-            onClick={() => setPicked(index)}
+            onClick={(event) => onPick(index, event.ctrlKey || event.metaKey)}
             data-kitchen-module={index}
             data-kitchen-lower={module.lower}
           >
@@ -160,43 +218,53 @@ export function KitchenFields({ layout, color, height, onChange }: { layout: Kit
         ))}
       </div>
 
-      <ChoiceChips<KitchenPanel>
-        label="Backsplash height"
-        chips={PANELS}
-        value={layout.panel ?? KITCHEN_PANEL.Standard}
-        onPick={(panel) => onChange({ ...layout, panel })}
-        attribute="kitchen-panel"
-      />
-
-      <div className="space-y-3 rounded-lg bg-muted/40 p-3" data-kitchen-module-fields>
-        <ChoiceChips<KitchenLower>
-          label="Base units and appliances"
-          chips={BASE_UNITS}
-          value={tall ? null : column.lower}
-          onPick={(lower) => change({ lower })}
-          attribute="kitchen-lower"
-        />
-        <ChoiceChips<KitchenLower>
-          label="Tall units"
-          chips={TALL_UNITS}
-          value={tall ? column.lower : null}
-          onPick={(lower) => change({ lower })}
-          attribute="kitchen-lower"
-        />
-        {tall ? (
-          <p className="text-xs text-muted-foreground">A tall unit fills the whole height: nothing sits on its worktop or hangs above it.</p>
+      {picked.length > 0 && <div className="space-y-3 rounded-lg bg-muted/40 p-3" data-kitchen-module-fields>
+        <div role="group" aria-label="Unit type" className="grid grid-cols-2 gap-1 rounded-xl border bg-background p-1">
+          {[false, true].map((fullHeight) => (
+            <Button key={String(fullHeight)} type="button" variant={tall === fullHeight ? "default" : "ghost"}
+              aria-pressed={tall === fullHeight} data-kitchen-unit={fullHeight ? "tall" : "base"}
+              onClick={() => {
+                if (tall !== fullHeight) {
+                  // Preserve the appliances already in the requested group in a mixed selection.
+                  onChange(withKitchenColumns(layout, selected, (column) => isTallLower(column.lower) === fullHeight
+                    ? {} : { lower: fullHeight ? KITCHEN_LOWER.TallCabinet : KITCHEN_LOWER.Cabinet }))
+                }
+              }}>
+              {fullHeight ? "Tall" : "Base"}
+            </Button>
+          ))}
+        </div>
+        {tall === null ? (
+          <p className="text-xs text-muted-foreground">Mixed unit types. Choose Base or Tall to match the selected modules.</p>
         ) : (
+          <PanelSection key={lowerTitle} name={tall ? "kitchen-tall" : "kitchen-base"} title={lowerTitle} defaultOpen>
+            <ChoiceChips<KitchenLower>
+              hideLabel label={lowerTitle}
+              chips={tall ? TALL_UNITS : BASE_UNITS}
+              value={common(picked.map((column) => column.lower))}
+              onPick={(lower) => change({ lower })}
+              attribute="kitchen-lower"
+            />
+            {picked.every((column) => CABINET_UNITS.includes(column.lower)) && (
+              <HandleChoice row="lower" values={picked.map((column) => column.lowerHandles)}
+                onChange={(lowerHandles) => change({ lowerHandles })} />
+            )}
+          </PanelSection>
+        )}
+        {tall === false && (
           <>
-            {column.lower === KITCHEN_LOWER.Hob ? (
+            {hob ? (
               <p className="text-xs text-muted-foreground" data-kitchen-hob-note>Nothing stands on a hob: the worktop above it stays clear.</p>
             ) : (
-              <ChoiceChips<KitchenMiddle>
-                label="On the worktop"
-                chips={MIDDLE}
-                value={column.middle}
-                onPick={(middle) => change({ middle })}
-                attribute="kitchen-middle"
-              />
+              <PanelSection name="kitchen-middle" title="On the worktop" defaultOpen>
+                <ChoiceChips<KitchenMiddle>
+                  hideLabel label="On the worktop"
+                  chips={MIDDLE}
+                  value={common(picked.map((column) => column.middle))}
+                  onPick={(middle) => change({ middle })}
+                  attribute="kitchen-middle"
+                />
+              </PanelSection>
             )}
             <p className="text-xs text-muted-foreground" data-kitchen-wall-space>
               Room for wall cabinets: {wallSpace(height)} cm (a second row shares it with the first).
@@ -205,54 +273,53 @@ export function KitchenFields({ layout, color, height, onChange }: { layout: Kit
               title="On the wall above"
               attribute="upper"
               types={UPPER}
-              kind={column.upper}
+              rows={picked.map((column) => ({ kind: column.upper, style: column.upperStyle }))}
               base={color}
-              style={column.upperStyle}
               onKind={(upper) => change({ upper })}
-              onStyle={(upperStyle) => change({ upperStyle })}
+              onStyle={(next) => style("upperStyle", next)}
             />
-            {STACKS.includes(column.upper) && (
+            {picked.every((column) => STACKS.includes(column.upper)) && (
               <WallRow
                 title="Second row above that"
                 attribute="upper2"
                 types={SECOND}
-                kind={column.upper2 ?? KITCHEN_UPPER.None}
+                rows={picked.map((column) => ({ kind: column.upper2 ?? KITCHEN_UPPER.None, style: column.upper2Style }))}
                 base={color}
-                style={column.upper2Style}
                 onKind={(upper2) => change({ upper2 })}
-                onStyle={(upper2Style) => change({ upper2Style })}
+                onStyle={(next) => style("upper2Style", next)}
               />
             )}
           </>
         )}
         <div className="flex flex-wrap items-end gap-2">
           <div className="w-28">
-            <NumberField label="Module width (cm)" value={column.width} min={KITCHEN.minModule} max={KITCHEN.maxModule} onCommit={(width) => change({ width })} />
+            <NumberField key={selected.join(",")} label="Module width (cm)" value={common(picked.map((column) => column.width))}
+              min={KITCHEN.minModule} max={moduleMax} onCommit={(width) => change({ width })} />
           </div>
-          <Button type="button" variant="outline" size="xs" disabled={at === 0} onClick={() => move(at - 1)} aria-label="Move the module left" data-kitchen-left>
+          <Button type="button" variant="outline" size="xs" disabled={!single || at === 0} onClick={() => move(at - 1)} aria-label="Move the module left" data-kitchen-left>
             <ArrowLeftIcon data-icon="inline-start" />
             Left
           </Button>
-          <Button type="button" variant="outline" size="xs" disabled={at === count - 1} onClick={() => move(at + 1)} aria-label="Move the module right" data-kitchen-right>
+          <Button type="button" variant="outline" size="xs" disabled={!single || at === count - 1} onClick={() => move(at + 1)} aria-label="Move the module right" data-kitchen-right>
             Right
             <ArrowRightIcon data-icon="inline-end" />
           </Button>
-          <Button type="button" variant="outline" size="xs" disabled={full} onClick={() => insert(at + 1, tidyColumn({ ...column }))} data-kitchen-copy>
+          <Button type="button" variant="outline" size="xs" disabled={!single || full} onClick={() => insert(at + 1, tidyColumn(picked[0]))} data-kitchen-copy>
             <CopyIcon data-icon="inline-start" />
             Copy
           </Button>
-          <Button type="button" variant="outline" size="xs" disabled={count <= 1} onClick={remove} data-kitchen-remove>
+          <Button type="button" variant="outline" size="xs" disabled={!single || count <= 1} onClick={remove} data-kitchen-remove>
             <Trash2Icon data-icon="inline-start" />
             Remove
           </Button>
         </div>
-      </div>
+      </div>}
 
       <Button
         type="button"
         variant="outline"
         size="sm"
-        disabled={full}
+        disabled={!single || full}
         onClick={() => insert(at + 1, { width: KITCHEN.newModule, lower: KITCHEN_LOWER.Cabinet, middle: KITCHEN_MIDDLE.None, upper: KITCHEN_UPPER.Cabinet })}
         data-kitchen-add
       >

@@ -2,22 +2,26 @@ import { NativeSelect } from "@/components/ui/native-select"
 import { FLOOR_TYPE, TILE_PATTERN, TILE_PATTERN_NAMES, type TilePattern } from "@/lib/constants"
 import type { Plan } from "../types"
 import { useBuilderStore } from "../room/builder-store"
+import { backsplashAspect } from "../room/tile-pattern"
 import { floorTileUrl } from "../scene/floor-texture"
 
 /**
  * Chooses an independent tile shape or uses the room default, with a swatch from the scene's tile painter. Without
  * `roomDefault` (a room not made yet) there is no default to offer: the fallback is shown as chosen.
  */
-export function TileShapeChoice({ label, value, fallback, color, onPick, roomDefault = true }: {
+export function TileShapeChoice({ label, value, fallback, color, onPick, backsplash = false, roomDefault = true }: {
   label: string
   value?: TilePattern | null
   fallback: TilePattern
   color: string
   onPick: (pattern: TilePattern | null) => void
+  backsplash?: boolean
   roomDefault?: boolean
 }) {
   const pattern = value ?? fallback
-  const swatch = floorTileUrl(FLOOR_TYPE.Tiles, color, 128, pattern)
+  const swatch = floorTileUrl(FLOOR_TYPE.Tiles, color, backsplash ? 512 : 128, pattern, backsplash)
+  const width = backsplash ? 256 : 128
+  const height = backsplash ? width * backsplashAspect(pattern) : width
 
   return (
     <label className="grid min-w-0 gap-2 text-sm font-medium">
@@ -29,8 +33,8 @@ export function TileShapeChoice({ label, value, fallback, color, onPick, roomDef
           <option key={pattern} value={pattern}>{pattern === TILE_PATTERN.Grid ? "Square grid" : option.name}</option>
         ))}
       </NativeSelect>
-      <span className="h-14 rounded-md border bg-[length:128px_128px]" aria-hidden data-tile-shape-swatch={pattern}
-        style={{ backgroundImage: `url(${swatch})` }} />
+      <span className={backsplash ? "h-24 rounded-md border bg-center" : "h-14 rounded-md border"} aria-hidden data-tile-shape-swatch={pattern}
+        style={{ backgroundSize: `${width}px ${height}px`, backgroundImage: `url(${swatch})` }} />
     </label>
   )
 }

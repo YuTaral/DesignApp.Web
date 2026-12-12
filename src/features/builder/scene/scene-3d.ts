@@ -61,13 +61,13 @@ import { CUBE_FACES, type Vec3 } from "./panorama"
 import type { PanoramaJob } from "./panorama.worker"
 import { hasParts, isMountedShape, isWallItem, legSide, partsOf } from "../room/builder-store"
 import { cameraStand, fromWall, seenFrom, wallLength, wallOf, wallPoint, walls, type OutlineWall } from "../room/room-outline"
-import { FLOOR_TILE_METRES, paintFloor, shade } from "./floor-texture"
+import { FLOOR_TILE_METRES, paintBacksplash, paintFloor, shade } from "./floor-texture"
 import type { Frame } from "../hooks/use-view-zoom"
 import { archRadius, casingFor, trimBands, trimRuns } from "../room/trim"
 import { behindUnit, OPEN_BEHIND, ownSplashColor, splashHeight, SPLASH_TILE_METRES, type Behind } from "../room/worktop"
 import { paintWall, WALL_TILE_METRES, wallSurface } from "./wall-texture"
 import { isEllipticalTop } from "../room/table-top"
-import { backsplashTilePattern, floorTilePattern, wallTilePattern } from "../room/tile-pattern"
+import { backsplashAspect, backsplashTilePattern, floorTilePattern, wallTilePattern } from "../room/tile-pattern"
 
 /**
  * Draws a built room in 3D: the floor in its material and color, the walls and the ceiling, the windows and doors in
@@ -1833,10 +1833,13 @@ function worktopModel(worktop: Worktop, w: number, d: number, h: number, behind:
   if (height > 0) {
     // Tiles are painted in the room's pattern at their real size.
     const tiled = worktop.backsplash === BACKSPLASH.Tiles
-      ? tileMaterial((context, size) => paintWall(context, WALL_FINISH.Tiles, worktop.backsplashColor, size, tiles), w / SPLASH_TILE_METRES, height / SPLASH_TILE_METRES, 4, 0.4)
+      ? tileMaterial((context, size, relief) => paintBacksplash(context, worktop.backsplashColor, size, tiles, relief),
+        w / SPLASH_TILE_METRES, height / (SPLASH_TILE_METRES * backsplashAspect(tiles)), 4, 0.36, { strength: 0.45 })
       : null
     const splash = new THREE.Mesh(new THREE.BoxGeometry(w, height, 0.012), tiled ?? (ownSplashColor(worktop) ? own : top))
 
+    // The texture repeat already accounts for panel dimensions. Metric UVs would scale it a second time.
+    splash.userData.keepUvs = !!tiled
     splash.position.set(0, h + height / 2, -d / 2 + 0.006)
     group.add(splash)
   }
@@ -2452,8 +2455,11 @@ function floorMaterial(plan: Plan, anisotropy: number) {
  * @param repeatY - How many times it repeats up them.
  * @param anisotropy - The sharpest texture filtering the GPU offers.
  * @param roughness - How rough it looks.
+ * @param relief - Strength from color, or a separate painted height map for recessed grout.
  */
-function tileMaterial(paint: (context: CanvasRenderingContext2D, size: number) => void, repeatX: number, repeatY: number, anisotropy: number, roughness = 0.85, relief = 0) {
+function tileMaterial(paint: (context: CanvasRenderingContext2D, size: number, relief?: boolean) => void,
+  repeatX: number, repeatY: number, anisotropy: number, roughness = 0.85, relief: number | { strength: number } = 0) {
+  const strength = typeof relief === "number" ? relief : relief.strength
   const side = BUILDER.scene.finish.tileCanvas
   const canvas = document.createElement("canvas")
   const tiled = (source: HTMLCanvasElement, colorSpace: THREE.ColorSpace) => {
@@ -2471,7 +2477,7 @@ function tileMaterial(paint: (context: CanvasRenderingContext2D, size: number) =
   paint(canvas.getContext("2d")!, side)
   const texture = tiled(canvas, THREE.SRGBColorSpace)
 
-  if (relief <= 0) {
+  if (strength <= 0) {
     return new THREE.MeshStandardMaterial({ map: texture, roughness, metalness: 0 })
   }
 
@@ -2481,10 +2487,15 @@ function tileMaterial(paint: (context: CanvasRenderingContext2D, size: number) =
   bumps.width = bumps.height = side
   const context = bumps.getContext("2d", { willReadFrequently: true })!
 
-  context.drawImage(canvas, 0, 0)
+  if (typeof relief === "number") {
+    context.drawImage(canvas, 0, 0)
+  } else {
+    paint(context, side, true)
+  }
+
   toRelief(context, side)
 
-  return new THREE.MeshStandardMaterial({ map: texture, roughness, metalness: 0, normalMap: tiled(bumps, THREE.NoColorSpace), normalScale: new THREE.Vector2(relief, relief) })
+  return new THREE.MeshStandardMaterial({ map: texture, roughness, metalness: 0, normalMap: tiled(bumps, THREE.NoColorSpace), normalScale: new THREE.Vector2(strength, strength) })
 }
 
 /**
