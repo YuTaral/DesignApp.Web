@@ -48,6 +48,7 @@ export function DesignPicker({
             onChange={(event) => (event.target.value === NEW ? onNew() : onPick(event.target.value))}
             data-design-select
           >
+            <option value={NEW}>{newDesign ? `New: ${newDesign.name}` : "+ New design\u2026"}</option>
             <option value="" disabled>
               Choose the design the room goes into
             </option>
@@ -60,7 +61,6 @@ export function DesignPicker({
                 </option>
               )
             })}
-            <option value={NEW}>{newDesign ? `New: ${newDesign.name}` : "+ New design\u2026"}</option>
           </NativeSelect>
         </div>
         {newDesign && value === NEW && (
