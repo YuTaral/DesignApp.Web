@@ -97,6 +97,8 @@ export const BUILDER = {
   /** How long a failed save waits before it is tried again, in ms. */
   saveRetryMs: 4000,
   guide: { width: 1024, height: 768 },
+  /** The exported 1:1 still's 4:3 frame, matching the builder's Photo view. */
+  render: { width: 1600, height: 1200 },
   /** How long the 3D view waits after the room last changed before checking whether something blocks its view, in ms. */
   blockedCheckMs: 400,
   /** The width of each view's small picture on the Generate photo screen, in pixels. */

@@ -7,6 +7,8 @@ import { productAlphaMask } from "./product-cutout"
 const addresses = new Map<string, string>()
 /** The images loaded so far, by address. */
 const textures = new Map<string, THREE.Texture>()
+/** In-flight image loads, by address. */
+const pending = new Map<string, Promise<void>>()
 /** Called when an image has loaded, so a scene drawn without it draws again with it. */
 const listeners = new Set<() => void>()
 
@@ -24,7 +26,7 @@ export function setProductImages(products: { id: string; imageUrl: string }[]) {
       const preview = new URL(imageUrl, window.location.href)
 
       preview.searchParams.set(PRODUCTS.cutout.query, "true")
-      new THREE.TextureLoader().load(preview.href, (texture) => {
+      const load = new THREE.TextureLoader().loadAsync(preview.href).then((texture) => {
         texture.userData.cutoutMask = productAlphaMask(texture.image)
         texture.colorSpace = THREE.SRGBColorSpace
         texture.anisotropy = 8
@@ -32,9 +34,30 @@ export function setProductImages(products: { id: string; imageUrl: string }[]) {
         texture.userData.shared = true
         textures.set(imageUrl, texture)
         listeners.forEach((listener) => listener())
-      }, undefined, () => textures.delete(imageUrl))
+      }).catch(() => {
+        textures.delete(imageUrl)
+      }).finally(() => {
+        pending.delete(imageUrl)
+      })
+
+      pending.set(imageUrl, load)
     }
   }
+}
+
+/**
+ * Waits for the known images of products in a room before capturing the scene.
+ * @param items - The room's items, which may have an uploaded product.
+ */
+export async function prepareProductTextures(items: readonly { productId?: string | null }[]) {
+  const loads = items.flatMap(({ productId }) => {
+    const address = productId ? addresses.get(productId) : undefined
+    const load = address ? pending.get(address) : undefined
+
+    return load ? [load] : []
+  })
+
+  await Promise.all(loads)
 }
 
 /**

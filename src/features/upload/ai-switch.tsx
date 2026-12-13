@@ -62,7 +62,7 @@ export function AiSwitch({ value, onChange, variant = "bare" }: { value: AiMode;
   }
 
   return (
-    <div className="flex items-center justify-between gap-3 rounded-xl border bg-muted/40 p-3" data-ai-row>
+    <div className="flex flex-col items-start justify-between gap-3 rounded-xl border bg-muted/40 p-3 sm:flex-row sm:items-center" data-ai-row>
       <div className="min-w-0">
         <p className="text-sm font-medium">AI</p>
         <p className="text-xs text-pretty text-muted-foreground">{value === AI_MODE.Real ? "Real AI: Claude and FLUX; costs a few cents." : "Fake AI: free and instant, a sample photo."}</p>

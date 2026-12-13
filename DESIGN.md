@@ -138,7 +138,11 @@ for the selected modules. Floor, worktop and wall rows fold independently. Each 
   token-colored canvas, large rotate and zoom buttons, and Reset view. Its controls and camera do not change
   the photo framing. The Ceiling tab retains its own view. Interactive room views share a soft side light,
   material reflections, and tighter shadows so details stay readable at room scale.
-- **Step changes** (Build a room: start → walls → floor → floor plan) are view transitions, started with
+- **Starting layout** uses three adjacent radio choices with the active editor-step colors and a short explanation below.
+  Empty and Suggested layout open the plan. Generate photo saves the chosen 3D views or panorama directly,
+  with no styling controls. Automatic opens the dialog on an empty shell with Style first, followed by
+  Color palette, views and instructions. The entry point determines output. Generation requires confirmation.
+- **Step changes** (Build a room: start → walls → floor → design → floor plan) are view transitions, started with
   `changeBuildStep(motion, navigate)` (`features/builder/views/build-motion.ts`; keyframes in `index.css`). Forward slides the
   step out left and the next in from the right with a short blur (~0.4 s, ease-out); Back is the mirror; the last step
   dives into the floor plan while the room outline grows into it. The header, the `BuildProgress` bar (its fills grow)

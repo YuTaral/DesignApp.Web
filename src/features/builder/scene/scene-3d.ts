@@ -53,14 +53,14 @@ import { livingWallPreset, openingPreset } from "../models/living-room-wall-mode
 import { coffeeTablePreset, mediaStandPreset } from "../models/product-models"
 import { bedroomFloorPreset, bedroomWallPanel } from "../models/bedroom-models"
 import { isCeilingLight, isLightOn, spotGrid, trackHeads } from "../room/lights"
-import { onProductImageLoaded, productTexture } from "./product-texture"
+import { onProductImageLoaded, prepareProductTextures, productTexture } from "./product-texture"
 import { bevelledBox, blockAdder, material } from "../models/blocks-3d"
 import { pieceKit, type PieceBuilder, type PieceItem, type PieceOptions } from "../models/piece-kit"
 import { bedPiece, chairPiece, sofaPiece } from "../models/piece-seats"
 import { boxPiece, cylinderPiece, lampPiece, plantPiece, roundedPiece, rugPiece, tablePiece } from "../models/piece-forms"
 import { contactShadow, cornerShading, isShared, metricUvs, printTexture, surface, toRelief } from "./look-3d"
 import { CUBE_FACES, type Vec3 } from "./panorama"
-import type { PanoramaJob } from "./panorama.worker"
+import type { PanoramaCapture, PanoramaJob } from "./panorama.worker"
 import { hasParts, isMountedShape, isWallItem, legSide, partsOf } from "../room/builder-store"
 import { cameraStand, fromWall, seenFrom, wallLength, wallOf, wallPoint, walls, type OutlineWall } from "../room/room-outline"
 import { FLOOR_TILE_METRES, paintBacksplash, paintFloor, shade } from "./floor-texture"
@@ -434,15 +434,21 @@ export function openingWallModel(plan: Plan, item: PlanItem & { wall: number }, 
  * The room's 3D view at the guide's size, as a PNG for the image model.
  * @param plan - The room.
  * @param sketch - Whether to draw it as a flat layout sketch (see `flatten`), for a Realistic photo.
+ * @param direct - Whether to capture at export resolution with the interactive view’s lighting.
  * @returns The PNG.
  * @throws Error when WebGL is missing or the picture can't be made.
  */
-export async function renderGuide(plan: Plan, sketch = false): Promise<Blob> {
+export async function renderGuide(plan: Plan, sketch = false, direct = false): Promise<Blob> {
+  if (direct) {
+    await prepareProductTextures(plan.items)
+  }
+
+  const { width, height } = direct ? BUILDER.render : BUILDER.guide
   const canvas = document.createElement("canvas")
   const view = new PlanScene(canvas)
 
   try {
-    view.render(plan, BUILDER.guide.width, BUILDER.guide.height, 1, 0, WHOLE_PICTURE, sketch)
+    view.render(plan, width, height, 1, 0, WHOLE_PICTURE, sketch, direct)
 
     return await new Promise<Blob>((resolve, reject) => canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("No picture"))), "image/png"))
   } finally {
@@ -459,10 +465,15 @@ export async function renderGuide(plan: Plan, sketch = false): Promise<Blob> {
  * @param plan - The room.
  * @param spot - Where the camera stands, in cm on the plan.
  * @param sketch - Whether to draw it as a flat layout sketch (see `flatten`), for a Realistic photo.
- * @returns The PNG, the masks' PNG and the boxes.
+ * @param includeLayout - Whether to make masks and object boxes for the AI photo path.
+ * @returns The image and, when requested, its masks and layout.
  * @throws Error when WebGL is missing or the picture can't be made.
  */
-export async function renderPanorama(plan: Plan, spot: OutlinePoint, sketch = false): Promise<{ guide: Blob; masks: Blob; boxes: ItemBox[] }> {
+export async function renderPanorama(plan: Plan, spot: OutlinePoint, sketch = false, includeLayout = true): Promise<PanoramaCapture> {
+  if (!includeLayout) {
+    await prepareProductTextures(plan.items)
+  }
+
   const { width, height, faceSize } = PANORAMA
   const at = new THREE.Vector3(spot.x / 100, eyeHeight(plan), spot.y / 100)
   const canvas = document.createElement("canvas")
@@ -477,20 +488,23 @@ export async function renderPanorama(plan: Plan, spot: OutlinePoint, sketch = fa
     view.dispose(true)
   }
 
-  // One face at a time, with a frame between, so the page keeps responding.
-  for (const { forward, up } of CUBE_FACES) {
-    ids.push(...drawIds(plan, [cubeCamera(at, forward, up)], faceSize, faceSize, true))
-    masks.push(...drawIds(plan, [cubeCamera(at, forward, up)], faceSize, faceSize, true, true))
-    await nextFrame()
+  if (includeLayout) {
+    // One face at a time, with a frame between, so the page keeps responding.
+    for (const { forward, up } of CUBE_FACES) {
+      ids.push(...drawIds(plan, [cubeCamera(at, forward, up)], faceSize, faceSize, true))
+      masks.push(...drawIds(plan, [cubeCamera(at, forward, up)], faceSize, faceSize, true, true))
+      await nextFrame()
+    }
   }
 
-  const job: PanoramaJob = { colors, ids, masks, size: faceSize, width, height, items: plan.items.length, minPixels: PANORAMA.minBoxPixels }
+  const layout = includeLayout ? { ids, masks, items: plan.items.length, minPixels: PANORAMA.minBoxPixels } : undefined
+  const job: PanoramaJob = { colors, size: faceSize, width, height, layout }
   // Started only once the faces are drawn, so a failed drawing leaves no worker behind.
   const worker = new Worker(new URL("./panorama.worker.ts", import.meta.url), { type: "module" })
 
   try {
-    return await new Promise<{ guide: Blob; masks: Blob; boxes: ItemBox[] }>((resolve, reject) => {
-      worker.onmessage = (event: MessageEvent<{ guide: Blob; masks: Blob; boxes: ItemBox[] } | { error: string }>) => {
+    return await new Promise<PanoramaCapture>((resolve, reject) => {
+      worker.onmessage = (event: MessageEvent<PanoramaCapture | { error: string }>) => {
         if ("error" in event.data) {
           reject(new Error(event.data.error))
 

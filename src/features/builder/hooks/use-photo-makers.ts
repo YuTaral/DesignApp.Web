@@ -1,4 +1,5 @@
-import { type AiMode, PHOTO_LOOK, type PhotoLook, type PhotoStyle } from "@/lib/constants"
+import { type AiMode, PHOTO_LOOK, PHOTO_STYLE, type PhotoLook, type PhotoStyle } from "@/lib/constants"
+import { paletteGuide, type PhotoColors } from "../photo/photo-palettes"
 import { generatePanorama, generateRoom } from "../api"
 import type { Plan, PlanShot, RunPhoto } from "../types"
 import { panoramaSpot, panoramaStartYaw } from "../scene/panorama-spot"
@@ -16,22 +17,25 @@ import { objectBoxes, renderGuide, renderMaskPng, renderPanorama } from "../scen
  * @returns The function that makes the 360° photo.
  */
 export function usePanoramaMaker(plan: Plan, flush: () => Promise<void>, ai?: AiMode, replaces?: string) {
-  return async (style: PhotoStyle, instructions: string, look: PhotoLook, into?: { roomId: string; reference: PlanShot }) => {
+  return async (style: PhotoStyle, instructions: string, look: PhotoLook, into?: { roomId: string; reference: PlanShot }, palette?: PhotoColors) => {
+    const automatic = look === PHOTO_LOOK.Automatic
     const spot = panoramaSpot(plan)
     const startYaw = panoramaStartYaw(plan, spot)
     const realistic = look === PHOTO_LOOK.Realistic
+    const direct = look === PHOTO_LOOK.Render
     const run = {
       look,
       replaces: into ? undefined : replaces,
       roomId: into?.roomId,
-      referenceBoxes: into && objectBoxes({ ...plan, ...into.reference }),
-      ai,
+      referenceBoxes: !direct && !automatic && into ? objectBoxes({ ...plan, ...into.reference }) : undefined,
+      palette: direct ? undefined : palette,
+      ai: direct ? undefined : ai,
     }
 
     await flush()
-    const { guide, masks, boxes } = await renderPanorama(plan, spot, realistic)
+    const { guide, masks, boxes } = await renderPanorama(automatic ? plan : paletteGuide(plan, direct ? undefined : palette), spot, realistic, !direct && !automatic)
 
-    return generatePanorama(plan.id, guide, boxes, spot, startYaw, style, instructions, run, masks)
+    return generatePanorama(plan.id, guide, boxes, spot, startYaw, direct ? PHOTO_STYLE.AsBuilt : style, direct ? "" : instructions, run, masks)
   }
 }
 
@@ -47,21 +51,34 @@ export function usePanoramaMaker(plan: Plan, flush: () => Promise<void>, ai?: Ai
  * @returns The function that makes a photo of one view.
  */
 export function usePhotoMaker(plan: Plan, flush: () => Promise<void>, ai?: AiMode, replaces?: string) {
-  return async (shot: PlanShot, style: PhotoStyle, instructions: string, photos: RunPhoto) => {
-    const seen = { ...plan, ...shot }
+  return async (shot: PlanShot, style: PhotoStyle, instructions: string, photos: RunPhoto, palette?: PhotoColors) => {
     const realistic = photos.look === PHOTO_LOOK.Realistic
+    const direct = photos.look === PHOTO_LOOK.Render
+    const automatic = photos.look === PHOTO_LOOK.Automatic
+    const seen = { ...paletteGuide(plan, direct || automatic ? undefined : palette), ...shot }
     // Only a run's first photo makes the room, which replaces the old one.
     const run = {
       roomId: photos.roomId,
       note: photos.note,
       replaces: photos.roomId ? undefined : replaces,
-      referenceBoxes: photos.reference && objectBoxes({ ...plan, ...photos.reference }),
+      referenceBoxes: !direct && !automatic && photos.reference ? objectBoxes({ ...plan, ...photos.reference }) : undefined,
       look: photos.look,
-      ai,
+      palette: direct ? undefined : palette,
+      ai: direct ? undefined : ai,
     }
 
     await flush()
-    const guide = await renderGuide(seen, realistic)
+    const guide = await renderGuide(seen, realistic, direct)
+
+    if (direct) {
+      return generateRoom(plan.id, guide, PHOTO_STYLE.AsBuilt, "", undefined, undefined, shot, run)
+    }
+
+    // An automatic design uses the shell for scale and framing. Furniture positions are unconstrained.
+    if (automatic) {
+      return generateRoom(plan.id, guide, style, instructions, photos.seed, undefined, shot, run)
+    }
+
     const masks = await renderMaskPng(seen)
 
     // Each object's box in the view keeps the image model to the plan's layout (it kept sizes and places better so).

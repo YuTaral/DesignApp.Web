@@ -1,14 +1,14 @@
 import { cn } from "cn"
 
 /** Build a room's three steps, as the progress bar names them. */
-const STEPS = ["Walls", "Floor", "Furniture"] as const
+const STEPS = ["Walls", "Floor", "Design"] as const
 
 /**
  * Build a room's progress: three bars, filled up to the current step, with their names. Each fill is its own view
  * transition part (index.css), so on the next step it grows rather than just appearing.
- * @param props.step - The current step: 1 the walls, 2 the floor.
+ * @param props.step - The current step: 1 the walls, 2 the floor, 3 the design.
  */
-export function BuildProgress({ step }: { step: 1 | 2 }) {
+export function BuildProgress({ step }: { step: 1 | 2 | 3 }) {
   return (
     <ol className="grid max-w-md grid-cols-3 gap-2" aria-label={`Step ${step} of ${STEPS.length}`} data-build-progress>
       {STEPS.map((name, index) => {

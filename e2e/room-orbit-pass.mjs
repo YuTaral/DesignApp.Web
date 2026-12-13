@@ -1,4 +1,4 @@
-// Verifies the two room cameras, fitted kitchen rendering, phone layout and the Fake photo pipeline.
+// Verifies the two room cameras, fitted kitchen rendering, phone layout and direct capture.
 import assert from 'node:assert/strict'
 import { launch, sleep, until, WEB } from './ff.mjs'
 
@@ -168,7 +168,7 @@ try {
   const dialog = '[data-generate-dialog]'
 
   await page.waitForSelector(dialog)
-  assert.match(await page.$eval(dialog, (el) => el.textContent), /fake AI/i)
+  assert.match(await page.$eval(dialog, (el) => el.textContent), /1:1 3D render/i)
   await page.waitForSelector('[data-generate-confirm]:not(:disabled)', { timeout: 90000 })
 
   const selected = await page.$eval('[data-view-pick][aria-checked=true]', (button) => button.dataset.viewPick)
@@ -176,7 +176,7 @@ try {
 
   assert.equal(selected, framed.view + ':' + framed.corner)
   await click('[data-view-pick="' + extra + '"]')
-  await click('[data-photo-look=Realistic]')
+  assert.equal(await page.$('[data-photo-look], [data-photo-style], [data-photo-palette]'), null)
   await click('[data-panorama-choice]')
   await page.waitForSelector('[data-generate-confirm]:not(:disabled)', { timeout: 90000 })
   await page.evaluate(() => {
@@ -204,15 +204,15 @@ try {
   await page.waitForSelector('[data-room-view="360"]', { timeout: 60000 })
   const requests = await page.evaluate(() => window.orbitPhotoRequests)
 
-  assert.deepEqual(requests.map((request) => request.kind), ['generate', 'generate', 'panorama'])
-  assert.deepEqual(requests.slice(0, 2).map((request) => (request.view + ':' + request.corner)).sort(), [selected, extra].sort())
-  assert.ok(requests.every((request) => request.guide && request.masks && request.look === 'Realistic'), JSON.stringify(requests))
-  assert.ok(requests.slice(0, 2).every((request) => request.boxes > 0), JSON.stringify(requests))
+  assert.deepEqual(requests.map((request) => request.kind), ['panorama', 'generate', 'generate'])
+  assert.deepEqual(requests.slice(1).map((request) => (request.view + ':' + request.corner)).sort(), [selected, extra].sort())
+  assert.ok(requests.every((request) => request.guide && !request.masks && request.look === 'Render'), JSON.stringify(requests))
+  assert.ok(requests.slice(1).every((request) => request.boxes === 0), JSON.stringify(requests))
   const saved = await page.evaluate(async (id) => (await fetch('/api/plans/' + id)).json(), kitchen.id)
 
   assert.deepEqual([saved.view, saved.corner], [framed.view, framed.corner])
   await shot('orbit-kitchen-fake-photos')
-  console.log('PASS two Fake photos and a Fake panorama generate from the saved wall and corner with guides, masks and object boxes')
+  console.log('PASS two direct views and a panorama saved without AI masks or object boxes')
 
   const l = [{ x: 0, y: 0 }, { x: 520, y: 0 }, { x: 520, y: 235 }, { x: 300, y: 235 }, { x: 300, y: 450 }, { x: 0, y: 450 }]
   const furnished = await makePlan('LivingRoom', true, l)

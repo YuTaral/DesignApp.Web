@@ -110,7 +110,7 @@ export function generatePanorama(
   startYaw: number,
   style: PhotoStyle,
   instructions: string,
-  run: { look: PhotoLook; replaces?: string; roomId?: string; referenceBoxes?: ItemBox[]; ai?: AiMode },
+  run: { look: PhotoLook; replaces?: string; roomId?: string; referenceBoxes?: ItemBox[]; ai?: AiMode; palette?: readonly string[] },
   masks?: Blob
 ): Promise<Room> {
   const form = new FormData()
@@ -122,6 +122,9 @@ export function generatePanorama(
   form.append("startYaw", String(startYaw))
   form.append("style", style)
   form.append("look", run.look)
+  if (run.palette) {
+    form.append("palette", run.palette.join(","))
+  }
 
   if (run.ai) {
     form.append("ai", run.ai)
@@ -200,7 +203,7 @@ export function generateRoom(
   seed?: number,
   boxes?: ItemBox[],
   shot?: PlanShot,
-  photos?: { roomId?: string; note?: string; replaces?: string; referenceBoxes?: ItemBox[]; look?: PhotoLook; productReferences?: boolean; ai?: AiMode },
+  photos?: { roomId?: string; note?: string; replaces?: string; referenceBoxes?: ItemBox[]; look?: PhotoLook; productReferences?: boolean; ai?: AiMode; palette?: readonly string[] },
   masks?: Blob
 ): Promise<Room> {
   const form = new FormData()
@@ -208,6 +211,10 @@ export function generateRoom(
   // A run's later photos go into the room its first one made, to choose from.
   if (photos?.roomId) {
     form.append("roomId", photos.roomId)
+  }
+
+  if (photos?.palette) {
+    form.append("palette", photos.palette.join(","))
   }
 
   if (photos?.note) {

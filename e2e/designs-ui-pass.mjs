@@ -151,6 +151,8 @@ try {
   await page.click('form[aria-label="New room"] button[type=submit]')
   await page.waitForSelector('form[data-build-step=floor]')
   await page.click('form[aria-label="New room"] button[type=submit]')
+  await page.waitForSelector('form[data-build-step=design]')
+  await page.click('form[aria-label="New room"] button[type=submit]')
   await until(page, () => /^\/build\/[0-9a-f-]{36}$/.test(location.pathname), { timeout: 20000, label: 'builder' })
   const builtPlan = await page.evaluate(async () => (await fetch(`/api/plans/${location.pathname.split('/').at(-1)}`)).json())
 

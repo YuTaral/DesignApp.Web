@@ -120,7 +120,7 @@ const routeTree = rootRoute.addChildren([
   createRoute({
     getParentRoute: () => rootRoute,
     path: ROUTES.build,
-    // ?step= is the step after the start (walls, floor or photo), so Back goes back a step; ?design= the design the room
+    // ?step= is the step after the start (walls, floor, design or photo), so Back goes back a step; ?design= the design the room
     // is added to, or ?newDesign= (and ?newDescription=) the new design it goes into, made with its first photo.
     validateSearch: (search: Record<string, unknown>) => ({
       roomType: isEnumValue(ROOM_TYPE, search.roomType) ? search.roomType : undefined,
@@ -136,7 +136,10 @@ const routeTree = rootRoute.addChildren([
     getParentRoute: () => rootRoute,
     path: ROUTES.plan,
     // ?replace= the design's room which the photos generated next replace (Edit in 3D on a design's page).
-    validateSearch: (search: Record<string, unknown>): { replace?: string } => ({ replace: optionalText(search.replace) }),
+    validateSearch: (search: Record<string, unknown>): { replace?: string; automatic?: boolean } => ({
+      replace: optionalText(search.replace),
+      automatic: search.automatic === true || undefined,
+    }),
     head: () => title("Room builder"),
     component: PlanPage,
   }),

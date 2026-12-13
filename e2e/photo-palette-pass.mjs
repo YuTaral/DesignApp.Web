@@ -1,0 +1,93 @@
+// Compare exact 3D captures with automatic room design in the same browser, using only the local fake.
+import assert from 'node:assert/strict'
+import { launch, sleep, WEB } from './ff.mjs'
+
+const { browser, page, log, shot } = await launch()
+const click = async selector => {
+  await page.waitForSelector(selector, { visible: true })
+  await page.$eval(selector, el => el.scrollIntoView({ block: 'center' }))
+  await sleep(350)
+  await page.click(selector)
+}
+
+try {
+  await page.setViewport({ width: 1440, height: 900 })
+  await page.goto(WEB, { waitUntil: 'domcontentloaded' })
+  for (const automatic of [false, true]) {
+    const plan = await page.evaluate(async automatic => {
+      const { createPlan } = await import('/src/features/builder/api.ts')
+      return createPlan({ roomType: 'LivingRoom', width: 4.4, length: 5.4, height: 2.7, name: 'Palette check',
+        wallColor: '#DED5BF', floorColor: '#BE9672', floorType: 'Wood', furnish: !automatic }, 'Fake')
+    }, automatic)
+    assert.equal(plan.aiMode, 'Fake')
+    await page.goto(WEB + '/build/' + plan.id + (automatic ? '?automatic=true' : ''), { waitUntil: 'domcontentloaded' })
+    await page.waitForSelector('[data-plan-canvas]')
+    if (!automatic) await page.click('::-p-text(Generate photo)')
+    await page.waitForSelector('[data-generate-confirm]:enabled', { timeout: 120000 })
+    assert.equal(await page.$('[data-photo-look]'), null)
+    if (automatic) {
+      assert.equal(await page.$eval('[data-generate-dialog] h3', el => el.textContent), '1Style')
+      assert.equal(await page.$('[data-photo-style=AsBuilt]'), null)
+      await click('[data-photo-style=Japandi]')
+      await click('[data-photo-palette="Forest & brass"]')
+      const primary = '[aria-label="Primary color"]'
+      const swap = '[aria-label="Make secondary primary"]'
+      await click('[aria-label="Make detail primary"]')
+      assert.equal(await page.$eval(primary, el => el.value), '#b49356')
+      await click('section[aria-label="Color palette"] button:enabled:not([role]):only-of-type')
+      assert.equal(await page.$eval(primary, el => el.value), '#486154')
+      for (const width of [320, 1440]) {
+        await page.setViewport({ width, height: width === 320 ? 660 : 900 })
+        await click(swap)
+        for (const dark of [false, true]) {
+          await page.evaluate(dark => document.documentElement.classList.toggle('dark', dark), dark)
+          await page.$eval(primary, el => el.scrollIntoView({ block: 'center' }))
+          await sleep(450)
+          assert.ok(await page.$eval('section[aria-label="Color palette"]', el => el.scrollWidth <= el.clientWidth))
+          await shot('primary-' + width + (dark ? '-dark' : '-light'))
+        }
+      }
+      await click(swap)
+      await page.$eval('[aria-label="Accent color"]', el => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, '#aabbcc')
+        el.dispatchEvent(new Event('input', { bubbles: true }))
+      })
+    } else {
+      assert.equal(await page.$('[data-photo-style], [data-photo-palette], [data-ai-switch], #photo-instructions'), null)
+      await shot('direct-views')
+      await page.setViewport({ width: 390, height: 844 })
+      await sleep(500)
+      await shot('direct-views-phone')
+      await page.setViewport({ width: 1440, height: 900 })
+    }
+    await click('[data-view-pick][aria-checked=false]:not(:disabled)')
+    await click('[data-panorama-choice]')
+    await page.evaluate(() => {
+      const send = window.fetch
+      window.paletteRequests = []
+      window.fetch = (input, init) => {
+        const body = init?.body
+        if (body instanceof FormData && /\/(generate|panorama)$/.test(String(input))) {
+          if (body.get('look') !== 'Render' && body.get('ai') !== 'Fake') throw Error('Only Fake is allowed')
+          window.paletteRequests.push([String(input).split('/').at(-1), body.get('look'), body.get('style'), body.get('palette'), body.get('ai'), body.has('masks'), JSON.parse(body.get('boxes') || '[]').length])
+        }
+        return send(input, init)
+      }
+    })
+    await click('[data-generate-confirm]')
+    await page.waitForSelector('[data-photo-shown]', { timeout: 180000 })
+    const requests = await page.evaluate(() => window.paletteRequests)
+    assert.deepEqual(requests, automatic
+      ? ['generate', 'generate', 'panorama'].map(kind => [kind, 'Automatic', 'Japandi', '#624632,#486154,#AABBCC,#B49356', 'Fake', false, 0])
+      : ['panorama', 'generate', 'generate'].map(kind => [kind, 'Render', 'AsBuilt', null, null, false, 0]))
+    const saved = await page.evaluate(async id => (await fetch('/api/plans/' + id)).json(), plan.id)
+    assert.deepEqual(saved.items, plan.items)
+    assert.deepEqual(log.filter(line => !line.includes('NS_BINDING_ABORTED')), [])
+    console.log('PASS', automatic ? 'automatic' : 'direct', 'two photos and panorama, unchanged plan')
+  }
+} catch (error) {
+  await shot('palette-error')
+  throw error
+} finally {
+  await browser.close()
+}

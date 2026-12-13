@@ -11,11 +11,11 @@ import type { Room } from "@/features/rooms/types"
 import { errorMessage } from "@/lib/api"
 import { AiSwitch } from "@/features/upload/ai-switch"
 import { useBusyWhile } from "@/stores/busy-store"
-import { AI_MODE, BUILDER, PHOTO_LOOK, PHOTO_STYLE, PHOTO_STYLE_NAMES, type AiMode, type PhotoLook, type PhotoStyle } from "@/lib/constants"
+import { AI_MODE, BUILDER, PHOTO_LOOK, PHOTO_STYLE, PHOTO_STYLE_NAMES, ROOM_TYPE_NAMES, type AiMode, type PhotoLook, type PhotoStyle } from "@/lib/constants"
 import type { Plan, PlanShot, RunPhoto } from "../types"
 import { keyOf, viewName, type Made, type Picture } from "../scene/generate-views"
-import { PhotoLookChoice } from "./photo-look-choice"
-import { rememberedLook, rememberLook } from "./photo-look-storage"
+import { PhotoPaletteChoice } from "./photo-palette-choice"
+import { PHOTO_PALETTES, type PhotoColors } from "./photo-palettes"
 import { PhotoResults } from "./photo-results"
 import { PhotoStyleChoice } from "./photo-style-choice"
 import { cameraPlaces, cameraSpotOf, walls } from "../room/room-outline"
@@ -23,18 +23,10 @@ import { drawViewPictures } from "../scene/scene-3d"
 import { ViewPicker } from "../views/view-picker"
 
 /**
- * Generate photo: a small picture of every view of the room (each wall seen from the middle and from both near
- * corners, a blocked view marked), of which the user picks one or more, and the interior style (it changes materials
- * and finishes, never the layout, sizes or colors; "As planned" unless another is picked) and their own words for the
- * AI. Then the photos are made, each shown as it is ready. They are one room: the first photo makes it, and the others
- * are added to it, a few at a time, each made with the first as its reference (the AI copies the objects from it, so
- * every view shows the same furniture and decorations) and with the run's one seed. The dialog stays open while they are
- * made, as each prompt is written from the room as saved; when they are all made, the photo page opens. The last choices
- * are kept while the page is open. The 360° view, when picked, is one photo of the whole room from its clearest spot.
- * With the Exact layout look it is made first: it makes the room, whose photo is the view straight ahead, and any views
- * picked with it go into that room. With the Realistic photo look (remembered for the next time) the views are made
- * first, and the 360° view last, into their room, copying every object from the first view, so all of them match.
+ * Automatic designs use an empty room and a shared style and palette. Manual and suggested rooms
+ * save the captured 3D pixels directly. Only automatic views use a generated image as a reference.
  * @param props.open - Whether it is shown.
+ * @param props.automatic - Start the new room with photo styles visible.
  * @param props.plan - The room.
  * @param props.ai - The AI that makes the photos (Development: the fake or the real one).
  * @param props.onAi - Picks the other AI.
@@ -47,6 +39,7 @@ import { ViewPicker } from "../views/view-picker"
  */
 export function GenerateDialog({
   open,
+  automatic,
   plan,
   ai,
   onAi,
@@ -56,16 +49,18 @@ export function GenerateDialog({
   onDone,
 }: {
   open: boolean
+  automatic?: boolean
   plan: Plan
   ai: AiMode
   onAi: (mode: AiMode) => void
   onClose: () => void
-  make: (shot: PlanShot, style: PhotoStyle, instructions: string, photos: RunPhoto) => Promise<Room>
-  makePanorama: (style: PhotoStyle, instructions: string, look: PhotoLook, into?: { roomId: string; reference: PlanShot }) => Promise<Room>
+  make: (shot: PlanShot, style: PhotoStyle, instructions: string, photos: RunPhoto, palette?: PhotoColors) => Promise<Room>
+  makePanorama: (style: PhotoStyle, instructions: string, look: PhotoLook, into?: { roomId: string; reference: PlanShot }, palette?: PhotoColors) => Promise<Room>
   onDone: (roomId: string, failures: string[]) => void
 }) {
-  const [style, setStyle] = useState<PhotoStyle>(PHOTO_STYLE.AsBuilt)
-  const [look, setLook] = useState<PhotoLook>(rememberedLook)
+  const [style, setStyle] = useState<PhotoStyle>(PHOTO_STYLE.Modern)
+  const [palette, setPalette] = useState(PHOTO_PALETTES[0])
+  const look = automatic ? PHOTO_LOOK.Automatic : PHOTO_LOOK.Render
   const [instructions, setInstructions] = useState("")
   // The pictures drawn so far, whether they all are, and whether drawing them failed (no WebGL, say: then no photo can
   // be made either, as each is made from the same 3D view).
@@ -83,6 +78,7 @@ export function GenerateDialog({
   const count = chosen.size + (panorama ? 1 : 0)
   const total = (made?.length ?? 0) + (panoramaState ? 1 : 0)
   const cents = chosen.size + (panorama ? BUILDER.panoramaCents : 0)
+  const render = look === PHOTO_LOOK.Render
   const real = ai === AI_MODE.Real
 
   /**
@@ -95,25 +91,28 @@ export function GenerateDialog({
 
   /**
    * Makes a photo of every picked view, as one room: the first that is made makes the room, then the others go into it,
-   * a few at a time. The 360° view comes first (Exact layout: it makes the room) or last (Realistic photo: into the
-   * views' room, copying from the first). When at least one is made, the room's photo page opens.
+   * a few at a time. A direct 360° capture comes first. Automatic panoramas are generated last, into the
+   * views' room, copying from the first. When at least one is made, the room's photo page opens.
    */
   const start = async () => {
     const picked = pictures.filter((p) => chosen.has(keyOf(p.shot)))
     const failures: string[] = []
     const seed = Math.floor(Math.random() * BUILDER.maxRunSeed)
     const runLook = look
-    // Exact layout: the 360° view makes the room, and the views go into it, with its photo as their reference.
-    // Realistic photo: the first view does, and the 360° view copies from it too.
-    const panoramaFirst = panorama && runLook === PHOTO_LOOK.Exact
+    // Automatic panoramas use the first successful photo as their reference.
+    const panoramaFirst = panorama && render
     const panoramaLast = panorama && !panoramaFirst
+    const runStyle = render ? PHOTO_STYLE.AsBuilt : style
+    const runInstructions = render ? "" : instructions
     let roomId: string | undefined
     let reference: PlanShot | undefined
     let next = 0
     const show = (result: Made) => setMade((all) => all?.map((m) => (keyOf(m.picture.shot) === keyOf(result.picture.shot) ? result : m)) ?? null)
     const makeOne = async (picture: Picture) => {
       try {
-        const room = await make(picture.shot, style, instructions, { roomId, note: noteOf(picture), seed, reference, look: runLook })
+        const room = await make(picture.shot, runStyle, runInstructions, {
+          roomId, note: render ? viewName(plan, picture.shot) : noteOf(picture), seed, reference, look: runLook,
+        }, render ? undefined : palette.colors)
 
         // The first photo made is the room's, and the reference of the others (unless the 360° view made the room).
         if (!panoramaFirst) {
@@ -138,7 +137,7 @@ export function GenerateDialog({
       setPanoramaState("making")
 
       try {
-        const room = await makePanorama(style, instructions, runLook, into)
+        const room = await makePanorama(runStyle, runInstructions, runLook, into, render ? undefined : palette.colors)
 
         roomId ??= room.id
         setPanoramaState("done")
@@ -149,7 +148,6 @@ export function GenerateDialog({
       }
     }
 
-    rememberLook(runLook)
     setMade(picked.map((picture) => ({ picture, state: "making" })))
 
     if (panoramaFirst) {
@@ -220,14 +218,14 @@ export function GenerateDialog({
   return (
     <Dialog open={open} onOpenChange={(next) => !next && close()}>
       <DialogContent
-        className="max-h-[92dvh] scroll-pb-24 overflow-y-auto sm:max-w-4xl"
+        className="max-h-[92dvh] grid-cols-1 scroll-pb-24 overflow-y-auto [--dialog-pad:--spacing(3)] sm:max-w-4xl sm:[--dialog-pad:--spacing(6)]"
         data-generate-dialog
         closable={!making}
         onOpenAutoFocus={(event) => {
-          // Focus the style section rather than the first view, so only the choices look picked; without scrolling to it,
-          // so the dialog opens at its title and first step.
+          const target = render ? "[data-generate-cancel]" : "[data-photo-style][aria-checked=true]"
+
           event.preventDefault()
-          ;(event.currentTarget as HTMLElement).querySelector<HTMLElement>("[data-style-toggle]")?.focus({ preventScroll: true })
+          ;(event.currentTarget as HTMLElement).querySelector<HTMLElement>(target)?.focus({ preventScroll: true })
         }}
       >
         {made ? (
@@ -275,14 +273,24 @@ export function GenerateDialog({
             <DialogHeader>
               <DialogTitle>Make photos of the room</DialogTitle>
               <DialogDescription>
-                Photograph the room from one or more views. The layout, sizes and colors stay as you planned them.
+                {render ? "Save the views exactly as they appear in your 3D room. No AI or styling is applied."
+                  : "AI chooses the furnishings and layout for your " + ROOM_TYPE_NAMES[plan.roomType].toLowerCase() + ". The previews show the empty room and camera angles."}
               </DialogDescription>
             </DialogHeader>
-            <AiSwitch value={ai} onChange={onAi} variant="row" />
-            <section className="space-y-3 border-t pt-5" aria-label="Look">
-              <StepHeading number={1}>Choose the look</StepHeading>
-              <PhotoLookChoice value={look} onPick={setLook} />
-            </section>
+            {automatic && (
+              <>
+                <section aria-label="Style" className="space-y-2">
+                  <StepHeading number={1}>Style</StepHeading>
+                  <PhotoStyleChoice value={style} onPick={setStyle} />
+                </section>
+                <section className="space-y-3 border-t pt-5" aria-label="Color palette">
+                  <StepHeading number={2}>Color palette</StepHeading>
+                  <p className="text-sm text-muted-foreground">Choose a palette for the furniture. Walls and floors keep their colors.</p>
+                  <PhotoPaletteChoice value={palette} onPick={setPalette} />
+                  <AiSwitch value={ai} onChange={onAi} variant="row" />
+                </section>
+              </>
+            )}
             <section className="space-y-3 border-t pt-5">
               <ViewPicker
                 plan={plan}
@@ -292,7 +300,7 @@ export function GenerateDialog({
                 failed={failed}
                 chosen={chosen}
                 onChoose={setChosen}
-                heading={<StepHeading number={2}>Pick the views</StepHeading>}
+                heading={<StepHeading number={render ? 1 : 3}>Pick the views</StepHeading>}
               />
               <button
                 type="button"
@@ -314,32 +322,35 @@ export function GenerateDialog({
                 </span>
               </button>
             </section>
-            <section className="space-y-3 border-t pt-5" aria-label="Details">
-              <StepHeading number={3} hint="optional">
-                Fine-tune
-              </StepHeading>
-              <PhotoStyleChoice value={style} onPick={setStyle} />
-              <div className="space-y-1.5">
-                <Label htmlFor="photo-instructions">Anything else for the AI</Label>
-                <Textarea
-                  id="photo-instructions"
-                  rows={2}
-                  value={instructions}
-                  maxLength={BUILDER.instructionsLength}
-                  placeholder="Such as: warm evening light, a view of the sea through the window"
-                  onChange={(event) => setInstructions(event.target.value)}
-                />
-              </div>
-            </section>
+            {!render && (
+              <section className="space-y-3 border-t pt-5" aria-label="Details">
+                <StepHeading number={4} hint="optional">
+                  Fine-tune
+                </StepHeading>
+                <div className="space-y-1.5">
+                  <Label htmlFor="photo-instructions">Anything else for the AI</Label>
+                  <Textarea
+                    id="photo-instructions"
+                    rows={2}
+                    value={instructions}
+                    maxLength={BUILDER.instructionsLength}
+                    placeholder="Such as: warm evening light, a view of the sea through the window"
+                    onChange={(event) => setInstructions(event.target.value)}
+                  />
+                </div>
+              </section>
+            )}
             {/* Pinned to the dialog's bottom, so Generate stays in reach however long the choices above it are. */}
             <DialogFooter pinned className="items-center sm:justify-between">
               <p className="text-xs text-muted-foreground" data-photo-cost>
-                {real
-                  ? `Uses the real AI (FLUX 3 Image Klein on fal.ai): about ${cents === 1 ? "1 cent" : `${cents} cents`} and a few seconds each.`
-                  : "Uses the fake AI: each photo is its 3D view itself."}
+                {render
+                  ? "Free · 1:1 3D render"
+                  : real
+                    ? `Uses the real AI: about ${cents === 1 ? "1 cent" : `${cents} cents`} and a few seconds each.`
+                    : "Test mode shows the empty shell. Choose Real AI to furnish it."}
               </p>
-              <div className="flex gap-2">
-                <Button variant="outline" onClick={close}>
+              <div className="flex flex-wrap justify-center gap-2">
+                <Button variant="outline" onClick={close} data-generate-cancel>
                   Cancel
                 </Button>
                 <Button once disabled={count === 0 || !drawn || failed} onClick={() => void start()} data-generate-confirm>

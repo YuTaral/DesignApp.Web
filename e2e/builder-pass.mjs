@@ -128,7 +128,9 @@ try {
   // A tiled floor's shape is chosen with it.
   await page.waitForSelector('[data-build-floor-tiles] select')
   await page.select('[data-build-floor-tiles] select', 'Hexagon')
-  await page.click('[data-furnish] input') // this pass starts with an empty room
+  await page.click('form[aria-label="New room"] button[type=submit]')
+  await page.waitForSelector('form[data-build-step=design]')
+  await page.click('label:has([data-layout=empty])')
   await page.click('form[aria-label="New room"] button[type=submit]')
   await until(page, () => /^\/build\/[0-9a-f-]{36}$/.test(location.pathname), { label: 'plan page' })
   await page.waitForSelector('[data-plan-canvas]')
@@ -897,7 +899,7 @@ try {
     `${zones.join(', ')} | boxes ${[...new Set(boxed)].join(', ')}`)
 
   // 11. Generate photo (the fake AI) shows a small picture of every view (each wall from the middle and both near
-  //    corners), the room's own picked, and the style closed at "As planned"; with one more picked it makes two photos,
+  //    corners), the room's own picked, and the style expanded at "As planned"; with one more picked it makes two photos,
   //    each sent with its view, the style, the instructions, every object box and its note, the second into the
   //    first's room, and the room keeps its own view. The photo page opens with both.
   const builderUrl = page.url()
@@ -910,21 +912,8 @@ try {
     on: [...document.querySelectorAll('[data-generate-dialog] [data-view-pick][aria-checked=true]')].map((b) => b.dataset.viewPick),
   }))
 
-  const styleShut = await page.evaluate(() => ({
-    heading: document.querySelector('[data-style-toggle]')?.textContent.trim(),
-    cards: document.querySelectorAll('[data-photo-style]').length,
-  }))
-
+  const manual = !(await page.$('[data-photo-style], [data-photo-palette], [data-photo-look], #photo-instructions, [data-ai-switch]'))
   await clickInDialog('[data-view-pick="0:Left"]')
-  await clickInDialog('[data-style-toggle]')
-  await page.waitForSelector('[data-photo-style=Boho]', { visible: true })
-  // Use keyboard activation so the settled selection is independent of the pinned footer's pointer hit area.
-  await page.focus('[data-photo-style=Boho]')
-  await page.keyboard.press('Enter')
-  await page.waitForSelector('[data-photo-style=Boho][aria-checked=true]')
-  const noDecorateChoice = await page.evaluate(() => !document.querySelector('[data-generate-dialog] [data-decorate]'))
-
-  await page.type('#photo-instructions', 'warm evening light')
   const confirmText = await page.$eval('[data-generate-confirm]', (b) => b.textContent.trim())
 
   await shot('builder-generate-dialog')
@@ -938,7 +927,7 @@ try {
         const b = init.body
 
         window.__sent.push({
-          view: b.get('view'), corner: b.get('corner'), style: b.get('style'), instructions: b.get('instructions'), decorate: b.get('decorate'),
+          view: b.get('view'), corner: b.get('corner'), look: b.get('look'), style: b.get('style'), instructions: b.get('instructions'), decorate: b.get('decorate'),
           boxes: JSON.parse(b.get('boxes') ?? '[]').length, roomId: b.get('roomId'), note: b.get('note'),
         })
       }
@@ -957,25 +946,20 @@ try {
   const roomId = new URL(page.url()).pathname.split('/').at(-2)
   const thumbs = await page.evaluate(() => document.querySelectorAll('[data-photo-thumb]').length)
 
-  step('Generate photo offers every view, the room\u2019s own picked and the style closed at As planned, and makes one room of a photo of each picked one with its view, style, instructions, boxes and note',
-    picks.all === 12 && picks.on.join() === '3:None' && styleShut.heading === 'Style: As planned' && styleShut.cards === 0
+  step('Manual generation saves the chosen 3D views without styling or AI',
+    picks.all === 12 && picks.on.join() === '3:None' && manual
       && confirmText === 'Generate 2 photos' && forms.length === 2
       && forms[0].view === '0' && forms[0].corner === 'Left' && forms[1].view === '3' && forms[1].corner === 'None'
-      && forms.every((f) => f.style === 'Boho' && f.instructions === 'warm evening light' && f.decorate === null && f.boxes > 0 && /wall/.test(f.note)) && noDecorateChoice
+      && forms.every((f) => f.look === 'Render' && f.style === 'AsBuilt' && f.instructions === null && f.decorate === null && f.boxes === 0 && /wall/.test(f.note))
       && sent[0].roomId === null && sent[1].roomId === roomId && thumbs === 2
       && keptView.view === 3 && keptView.corner === 'None',
-    JSON.stringify({ picks, styleShut, confirmText, forms, roomId, thumbs }))
+    JSON.stringify({ picks, manual, confirmText, forms, roomId, thumbs }))
 
-  // 11a. The Realistic photo look: picked, it is remembered; the room's own view is made first, as a flat layout sketch
-  //      with its masks (its colors brought back to the plan's), and the 360° view last, into the view's room, with each object's box in the view to copy it
-  //      from. The photo page opens with both.
+  // 11a. Direct panoramas are saved first, with the selected views attached to the same room.
   await page.goto(builderUrl, { waitUntil: 'networkidle0' })
   await page.waitForSelector('[data-plan-canvas], [data-view-3d]')
   await page.click('::-p-text(Generate photo)')
   await until(page, () => document.querySelectorAll('[data-generate-dialog] [data-view-pick]').length === 12, { timeout: 20000, label: 'every view drawn' })
-  const lookFirst = await page.$eval('[data-photo-look][aria-checked=true]', (b) => b.dataset.photoLook)
-
-  await page.click('[data-photo-look=Realistic]')
   await page.$eval('[data-panorama-choice]', (e) => e.click()) // a click in the page: the pinned footer can cover the row after a scroll
   await sleep(300)
   await shot('builder-generate-realistic')
@@ -1000,25 +984,16 @@ try {
     }
   })
   await page.click('[data-generate-confirm]')
-  await until(page, () => document.querySelector('[data-panorama-state]')?.dataset.panoramaState === 'waiting' || location.pathname.endsWith('/photos'),
-    { timeout: 30000, label: '360 waiting' })
-  const waited = await page.evaluate(() => document.querySelector('[data-panorama-state]')?.dataset.panoramaState ?? 'gone')
-
   await until(page, () => location.pathname.endsWith('/photos'), { timeout: 120000, label: 'realistic photo page' })
   await page.waitForSelector('[data-room-view="360"]', { timeout: 20000 })
-  const realisticSent = await page.evaluate(() => window.__sent)
-  const realisticRoom = new URL(page.url()).pathname.split('/').at(-2)
-  const realisticTakes = await page.evaluate(async (id) => (await (await fetch(`/api/rooms/${id}/takes`)).json()).length, realisticRoom)
-  const lookKept = await page.evaluate(() => localStorage.getItem('designapp.photo-look'))
-
-  await page.evaluate(() => localStorage.removeItem('designapp.photo-look'))
-  step('A Realistic run makes its view first, as a sketch with its masks, then the 360° view into its room, copying every object from the view',
-    lookFirst === 'Exact' && (waited === 'waiting' || waited === 'gone') && realisticSent.length === 2
-      && realisticSent[0].kind === 'generate' && realisticSent[0].look === 'Realistic' && realisticSent[0].masks && realisticSent[0].roomId === null
-      && realisticSent[1].kind === 'panorama' && realisticSent[1].look === 'Realistic' && realisticSent[1].masks
-      && realisticSent[1].roomId === realisticRoom && realisticSent[1].referenceBoxes > 0
-      && realisticTakes === 2 && lookKept === 'Realistic',
-    JSON.stringify({ lookFirst, waited, realisticSent, realisticRoom, realisticTakes, lookKept }))
+  const directSent = await page.evaluate(() => window.__sent)
+  const directRoom = new URL(page.url()).pathname.split('/').at(-2)
+  const directTakes = await page.evaluate(async (id) => (await (await fetch(`/api/rooms/${id}/takes`)).json()).length, directRoom)
+  step('The direct panorama and view share a room without masks or reference boxes',
+    directSent.length === 2 && directSent[0].kind === 'panorama' && directSent[0].roomId === null
+      && directSent[1].kind === 'generate' && directSent[1].roomId === directRoom
+      && directSent.every(entry => entry.look === 'Render' && !entry.masks && entry.referenceBoxes === 0)
+      && directTakes === 2, JSON.stringify({ directSent, directRoom, directTakes }))
 
   // 11b. A RAL paint for the walls: the RAL tab beside the swatches, searched by code; picking it colors the walls,
   //      and the color in use shows its paint.

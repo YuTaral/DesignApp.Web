@@ -1,11 +1,11 @@
-import { PHOTO_LOOK, STORAGE_KEYS, type PhotoLook } from "@/lib/constants"
+import { isEnumValue, PHOTO_LOOK, STORAGE_KEYS, type PhotoLook } from "@/lib/constants"
 
 /** The look the user last picked, or Exact layout when none was (or storage can't be read). */
 export function rememberedLook(): PhotoLook {
   try {
     const stored = localStorage.getItem(STORAGE_KEYS.photoLook)
 
-    return stored === PHOTO_LOOK.Realistic ? PHOTO_LOOK.Realistic : PHOTO_LOOK.Exact
+    return isEnumValue(PHOTO_LOOK, stored) ? stored : PHOTO_LOOK.Exact
   } catch {
     return PHOTO_LOOK.Exact
   }

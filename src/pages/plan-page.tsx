@@ -29,7 +29,7 @@ import { useBuilderShortcuts } from "@/features/builder/hooks/use-builder-shortc
 import { WallView } from "@/features/builder/views/wall-view"
 import { ViewStage, ViewTabs, type BuilderView } from "@/features/builder/views/view-tabs"
 import { useRoom } from "@/features/rooms/api"
-import { AI_MODE, BUILDER, MESSAGES, ROOM_TYPE_NAMES, ROUTES } from "@/lib/constants"
+import { BUILDER, MESSAGES, ROOM_TYPE_NAMES, ROUTES } from "@/lib/constants"
 import { RoomLoader } from "@/components/room-loader"
 import { SwatchFan } from "@/components/swatch-fan"
 
@@ -90,7 +90,7 @@ function Builder({ plan }: { plan: Plan }) {
   // Room shape mode on the plan: the walls are edited instead of the objects.
   const [shaping, setShaping] = useState(false)
   const [wall, setWall] = useState<number>(plan.view)
-  const { replace } = useSearch({ from: ROUTES.plan })
+  const { replace, automatic } = useSearch({ from: ROUTES.plan })
   // The room the next photos replace, while it still exists (a run replaces it once).
   const replacing = useRoom(replace).data
   const { saving, failed, gone, flush } = useAutosave(plan)
@@ -98,7 +98,18 @@ function Builder({ plan }: { plan: Plan }) {
   const make = usePhotoMaker(plan, flush, photoAi.sent, replacing?.id)
   const makePanorama = usePanoramaMaker(plan, flush, photoAi.sent, replacing?.id)
   const navigate = useNavigate()
-  const [asking, setAsking] = useState(false)
+  // Consume the handoff once so refreshing the plan or returning from photos opens the editor.
+  const [automaticEntry] = useState(automatic === true)
+  // Adding objects after closing Automatic switches the room to exact, user-designed views.
+  const autoDesign = automaticEntry && plan.items.length === 0
+  const [asking, setAsking] = useState(autoDesign)
+
+  useEffect(() => {
+    if (automatic) {
+      void navigate({ to: ROUTES.plan, params: { planId: plan.id }, search: { replace }, replace: true })
+    }
+  }, [automatic, navigate, plan.id, replace])
+
   const uploading = useProductSession((state) => state.session !== null)
   const onUploadPage = useProductSession((state) => state.session !== null && state.page === "product")
 
@@ -213,7 +224,7 @@ function Builder({ plan }: { plan: Plan }) {
                 <span className="max-sm:sr-only">{shaping ? "Done shaping" : "Room shape"}</span>
               </Button>
             )}
-            <Button disabled={plan.items.length === 0} onClick={() => setAsking(true)}>
+            <Button disabled={!autoDesign && plan.items.length === 0} onClick={() => setAsking(true)}>
               <ImageIcon data-icon="inline-start" />
               Generate photo
             </Button>
@@ -251,19 +262,15 @@ function Builder({ plan }: { plan: Plan }) {
             )}
           </ViewStage>
         </div>
-        {plan.items.length === 0 ? (
-          <p className="text-xs text-muted-foreground">Add furniture to make a photo of the room.</p>
-        ) : (
-          photoAi.ai === AI_MODE.Real && (
-            <p className="text-xs text-muted-foreground">
-              Generate photo makes photos of the views you pick with the real AI (FLUX 3 Image Klein on fal.ai): about 1 cent each. Each is saved as a room, not analyzed until you ask.
-            </p>
-          )
-        )}
+        <p className="text-xs text-muted-foreground">
+          {autoDesign ? "Automatic design adds furniture to the photos. Place an object to use your own 3D layout instead."
+            : plan.items.length === 0 ? "Add furniture to save a view of the room." : "Save the selected 3D views for free."}
+        </p>
       </section>
 
       <GenerateDialog
         open={asking}
+        automatic={autoDesign}
         plan={plan}
         ai={photoAi.ai}
         onAi={photoAi.choose}

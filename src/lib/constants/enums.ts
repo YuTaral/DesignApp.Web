@@ -85,11 +85,15 @@ export type ItemShape = (typeof ITEM_SHAPE)[keyof typeof ITEM_SHAPE]
  */
 /**
  * The steps of Build a room after its two ways to start, in the address (`/build?step=walls`) so the browser's Back
- * goes back a step: the walls, the floor, or a photo to read. None is the start, choosing a way.
+ * goes back a step: the walls, the floor, the design, or a photo to read. None is the start, choosing a way.
  */
-export const BUILD_STEP = { Walls: "walls", Floor: "floor", Photo: "photo" } as const
+export const BUILD_STEP = { Walls: "walls", Floor: "floor", Design: "design", Photo: "photo" } as const
 
 export type BuildStep = (typeof BUILD_STEP)[keyof typeof BUILD_STEP]
+
+/** Automatic starts from the suggested layout and opens the photo style picker. */
+export const LAYOUT = { Empty: "empty", Suggested: "suggested", Automatic: "automatic" } as const
+export type LayoutMode = (typeof LAYOUT)[keyof typeof LAYOUT]
 
 /**
  * How Build a room moves between its steps (see index.css): the next step slides in from the right, Back slides the
@@ -160,14 +164,16 @@ export type PhotoStyle = (typeof PHOTO_STYLE)[keyof typeof PHOTO_STYLE]
  * to the plan; Realistic is a real photograph, the 3D view sent as a flat sketch for the layout only, a run's views and
  * its 360° view copying every object from its first view.
  */
-export const PHOTO_LOOK = { Exact: "Exact", Realistic: "Realistic" } as const
+export const PHOTO_LOOK = { Exact: "Exact", Realistic: "Realistic", Render: "Render", Automatic: "Automatic" } as const
 
 export type PhotoLook = (typeof PHOTO_LOOK)[keyof typeof PHOTO_LOOK]
 
 /** The photo looks' names and what each gives, as the user reads them. */
 export const PHOTO_LOOK_NAMES: Record<PhotoLook, { name: string; gives: string }> = {
-  Exact: { name: "Exact layout", gives: "Follows the 3D view closely: every color and place as planned" },
-  Realistic: { name: "Realistic photo", gives: "Looks like a real photo; places as planned, colors and materials a little freer" },
+  Exact: { name: "Exact layout", gives: "AI photo guided by the colors and layout of your 3D view" },
+  Realistic: { name: "Realistic photo", gives: "AI photo with realistic lighting and materials" },
+  Automatic: { name: "Automatic", gives: "Designs the room from its type, style and palette" },
+  Render: { name: "1:1 Render", gives: "Saves the 3D view with its exact camera, layout, and proportions" },
 }
 
 /** The photo styles' names and what each looks like, as the user reads them. */

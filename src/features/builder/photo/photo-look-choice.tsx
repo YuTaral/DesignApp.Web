@@ -3,15 +3,15 @@ import { cn } from "cn"
 import { PHOTO_LOOK, PHOTO_LOOK_NAMES, type PhotoLook } from "@/lib/constants"
 
 /**
- * How the photos look, as two cards side by side: Exact layout (the 3D view's look and colors) or Realistic photo (a
- * real photograph, the 3D view used for where things stand only).
+ * Chooses the direct 3D render or one of the two AI photo looks.
+ * @param props.automatic - Only offer modes that can apply the chosen style and palette.
  * @param props.value - The look picked.
  * @param props.onPick - Picks a look.
  */
-export function PhotoLookChoice({ value, onPick }: { value: PhotoLook; onPick: (look: PhotoLook) => void }) {
+export function PhotoLookChoice({ value, onPick, automatic }: { automatic: boolean; value: PhotoLook; onPick: (look: PhotoLook) => void }) {
   return (
-    <div role="radiogroup" aria-label="Look" className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-      {Object.values(PHOTO_LOOK).map((look) => (
+    <div role="radiogroup" aria-label="Look" className={cn("grid grid-cols-1 gap-2", automatic ? "sm:grid-cols-2" : "sm:grid-cols-3")}>
+      {Object.values(PHOTO_LOOK).filter(look => !automatic || look !== PHOTO_LOOK.Render).map((look) => (
         <button
           key={look}
           type="button"
