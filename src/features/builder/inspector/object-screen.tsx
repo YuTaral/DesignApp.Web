@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react"
+import { useMemo, useRef, useState } from "react"
 import { PlusIcon, Undo2Icon } from "lucide-react"
 import { toast } from "sonner"
 import { cn } from "cn"
@@ -17,7 +17,8 @@ import { DecorationChoices } from "./decoration-choices"
 import { EditObjectFields } from "./edit-object-fields"
 import { ColorChoice, NumberField } from "./fields"
 import { defaultKitchen, fitKitchen, kitchenRange, kitchenWidth } from "../room/kitchen"
-import { PanelSection } from "./panel-section"
+import { EditorSteps } from "@/components/editor-steps"
+import { PhotoInstructions } from "./photo-instructions"
 import { useKitchenUndo } from "./use-kitchen-undo"
 import { BacksplashHeight, KitchenFields } from "./kitchen-fields"
 import { isCeilingLight } from "../room/lights"
@@ -51,6 +52,9 @@ export function ObjectScreen({ plan, object, wall, edit, onClose }: {
   const add = useBuilderStore((state) => state.add)
   const variants = object?.variants ?? []
   const [chosen, setChosen] = useState(edit?.variantIndex ?? 0)
+  const [step, setStep] = useState(0)
+  const nameInput = useRef<HTMLInputElement>(null)
+  const [note, setNote] = useState(edit?.item.photoInstructions ?? "")
   const [pickedModules, setPickedModules] = useState<number[]>([0])
   const [value, setValue] = useState<PlanItem>(() => {
     if (edit) {
@@ -100,6 +104,11 @@ export function ObjectScreen({ plan, object, wall, edit, onClose }: {
   const pickModule = (index: number, toggle: boolean) => setPickedModules((picked) => !toggle ? [index]
     : picked.includes(index) ? picked.filter((at) => at !== index) : [...picked, index])
 
+  const pickInPreview = (index: number, toggle: boolean) => {
+    setStep(1)
+    pickModule(index, toggle)
+  }
+
   const choose = (index: number) => {
     const next = variants[index]
     // A fitted kitchen's run starts again with the modules of the length chosen.
@@ -142,15 +151,26 @@ export function ObjectScreen({ plan, object, wall, edit, onClose }: {
 
   const confirm = () => {
     if (edit) {
-      if (value !== edit.item) {
-        edit.onSave({ ...draft, label: draft.label.trim(), material: draft.material?.trim() })
+      // Save is available on every step. Reveal the required field before moving focus to it.
+      if (!draft.label.trim()) {
+        setStep(0)
+        requestAnimationFrame(() => {
+          nameInput.current?.scrollIntoView({ block: "center" })
+          nameInput.current?.focus({ preventScroll: true })
+        })
+
+        return
+      }
+
+      if (value !== edit.item || note.trim() !== (edit.item.photoInstructions ?? "")) {
+        edit.onSave({ ...draft, photoInstructions: note.trim() || null, label: draft.label.trim(), material: draft.material?.trim() })
       }
     } else if (object && variant) {
       const { color, shape, form, style, width, depth, height } = draft
 
       add({ ...inVariation(object, variant), color, material, shape, form, style, width, depth, height },
         onWall ? { wall, along: wallLength(plan, wall) / 2 } : undefined, draft.covering,
-        { decorations: draft.decorations ?? [], ...(draft.kitchen ? { kitchen: draft.kitchen, worktop: draft.worktop } : {}) })
+        { photoInstructions: note.trim() || null, decorations: draft.decorations ?? [], ...(draft.kitchen ? { kitchen: draft.kitchen, worktop: draft.worktop } : {}) })
 
       if (onWall) {
         toast.success(MESSAGES.wallItemAdded(variant.label, wallName(plan, wall)))
@@ -188,12 +208,6 @@ export function ObjectScreen({ plan, object, wall, edit, onClose }: {
         </label>
         <ObjectStyleChoice shape={draft.shape} label={variant?.label ?? draft.label} value={draft.style} onPick={(style) => update({ style })} />
       </div>
-
-      {kitchen && (
-        <WorktopFields worktop={draft.worktop ?? null} known={WORKTOP_SPOT.Wall} tileDefault={backsplashTilePattern(plan.finish.fittings)}
-          backsplashHeight={<BacksplashHeight layout={kitchen} onChange={(layout) => update({ kitchen: layout })} />}
-          onChange={(worktop) => update({ worktop })} />
-      )}
 
       <ColorChoice compact label="Color" value={draft.color} colors={onWall && !hung ? BUILDER.frameColors : SWATCHES} onPick={(color) => update({ color })} />
 
@@ -243,6 +257,64 @@ export function ObjectScreen({ plan, object, wall, edit, onClose }: {
     </>
   )
 
+  const steps = [
+    {
+      title: kitchen ? "Layout" : "Design",
+      body: (
+        <>
+          {edit && (
+            <label className="grid gap-1 text-sm font-medium">
+              Name
+              <Input ref={nameInput} aria-label="Name" required aria-invalid={!draft.label.trim()} value={draft.label} maxLength={BUILDER.labelLength} onChange={(event) => update({ label: event.target.value })} />
+              {!draft.label.trim() && <span role="alert" className="text-sm text-destructive">Enter a product name.</span>}
+            </label>
+          )}
+          {settings}
+          {edit && <EditObjectFields plan={plan} item={draft} worktopSpot={object?.worktop} onChange={update} />}
+        </>
+      ),
+    },
+  ]
+
+  if (kitchen) {
+    steps.push({
+      title: "Units",
+      body: (
+        <KitchenFields layout={kitchen} color={draft.color} height={draft.height} maxWidth={maxWidth}
+          selected={pickedModules} onPick={pickModule} onSelect={setPickedModules}
+          onChange={(layout) => update({ kitchen: layout, width: kitchenWidth(layout) })} />
+      ),
+    })
+  } else if (draft.shape === ITEM_SHAPE.Window) {
+    steps.push({
+      title: "Curtains",
+      body: (
+        <fieldset className="min-w-0 space-y-2 rounded-xl border px-3 py-2">
+          <legend className="px-1 text-sm font-medium">Curtains &amp; blinds</legend>
+          <CoveringFields covering={draft.covering ?? null} onChange={(covering) => update({ covering })} />
+        </fieldset>
+      ),
+    })
+  }
+
+  steps.push({
+    title: kitchen ? "Finishes" : "Details",
+    body: (
+      <>
+        {kitchen && (
+          <WorktopFields worktop={draft.worktop ?? null} known={WORKTOP_SPOT.Wall} tileDefault={backsplashTilePattern(plan.finish.fittings)}
+            backsplashHeight={<BacksplashHeight layout={kitchen} onChange={(layout) => update({ kitchen: layout })} />}
+            onChange={(worktop) => update({ worktop })} />
+        )}
+        {acceptsDecorations(draft.shape) && (
+          <DecorationChoices options={object?.decorations ?? object?.dressing} original={edit?.item.decorations} selected={draft.decorations}
+            onChange={(decorations) => update({ decorations })} />
+        )}
+        <PhotoInstructions value={note} onChange={setNote} />
+      </>
+    ),
+  })
+
   const title = edit ? "Edit " + (table ? displayLabel : edit.item.label) : "Add " + withArticle(displayLabel)
   const actions = (
     <>
@@ -253,7 +325,7 @@ export function ObjectScreen({ plan, object, wall, edit, onClose }: {
       )}
       <Button variant="outline" onClick={onClose} data-add-cancel>Cancel</Button>
       {edit ? (
-        <Button once disabled={!draft.label.trim()} onClick={confirm} data-save-object>{kitchen ? <><span className="sm:hidden">Save</span><span className="hidden sm:inline">Save changes</span></> : "Save changes"}</Button>
+        <Button once onClick={confirm} data-save-object>{kitchen ? <><span className="sm:hidden">Save</span><span className="hidden sm:inline">Save changes</span></> : "Save changes"}</Button>
       ) : (
         <Button className="h-auto min-h-9 whitespace-normal" once onClick={confirm} data-add-object>
           <PlusIcon data-icon="inline-start" />
@@ -265,7 +337,7 @@ export function ObjectScreen({ plan, object, wall, edit, onClose }: {
 
   return (
     <ScreenLayout
-      className={largePreview ? "max-w-screen-2xl [overflow-anchor:none]" : undefined}
+      className={cn("[overflow-anchor:none]", largePreview && "max-w-screen-2xl")}
       title={title}
       description={edit ? "Review the preview and save your changes." : "Choose its type, color, material, style and size."}
       actions={actions}
@@ -275,43 +347,9 @@ export function ObjectScreen({ plan, object, wall, edit, onClose }: {
       <div className={cn("grid grid-cols-1 gap-6 lg:items-start", largePreview ? "lg:grid-cols-[minmax(0,1.5fr)_minmax(26rem,1fr)]" : "lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]")}>
         <div className={cn("lg:sticky lg:top-4", largePreview && "-mx-2 sm:mx-0")}>
           <ObjectPreviewView plan={plan} item={previewItem} wallContext={wallContext} replaced={edit?.item}
-            kitchenPicking={kitchen ? { selected: pickedModules, onPick: pickModule, onClear: () => setPickedModules([]) } : undefined} />
+            kitchenPicking={kitchen ? { selected: pickedModules, onPick: pickInPreview, onClear: () => setPickedModules([]) } : undefined} />
         </div>
-        <div className="space-y-4">
-
-          {draft.shape === ITEM_SHAPE.Window && (
-            <fieldset className="min-w-0 space-y-2 rounded-xl border px-3 py-2">
-              <legend className="px-1 text-sm font-medium">Curtains &amp; blinds</legend>
-              <CoveringFields covering={draft.covering ?? null} onChange={(covering) => update({ covering })} />
-            </fieldset>
-          )}
-
-          {edit && (
-            <label className="grid gap-1 text-sm font-medium">
-              Name
-              <Input aria-label="Name" value={draft.label} maxLength={BUILDER.labelLength} onChange={(event) => update({ label: event.target.value })} />
-            </label>
-          )}
-          {kitchen ? (
-            <div className="rounded-xl border px-3 py-2">
-              <PanelSection name="kitchen-layout" title="Layout & finishes" summary={draft.width + " cm"} defaultOpen>
-                {settings}
-              </PanelSection>
-            </div>
-          ) : settings}
-
-          {kitchen && (
-            <KitchenFields layout={kitchen} color={draft.color} height={draft.height} maxWidth={maxWidth}
-              selected={pickedModules} onPick={pickModule} onSelect={setPickedModules}
-              onChange={(layout) => update({ kitchen: layout, width: kitchenWidth(layout) })} />
-          )}
-
-          {acceptsDecorations(draft.shape) && (
-            <DecorationChoices options={object?.decorations ?? object?.dressing} original={edit?.item.decorations} selected={draft.decorations}
-              onChange={(decorations) => update({ decorations })} />
-          )}
-          {edit && <EditObjectFields plan={plan} item={draft} worktopSpot={object?.worktop} onChange={update} />}
-        </div>
+        <EditorSteps label="Product settings" steps={steps} active={step} onStep={setStep} />
       </div>
     </ScreenLayout>
   )

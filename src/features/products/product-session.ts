@@ -13,8 +13,10 @@ export type ProductSession =
       file?: Blob
       /** The product to change, instead of a new photo. */
       product?: UploadedProduct
+      /** Private to this placement, separate from the catalog listing. */
+      photoInstructions?: string | null
       /** Called after the product was saved, with it. */
-      onSaved?: (product: UploadedProduct) => void
+      onSaved?: (product: UploadedProduct, instructions: string) => void
     }
   | {
       kind: "object"

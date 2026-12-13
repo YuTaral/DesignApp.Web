@@ -41,6 +41,7 @@ const look = async () => {
   return (await (await page.$('[data-add-object-dialog] canvas, canvas[aria-label]')).screenshot()).toString('base64')
 }
 const modules = () => page.$$eval('[data-kitchen-strip] [data-kitchen-module]', (buttons) => buttons.map((button) => button.dataset.kitchenLower))
+const step = (index) => click(dialog + ' [data-editor-step="' + index + '"]')
 const pick = (index) => click('[data-kitchen-strip] [data-kitchen-module="' + index + '"]')
 const floor = (lower) => click(fields + ' [data-kitchen-lower=' + lower + ']')
 const selectedModules = () => page.$$eval('[data-kitchen-module][aria-pressed=true]', (buttons) => buttons.map((button) => Number(button.dataset.kitchenModule)))
@@ -96,6 +97,7 @@ try {
   await shot('kitchen-add-start')
   console.log('PASS the fitted kitchen opens the add page with its starting modules')
 
+  await step(2)
   await pick(1)
   await click('[data-kitchen-unit=tall]')
   assert.equal((await modules())[1], 'TallCabinet')
@@ -132,6 +134,7 @@ try {
     await sleep(300)
   }
 
+  await step(1)
   await setWidth(1000)
   assert.equal((await widths()).reduce((sum, width) => sum + width, 0), 1000)
   assert.ok(Math.max(...await widths()) <= 200, 'no module is wider than 200 cm')
@@ -139,6 +142,7 @@ try {
   assert.equal((await widths()).reduce((sum, width) => sum + width, 0), 100)
   assert.ok(Math.min(...await widths()) >= 15, 'no module is narrower than 15 cm')
   await setWidth(360)
+  await step(2)
   assert.equal((await widths()).reduce((sum, width) => sum + width, 0), 360)
   await pick(5)
   assert.equal(await page.$(fields + ' [data-kitchen-middle=Microwave]'), null, 'a hob has no worktop items')
@@ -176,9 +180,11 @@ try {
   }
   assert.ok(await page.$('[data-kitchen-lower-handles=CupPull][aria-checked=true]'))
   console.log('PASS the four sections fold and keep their values')
+  await step(3)
   await same(() => click('[data-kitchen-panel=ToWallCabinets]'), 'a backsplash up to the wall cabinets')
   await same(() => click('[data-kitchen-panel=ToTop]'), 'a backsplash up the whole wall')
   await same(() => click('[data-kitchen-panel=Standard]'), 'the usual backsplash')
+  await step(2)
   await same(() => click(fields + ' [data-kitchen-upper2=Cabinet]'), 'a second row')
   await click(fields + ' [data-kitchen-upper2-color=own]')
   await same(() => click(fields + ' [data-kitchen-row=upper2] [aria-label="Color #2E4057"]'), 'a second row in a color of its own')
@@ -187,7 +193,9 @@ try {
   await click(fields + ' [data-kitchen-upper2-front=Shaker]')
   await click(fields + ' [data-kitchen-upper2-handles=Knob]')
   await click(fields + ' [data-kitchen-upper-front=Fluted]')
+  await step(3)
   await click('[data-kitchen-panel=ToWallCabinets]')
+  await step(2)
   await shot('kitchen-two-rows')
   await click(fields + ' [data-kitchen-upper=None]')
   assert.equal(await page.$(fields + ' [data-kitchen-row=upper2]'), null, 'no first row, no second row')
@@ -227,6 +235,7 @@ try {
   await page.waitForSelector(dialog + ' [data-kitchen-fields]')
   assert.deepEqual(await modules(), ['OvenTower', 'Oven', 'UnderFridge', 'Sink', 'Dishwasher', 'Hob'])
   assert.equal(await page.$$eval(dialog + ' [data-worktop-fields]', (found) => found.length), 1, 'one worktop section')
+  await step(2)
   await pick(3)
   assert.ok(await page.$('[data-kitchen-lower-handles=CupPull][aria-checked=true]'))
   await pick(5)
@@ -300,15 +309,12 @@ try {
     const wide = fits ? [] : await page.$$eval('[data-product-screen] *', (all) => all.filter((e) => e.getBoundingClientRect().right > innerWidth + 0.5).map((e) => e.tagName + '.' + String(e.className).slice(0, 50)).slice(0, 6))
 
     assert.ok(fits, 'kitchen page fits at ' + width + ' px: ' + wide.join(' | '))
-    const fold = '[data-panel-section=kitchen-layout] [data-section-toggle]'
-
-    await click(fold)
-    await sleep(350)
-    assert.equal(await page.$('[data-kitchen-panel]'), null)
+    await step(2)
+    assert.equal(await page.$eval('[data-kitchen-panel]', (el) => !!el.getClientRects().length), false)
     await click('[data-kitchen-unit=base]')
     await click('[data-kitchen-undo]')
     assert.equal((await modules())[0], 'OvenTower')
-    await click(fold)
+    await step(1)
     await sleep(350)
     await click('[data-kitchen-multi-select]')
     await pickIn3d(2)

@@ -1249,6 +1249,7 @@ try {
 
   await page.click('[role=tab]::-p-text(Ceiling)')
   await page.waitForSelector('[data-ceiling-lights]')
+  await page.click('[data-inspector-room=ceiling] [data-editor-step="2"]')
   await page.click('[data-add-ceiling-light="Chandelier"]')
   await editObject()
   await page.waitForSelector('[data-light-switch]')
@@ -1373,11 +1374,12 @@ try {
   // The niche added is chosen: letting it go shows the room's settings again.
   await page.keyboard.press('Escape')
   await page.waitForSelector('[data-moulding=Crown]')
+  await page.click('[data-inspector-room=wall] [data-editor-step="2"]')
   await page.click('[data-moulding=Crown]')
   await page.click('[data-moulding=PictureRail]')
   await page.click('[data-wainscot=RaisedPanels]')
   await page.click('[data-casing=Ornate]')
-  const trimHeading = await page.$eval('[data-panel-section=settings-trim] [data-section-toggle]', (b) => b.innerText.trim())
+  const trimActive = await page.$eval('[data-finish-section=trim]', (el) => el.getClientRects().length > 0)
   const wallMarks = await page.evaluate(() => ({
     bands: [...new Set([...document.querySelectorAll('[data-band]')].map((b) => b.dataset.band))].sort().join(),
     wainscot: document.querySelectorAll('[data-wainscot=RaisedPanels]').length,
@@ -1400,7 +1402,7 @@ try {
     column?.height === 240 && detailed.items.some((item) => item.shape === 'Archway') && detailed.items.some((item) => item.shape === 'Niche')
       && JSON.stringify(detailed.finish.details.mouldings) === '["Crown","PictureRail"]' && detailed.finish.details.wainscot === 'RaisedPanels'
       && wallMarks.bands === 'Crown,PictureRail,wainscot-cap' && wallMarks.wainscot > 0 && wallMarks.casings > 0 && wallMarks.archways === 1 && wallMarks.niches === 1
-      && trimHeading === 'Trim & mouldings: crown, picture rail, raised panels',
+      && trimActive,
     JSON.stringify({ column: column?.height, details: detailed.finish.details, wallMarks, trimHeading }))
 
   // 18. Kitchen and bathroom fittings: a new kitchen with tiled backsplashes is fitted with shaker fronts, knobs, brass,

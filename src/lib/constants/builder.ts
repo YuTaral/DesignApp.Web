@@ -73,6 +73,8 @@ export const BUILDER = {
   labelLength: 60,
   /** ItemDecorations limit enforced by the plan API. */
   maxDecorations: 8,
+  /** Matches the plan item limit in the domain. */
+  maxPhotoInstructions: 200,
   materialLength: 40,
   descriptionLength: 300,
   /** The longest extra instructions for the photo (Application Constants.Builder.MaxInstructionsLength). */

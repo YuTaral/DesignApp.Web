@@ -141,7 +141,7 @@ export function ProductScreen({ plan }: { plan: Plan }) {
         aria-hidden={!shown}
         style={{ top: `calc(3.5rem + 1px + ${NAV})` }}
         className={cn(
-          "fixed inset-x-0 bottom-0 z-30 overflow-y-auto bg-background outline-none transition-[transform,opacity,visibility] duration-300 ease-out motion-reduce:transition-opacity",
+          "fixed inset-x-0 bottom-0 z-30 overflow-y-auto scroll-pb-20 bg-background outline-none transition-[transform,opacity,visibility] duration-300 ease-out motion-reduce:transition-opacity",
           shown ? "visible translate-x-0 opacity-100" : "invisible translate-x-full opacity-0"
         )}
         data-product-screen
@@ -150,7 +150,7 @@ export function ProductScreen({ plan }: { plan: Plan }) {
         {/* The content rises into place a moment after the page has slid in, and drops away as it leaves. */}
         <div className={cn("transition-[transform,opacity] duration-500 ease-out motion-reduce:transition-none", shown ? "translate-y-0 opacity-100 delay-150" : "translate-y-6 opacity-0")}>
           {session.kind === "upload" ? (
-            <MarkScreen key={serial} file={session.file} product={session.product} onClose={close} onSaved={session.onSaved} />
+            <MarkScreen key={serial} file={session.file} product={session.product} photoInstructions={session.photoInstructions} onClose={close} onSaved={session.onSaved} />
           ) : (
             <ObjectScreen key={serial} plan={plan} object={session.object} wall={session.wall} edit={session.edit} onClose={close} />
           )}

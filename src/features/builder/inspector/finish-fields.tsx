@@ -15,14 +15,13 @@ import {
   TIME_OF_DAY,
   TIME_OF_DAY_NAMES,
   WALL_FINISH,
-  WALL_FINISH_NAMES,
   type WallFinish,
 } from "@/lib/constants"
 import type { Plan, RoomFinish } from "../types"
 import { WallTileShapeChoice } from "./tile-shape-choice"
 import { useBuilderStore } from "../room/builder-store"
 import { CeilingLightList } from "./ceiling-lights"
-import { isCeilingLight } from "../room/lights"
+import { EditorSteps } from "@/components/editor-steps"
 import { ChoiceChips } from "./choice-chips"
 import { ColorChoice } from "./fields"
 import { FINISH_CHIPS } from "../room/finish-chips"
@@ -47,7 +46,7 @@ const NORTH_CHIPS = Object.values(PLAN_SIDE).map((side) => ({ value: side, name:
 const TIME_CHIPS = Object.values(TIME_OF_DAY).map((time) => ({ value: time, name: TIME_OF_DAY_NAMES[time].name, title: TIME_OF_DAY_NAMES[time].looks }))
 
 /**
- * The room's finish, in up to four sections that open and close (`PanelSection`, closed at first), each heading saying
+ * Wall and ceiling editors use direct steps. Each choice shows
  * what is chosen:
  * - "Walls": which wall to change (All, or one wall: at first the one shown, in the Wall tab), and its finish and
  *   color. A wall changed on its own keeps its own look; a change for All goes to every wall. In the Wall tab, "Add a
@@ -80,6 +79,7 @@ export function FinishFields({
 }) {
   const { setRoom, addZone } = useBuilderStore()
   const startOn = shownWall === null ? BUILDER.allWalls : String(shownWall)
+  const [step, setStep] = useState(0)
   const [picked, setPicked] = useState<string>(startOn)
   const [pickedFor, setPickedFor] = useState(shownWall)
   const finish = plan.finish
@@ -88,10 +88,8 @@ export function FinishFields({
   const wall = target === BUILDER.allWalls ? null : Number(target)
   const own = wall === null ? undefined : finish.ownWalls.find((w) => w.wall === wall)
   const [look, color] = wall === null ? [finish.walls, plan.wallColor] : wallSurface(plan, wall)
-  const lights = plan.items.filter((item) => isCeilingLight(item.shape)).length
   // The paint's sheen matters only where a wall is painted.
   const painted = finish.walls === WALL_FINISH.Paint || finish.ownWalls.some((w) => w.finish === WALL_FINISH.Paint)
-  const lightCount = lights === 0 ? "no lights" : `${lights} light${lights === 1 ? "" : "s"}`
   const wallChips = [
     { value: BUILDER.allWalls, name: "All" },
     ...walls(plan).map(({ index }) => ({ value: String(index), name: wallName(plan, index).replace(" wall", "") })),
@@ -133,64 +131,80 @@ export function FinishFields({
     setPicked(startOn)
   }
 
+  const lighting = (
+    <div className="space-y-4" data-finish-section={showCeiling ? "light" : undefined}>
+      {showCeiling && <CeilingLightList plan={plan} />}
+      <ChoiceChips label="Time of day" chips={TIME_CHIPS} value={finish.timeOfDay} onPick={(timeOfDay) => set({ timeOfDay })} attribute="time-of-day" />
+      <ChoiceChips label="Light color" chips={TONE_CHIPS} value={finish.tone} onPick={(tone) => set({ tone })} attribute="light-tone" />
+      <ChoiceChips label="North is at the plan's" chips={NORTH_CHIPS} value={finish.north} onPick={(north) => set({ north })} attribute="north" />
+      <p className="text-xs text-muted-foreground">North decides where the sun comes in from: the east in the morning, the south at midday, the west at golden hour.</p>
+    </div>
+  )
+
+  if (showCeiling) {
+    const design = (
+      <div className="space-y-4" data-finish-section="ceiling">
+        <ChoiceChips
+          label="Style"
+          chips={CEILING_CHIPS}
+          value={finish.details.ceiling}
+          onPick={(ceiling) => set({ details: { ...finish.details, ceiling } })}
+          attribute="ceiling-style"
+        />
+        {finish.details.ceiling === CEILING_STYLE.Beams && (
+          <ColorChoice label="Beams" value={finish.details.beamColor} colors={BUILDER.beamColors} onPick={(beamColor) => set({ details: { ...finish.details, beamColor } })} />
+        )}
+        <ColorChoice label="Ceiling" value={finish.ceilingColor} colors={BUILDER.ceilingColors} onPick={(ceilingColor) => set({ ceilingColor })} />
+      </div>
+    )
+
+    return (
+      <EditorSteps label="Ceiling settings" active={step} onStep={setStep}
+        steps={[{ title: "Design", body: design }, { title: "Lighting", body: lighting }]} />
+    )
+  }
+
+  const surface = (
+    <div className="space-y-4" data-finish-section="walls">
+      <ChoiceChips
+        label="Wall"
+        chips={wallChips}
+        value={target}
+        onPick={choose}
+        attribute="finish-wall"
+        after={
+          shownWall !== null && (
+            <Button variant="outline" size="sm" className="h-auto rounded-lg px-2.5 py-1 font-normal" onClick={() => addZone("wall", shownWall)} data-add-wall-zone>
+              <PlusIcon data-icon="inline-start" />
+              Add a wall area
+            </Button>
+          )
+        }
+      />
+      {wall === null && finish.ownWalls.length > 0 && (
+        <p className="text-xs text-muted-foreground" data-all-walls-note>
+          A change here goes to every wall, also the {finish.ownWalls.length === 1 ? "one" : finish.ownWalls.length} in {finish.ownWalls.length === 1 ? "its" : "their"} own finish.
+        </p>
+      )}
+      <ChoiceChips label="Finish" chips={FINISH_CHIPS} value={look} onPick={(next) => pick({ finish: next })} attribute="wall-finish" />
+      {look === WALL_FINISH.Tiles && <WallTileShapeChoice plan={plan} color={color} />}
+      <ColorChoice label={wall === null ? "Walls" : wallName(plan, wall)} value={color} colors={BUILDER.wallColors} onPick={(next) => pick({ color: next })} />
+      {painted && (
+        <ChoiceChips label="Paint sheen" chips={PAINT_SHEEN_CHIPS} value={finish.wallSheen} onPick={(wallSheen) => set({ wallSheen })} attribute="paint-sheen" />
+      )}
+      {own && (
+        <Button variant="ghost" size="sm" onClick={() => set({ ownWalls: finish.ownWalls.filter((w) => w.wall !== wall) })} data-match-walls>
+          Same as the other walls
+        </Button>
+      )}
+    </div>
+  )
+
   return (
     <>
       {showWalls && (
-        <PanelSection name="settings-walls" title="Walls" summary={WALL_FINISH_NAMES[finish.walls]} attributes={{ "data-finish-section": "walls" }}>
-          <ChoiceChips
-            label="Wall"
-            chips={wallChips}
-            value={target}
-            onPick={choose}
-            attribute="finish-wall"
-            after={
-              shownWall !== null && (
-                <Button variant="outline" size="sm" className="h-auto rounded-lg px-2.5 py-1 font-normal" onClick={() => addZone("wall", shownWall)} data-add-wall-zone>
-                  <PlusIcon data-icon="inline-start" />
-                  Add a wall area
-                </Button>
-              )
-            }
-          />
-          {wall === null && finish.ownWalls.length > 0 && (
-            <p className="text-xs text-muted-foreground" data-all-walls-note>
-              A change here goes to every wall, also the {finish.ownWalls.length === 1 ? "one" : finish.ownWalls.length} in {finish.ownWalls.length === 1 ? "its" : "their"} own finish.
-            </p>
-          )}
-          <ChoiceChips label="Finish" chips={FINISH_CHIPS} value={look} onPick={(next) => pick({ finish: next })} attribute="wall-finish" />
-          {look === WALL_FINISH.Tiles && <WallTileShapeChoice plan={plan} color={color} />}
-          <ColorChoice label={wall === null ? "Walls" : wallName(plan, wall)} value={color} colors={BUILDER.wallColors} onPick={(next) => pick({ color: next })} />
-          {painted && (
-            <ChoiceChips label="Paint sheen" chips={PAINT_SHEEN_CHIPS} value={finish.wallSheen} onPick={(wallSheen) => set({ wallSheen })} attribute="paint-sheen" />
-          )}
-          {own && (
-            <Button variant="ghost" size="sm" onClick={() => set({ ownWalls: finish.ownWalls.filter((w) => w.wall !== wall) })} data-match-walls>
-              Same as the other walls
-            </Button>
-          )}
-        </PanelSection>
-      )}
-      {showWalls && <TrimFields finish={finish} onChange={set} />}
-      {showCeiling && (
-        <PanelSection
-          name="settings-ceiling"
-          title="Ceiling"
-          summary={`${CEILING_STYLE_NAMES[finish.details.ceiling].name.toLowerCase()}, ${lightCount}`}
-          attributes={{ "data-finish-section": "ceiling" }}
-        >
-          <ChoiceChips
-            label="Style"
-            chips={CEILING_CHIPS}
-            value={finish.details.ceiling}
-            onPick={(ceiling) => set({ details: { ...finish.details, ceiling } })}
-            attribute="ceiling-style"
-          />
-          {finish.details.ceiling === CEILING_STYLE.Beams && (
-            <ColorChoice label="Beams" value={finish.details.beamColor} colors={BUILDER.beamColors} onPick={(beamColor) => set({ details: { ...finish.details, beamColor } })} />
-          )}
-          <ColorChoice label="Ceiling" value={finish.ceilingColor} colors={BUILDER.ceilingColors} onPick={(ceilingColor) => set({ ceilingColor })} />
-          <CeilingLightList plan={plan} />
-        </PanelSection>
+        <EditorSteps label="Wall settings" active={step} onStep={setStep}
+          steps={[{ title: "Walls", body: surface }, { title: "Trim", body: <TrimFields finish={finish} onChange={set} /> }]} />
       )}
       {showLight && (
         <PanelSection
@@ -200,10 +214,7 @@ export function FinishFields({
           attributes={{ "data-finish-section": "light" }}
           toggleAttributes={{ "data-finish-toggle": "light" }}
         >
-          <ChoiceChips label="Time of day" chips={TIME_CHIPS} value={finish.timeOfDay} onPick={(timeOfDay) => set({ timeOfDay })} attribute="time-of-day" />
-          <ChoiceChips label="Light color" chips={TONE_CHIPS} value={finish.tone} onPick={(tone) => set({ tone })} attribute="light-tone" />
-          <ChoiceChips label="North is at the plan's" chips={NORTH_CHIPS} value={finish.north} onPick={(north) => set({ north })} attribute="north" />
-          <p className="text-xs text-muted-foreground">North decides where the sun comes in from: the east in the morning, the south at midday, the west at golden hour.</p>
+          {lighting}
         </PanelSection>
       )}
     </>

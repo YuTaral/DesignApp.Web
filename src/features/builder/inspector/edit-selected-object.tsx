@@ -51,7 +51,7 @@ export function EditSelectedObject({ plan, item }: { plan: Plan; item: PlanItem 
     }
   }
 
-  const saved = (product: UploadedProduct) => {
+  const saved = (product: UploadedProduct, instructions: string) => {
     const state = useBuilderStore.getState()
     const index = state.plan?.id === plan.id ? state.plan.items.indexOf(item) : -1
 
@@ -65,12 +65,12 @@ export function EditSelectedObject({ plan, item }: { plan: Plan; item: PlanItem 
     const shape = isWallShape(product.shape) === isWallShape(item.shape) ? (product.shape as PlanItem["shape"]) : item.shape
 
     setProductImages([product])
-    state.update(index, { label: product.name, shape, width: product.width, depth: product.depth, height: product.height, color: product.color })
+    state.update(index, { photoInstructions: instructions || null, label: product.name, shape, width: product.width, depth: product.depth, height: product.height, color: product.color })
   }
 
   if (own) {
     return (
-      <Button aria-label="Edit selected product" data-edit-object onClick={() => useProductSession.getState().open({ kind: "upload", product: own, onSaved: saved })}>
+      <Button aria-label="Edit selected product" data-edit-object onClick={() => useProductSession.getState().open({ kind: "upload", product: own, photoInstructions: item.photoInstructions, onSaved: saved })}>
         <PencilIcon data-icon="inline-start" />
         Edit
       </Button>

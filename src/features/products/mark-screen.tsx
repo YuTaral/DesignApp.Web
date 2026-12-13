@@ -4,7 +4,8 @@ import { cn } from "cn"
 import { toast } from "sonner"
 
 import { SwatchFan } from "@/components/swatch-fan"
-import { StepHeading } from "@/components/step-heading"
+import { EditorSteps } from "@/components/editor-steps"
+import { PhotoInstructions } from "@/features/builder/inspector/photo-instructions"
 import { ScreenLayout } from "@/components/screen-layout"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -28,6 +29,7 @@ type Area = {
   color: string
   material: string
   notes: string
+  photoInstructions?: string
   /** The marked rectangle of the photo; null until it is drawn. */
   rect: Rect | null
 }
@@ -51,16 +53,24 @@ function areaOf(product: UploadedProduct): Area {
  * @param props.file - The photo chosen (a new upload).
  * @param props.product - The product to change, instead of a new photo.
  * @param props.onClose - Called when the screen is left for good (cancelled, added or saved).
+ * @param props.photoInstructions - Instructions for the placed item, excluded from the shared catalog.
  * @param props.onSaved - Called after the product changed, with it.
  */
-export function MarkScreen({ file, product, onClose, onSaved }: { file?: Blob; product?: UploadedProduct; onClose: () => void; onSaved?: (product: UploadedProduct) => void }) {
+export function MarkScreen({ file, product, photoInstructions, onClose, onSaved }: {
+  file?: Blob
+  product?: UploadedProduct
+  photoInstructions?: string | null
+  onClose: () => void
+  onSaved?: (product: UploadedProduct, instructions: string) => void
+}) {
   const photo = useRef<HTMLImageElement | null>(null)
   const base = useRef<HTMLCanvasElement>(null)
   const overlay = useRef<HTMLCanvasElement>(null)
   const pixels = useRef<ImageData | null>(null)
   const drag = useRef<{ x: number; y: number } | null>(null)
   const [ready, setReady] = useState(false)
-  const [areas, setAreas] = useState<Area[]>([product ? areaOf(product) : newArea()])
+  const [step, setStep] = useState(0)
+  const [areas, setAreas] = useState<Area[]>([product ? { ...areaOf(product), photoInstructions: photoInstructions ?? "" } : newArea()])
   const [touched, setTouched] = useState<Set<number>>(new Set(product ? [0] : []))
   const [active, setActive] = useState(0)
   const [pending, setPending] = useState(false)
@@ -159,6 +169,7 @@ export function MarkScreen({ file, product, onClose, onSaved }: { file?: Blob; p
   const addArea = () => {
     setAreas((all) => [...all, newArea()])
     setActive(areas.length)
+    setStep(0)
   }
 
   const removeArea = (index: number) => {
@@ -203,12 +214,15 @@ export function MarkScreen({ file, product, onClose, onSaved }: { file?: Blob; p
     const source = product && product.sourceUrl !== product.imageUrl ? undefined : ((await wholePhoto(image)) ?? undefined)
 
     for (let i = 0; i < areas.length; i++) {
-      const { rect, ...fields } = areas[i]
+      // Only public catalog fields may leave this plan.
+      const { rect, name, category, shape, width, depth, height, color, material, notes } = areas[i]
+      const fields = { name, category, shape, width, depth, height, color, material, notes }
       const label = fields.name.trim()
 
       if (!label) {
         toast.error(MESSAGES.productNeedsName)
         setActive(i)
+        setStep(0)
 
         return
       }
@@ -216,6 +230,7 @@ export function MarkScreen({ file, product, onClose, onSaved }: { file?: Blob; p
       if ([fields.width, fields.depth, fields.height].some((side) => !(side >= PRODUCTS.size.min && side <= PRODUCTS.size.max))) {
         toast.error(MESSAGES.productNeedsSize(label))
         setActive(i)
+        setStep(0)
 
         return
       }
@@ -225,6 +240,7 @@ export function MarkScreen({ file, product, onClose, onSaved }: { file?: Blob; p
       if (!rect || !crop) {
         toast.error(MESSAGES.productNeedsMark(label))
         setActive(i)
+        setStep(0)
 
         return
       }
@@ -239,14 +255,14 @@ export function MarkScreen({ file, product, onClose, onSaved }: { file?: Blob; p
         const saved = await saveProduct.mutateAsync({ id: product.id, product: products[0] })
 
         toast.success(MESSAGES.productSaved)
-        onSaved?.(saved)
+        onSaved?.(saved, areas[0].photoInstructions?.trim() ?? "")
       } else {
         const shared = await share.mutateAsync(products)
         const { add } = useBuilderStore.getState()
 
         // The 3D view knows the new images before the objects stand in the room.
         setProductImages(shared)
-        shared.forEach((made) => add(toCatalogObject(made)))
+        shared.forEach((made, index) => add(toCatalogObject(made), undefined, undefined, { photoInstructions: areas[index].photoInstructions?.trim() || null }))
         toast.success(MESSAGES.productAdded(shared.length))
       }
 
@@ -283,7 +299,7 @@ export function MarkScreen({ file, product, onClose, onSaved }: { file?: Blob; p
     >
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:items-start">
         <section className="space-y-3 lg:sticky lg:top-4">
-          <StepHeading number={1}>Mark the products</StepHeading>
+          <p className="text-sm font-medium">Mark the products</p>
           <div className="flex flex-wrap items-center gap-2">
             {areas.map((_, index) => (
               <button
@@ -327,60 +343,71 @@ export function MarkScreen({ file, product, onClose, onSaved }: { file?: Blob; p
 
         {area && (
           <section className="space-y-3 border-t pt-5 lg:border-t-0 lg:pt-0" data-mark-fields>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <StepHeading number={2}>Say what it is</StepHeading>
-              <Button variant="outline" size="sm" onClick={suggest} disabled={!ready || pending || suggestProduct.isPending} data-suggest-details>
-                {suggestProduct.isPending ? <SwatchFan icon="inline-start" /> : <SparklesIcon data-icon="inline-start" />}
-                Suggest details
-              </Button>
-            </div>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <label className="grid gap-1 text-xs text-muted-foreground sm:col-span-2">
-                Name
-                <Input value={area.name} maxLength={PRODUCTS.name} placeholder="Walnut sideboard" onChange={(e) => update(active, { name: e.target.value })} data-product-name />
-              </label>
-              <label className="grid gap-1 text-xs text-muted-foreground">
-                Category
-                <NativeSelect value={area.category} onChange={(e) => update(active, { category: e.target.value as ProductCategory })} data-product-category>
-                  {Object.values(PRODUCT_CATEGORY).map((value) => <option key={value} value={value}>{value}</option>)}
-                </NativeSelect>
-              </label>
-              <label className="grid gap-1 text-xs text-muted-foreground">
-                Where it goes
-                <NativeSelect value={area.shape} onChange={(e) => update(active, { shape: e.target.value as ItemShape })}>
-                  {PRODUCT_PLACEMENTS.map((place) => <option key={place.shape} value={place.shape}>{place.label}</option>)}
-                </NativeSelect>
-              </label>
-              <div className="grid grid-cols-3 gap-2 sm:col-span-2">
-                {(["width", "depth", "height"] as const).map((key) => (
-                  <label key={key} className="grid gap-1 text-xs text-muted-foreground">
-                    {key[0].toUpperCase() + key.slice(1)} (cm)
-                    <Input type="number" inputMode="decimal" min={PRODUCTS.size.min} max={PRODUCTS.size.max} value={area[key]} onChange={(e) => setSize(key, e.target.value)} data-product-size={key} />
+            <EditorSteps label="Upload settings" active={step} onStep={setStep} steps={[
+              { title: "Product", body: (
+                <>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-sm font-medium">Product details</p>
+                    <Button variant="outline" size="sm" onClick={suggest} disabled={!ready || pending || suggestProduct.isPending} data-suggest-details>
+                      {suggestProduct.isPending ? <SwatchFan icon="inline-start" /> : <SparklesIcon data-icon="inline-start" />}
+                      Suggest details
+                    </Button>
+                  </div>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <label className="grid gap-1 text-xs text-muted-foreground sm:col-span-2">
+                      Name
+                      <Input value={area.name} maxLength={PRODUCTS.name} placeholder="Walnut sideboard" onChange={(e) => update(active, { name: e.target.value })} data-product-name />
+                    </label>
+                    <label className="grid gap-1 text-xs text-muted-foreground">
+                      Category
+                      <NativeSelect value={area.category} onChange={(e) => update(active, { category: e.target.value as ProductCategory })} data-product-category>
+                        {Object.values(PRODUCT_CATEGORY).map((value) => <option key={value} value={value}>{value}</option>)}
+                      </NativeSelect>
+                    </label>
+                    <label className="grid gap-1 text-xs text-muted-foreground">
+                      Where it goes
+                      <NativeSelect value={area.shape} onChange={(e) => update(active, { shape: e.target.value as ItemShape })}>
+                        {PRODUCT_PLACEMENTS.map((place) => <option key={place.shape} value={place.shape}>{place.label}</option>)}
+                      </NativeSelect>
+                    </label>
+                    <div className="grid grid-cols-3 gap-2 sm:col-span-2">
+                      {(["width", "depth", "height"] as const).map((key) => (
+                        <label key={key} className="grid gap-1 text-xs text-muted-foreground">
+                          {key[0].toUpperCase() + key.slice(1)} (cm)
+                          <Input type="number" inputMode="decimal" min={PRODUCTS.size.min} max={PRODUCTS.size.max} value={area[key]} onChange={(e) => setSize(key, e.target.value)} data-product-size={key} />
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                </>
+              ) },
+              { title: "Finish", body: (
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <label className="grid gap-1 text-xs text-muted-foreground">
+                    Color
+                    <span className="flex items-center gap-2">
+                      <input
+                        type="color"
+                        value={area.color.toLowerCase()}
+                        aria-label="Color"
+                        className="h-10 w-14 cursor-pointer rounded-lg border bg-background p-1"
+                        onChange={(e) => { update(active, { color: e.target.value.toUpperCase() }); setTouched((all) => new Set(all).add(active)) }}
+                      />
+                      <span className="text-sm text-foreground">{area.color}</span>
+                    </span>
                   </label>
-                ))}
-              </div>
-              <label className="grid gap-1 text-xs text-muted-foreground">
-                Color
-                <span className="flex items-center gap-2">
-                  <input
-                    type="color"
-                    value={area.color.toLowerCase()}
-                    aria-label="Color"
-                    className="h-10 w-14 cursor-pointer rounded-lg border bg-background p-1"
-                    onChange={(e) => { update(active, { color: e.target.value.toUpperCase() }); setTouched((all) => new Set(all).add(active)) }}
-                  />
-                  <span className="text-sm text-foreground">{area.color}</span>
-                </span>
-              </label>
-              <label className="grid gap-1 text-xs text-muted-foreground">
-                Material (optional)
-                <Input value={area.material} maxLength={PRODUCTS.material} placeholder="Oak, linen…" onChange={(e) => update(active, { material: e.target.value })} />
-              </label>
-              <label className="grid gap-1 text-xs text-muted-foreground sm:col-span-2">
-                Notes (optional)
-                <Textarea value={area.notes} maxLength={PRODUCTS.notes} rows={2} className="min-h-16" placeholder="Brand, store, anything others should know" onChange={(e) => update(active, { notes: e.target.value })} />
-              </label>
-            </div>
+                  <label className="grid gap-1 text-xs text-muted-foreground">
+                    Material (optional)
+                    <Input value={area.material} maxLength={PRODUCTS.material} placeholder="Oak, linen…" onChange={(e) => update(active, { material: e.target.value })} />
+                  </label>
+                  <label className="grid gap-1 text-xs text-muted-foreground sm:col-span-2">
+                    Public notes (optional)
+                    <Textarea value={area.notes} maxLength={PRODUCTS.notes} rows={2} className="min-h-16" placeholder="Brand, store, anything others should know" onChange={(e) => update(active, { notes: e.target.value })} />
+                  </label>
+                </div>
+              ) },
+              { title: "Photo", body: <PhotoInstructions value={area.photoInstructions} onChange={(photoInstructions) => update(active, { photoInstructions })} /> },
+            ]} />
             {!product && areas.length > 1 && (
               <Button variant="ghost" size="sm" onClick={() => removeArea(active)} className="text-destructive" data-mark-remove>
                 <Trash2Icon data-icon="inline-start" />

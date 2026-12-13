@@ -70,6 +70,8 @@ export type PlanItem = {
   parts?: ItemParts | null
   /** The small things on it, such as "cushions", which the photo shows on it; missing or empty for none. */
   decorations?: string[]
+  /** Optional instructions scoped to this item in generated photos. */
+  photoInstructions?: string | null
   /** Optional design style; older plans use the catalog model. */
   style?: ObjectStyle | null
   /** What it is made of or covered in, such as "velvet"; missing or empty when only its color says. */

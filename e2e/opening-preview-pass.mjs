@@ -60,6 +60,7 @@ try {
   await click('[data-catalog=window]')
   await page.waitForSelector(preview + '[data-preview-wall="0"] canvas')
   await until(page, () => Number(document.querySelector('[data-object-preview]')?.dataset.previewVersion) > 0, { label: 'wall preview drawn' })
+  await click(dialog + ' [data-editor-step="2"]')
   await click(dialog + ' [data-covering=Curtains]')
   const headings = await page.$$eval(dialog + ' [data-curtain-style]', (choices) => choices.map((choice) => choice.dataset.curtainStyle))
 
@@ -91,6 +92,7 @@ try {
   await page.waitForSelector('[data-wall-view="0"] [data-wall-curtain-style=Wave]')
   await click('[data-wall-view="0"] [data-item="3"]')
   await click('[data-edit-object]')
+  await click(dialog + ' [data-editor-step="2"]')
   assert.equal(await page.$eval(dialog + ' [data-curtain-style=Wave]', (button) => button.getAttribute('aria-checked')), 'true')
   await pickHeading('TabTop')
   await click('[data-save-object]')
@@ -121,6 +123,7 @@ try {
   for (const [width, height] of [[390, 844], [320, 568]]) {
     await page.setViewport({ width, height })
     await click('[data-catalog=window]')
+    await click(dialog + ' [data-editor-step="2"]')
     await click(dialog + ' [data-covering=Sheers]')
     await pickHeading('Eyelet')
     const fits = await page.$eval(dialog, (el) => {

@@ -1,5 +1,7 @@
+import { useState } from "react"
 import { PlusIcon, RotateCwIcon, SquareIcon, Trash2Icon } from "lucide-react"
 
+import { EditorSteps } from "@/components/editor-steps"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -59,30 +61,30 @@ export function Inspector({
     return <RoomInspector plan={plan} focus={focus} shownWall={shownWall} onShowWall={onShowWall} onPlan={onPlan} />
   }
 
-  return isZoneShape(item.shape) ? <ZoneInspector plan={plan} index={selected} /> : <ProductSummary plan={plan} index={selected} />
+  return isZoneShape(item.shape) ? <ZoneInspector key={selected} plan={plan} index={selected} /> : <ProductSummary plan={plan} index={selected} />
 }
 
 /** Keeps the direct plan controls for editable floor and wall surfaces. */
 function ZoneInspector({ plan, index }: { plan: Plan; index: number }) {
+  const [step, setStep] = useState(0)
   const { update, remove, rotate, addZone } = useBuilderStore()
   const item = plan.items[index]
   const wall = item.wall
   const length = wall == null ? BUILDER.item.max : Math.round(wallLength(plan, wall))
   const ceiling = Math.round(plan.height * 100)
-
-  return (
-    <div className="space-y-5" data-inspector-item={index} data-inspector-opening={wall != null ? "" : undefined}>
-      <PanelSection name="settings-object" title="Object" defaultOpen>
-        <div className="space-y-1.5">
-          <Label htmlFor="item-label">Name</Label>
-          <Input id="item-label" value={item.label} maxLength={BUILDER.labelLength} onChange={(event) => update(index, { label: event.target.value })} />
-        </div>
-      </PanelSection>
-      <PanelSection name="settings-look" title="Look">
-        <ZoneLook plan={plan} index={index} />
-      </PanelSection>
+  const finish = (
+    <>
+      <div className="space-y-1.5">
+        <Label htmlFor="item-label">Name</Label>
+        <Input id="item-label" value={item.label} maxLength={BUILDER.labelLength} onChange={(event) => update(index, { label: event.target.value })} />
+      </div>
+      <ZoneLook plan={plan} index={index} />
+    </>
+  )
+  const placement = (
+    <>
       {wall != null && (
-        <PanelSection name="settings-place" title="Place" summary={wallName(plan, wall)}>
+        <PanelSection name="settings-place" title="Place" summary={wallName(plan, wall)} defaultOpen>
           <WallChoice plan={plan} value={wall} label="Wall" onPick={(next) => update(index, { wall: next, x: Math.min(item.x, wallLength(plan, next) - item.width / 2) })} />
           <div className="grid grid-cols-2 gap-2">
             <NumberField label="From left corner" value={Math.round(item.x - item.width / 2)} min={0} max={Math.max(0, length - item.width)}
@@ -93,7 +95,7 @@ function ZoneInspector({ plan, index }: { plan: Plan; index: number }) {
           <p className="text-xs text-muted-foreground">In cm, from the wall's left corner and up from the floor.</p>
         </PanelSection>
       )}
-      <PanelSection name="settings-size" title="Size" summary={Math.round(item.width) + " × " + Math.round(wall == null ? item.depth : item.height) + " cm"}>
+      <PanelSection name="settings-size" title="Size" summary={Math.round(item.width) + " × " + Math.round(wall == null ? item.depth : item.height) + " cm"} defaultOpen>
         <div className="grid grid-cols-2 gap-2">
           <NumberField label="Width" value={item.width} min={BUILDER.item.min} max={length} onCommit={(width) => update(index, { width })} />
           {wall == null
@@ -101,6 +103,15 @@ function ZoneInspector({ plan, index }: { plan: Plan; index: number }) {
             : <NumberField label="Height" value={item.height} min={BUILDER.item.min} max={ceiling} onCommit={(height) => update(index, { height })} />}
         </div>
       </PanelSection>
+    </>
+  )
+
+  return (
+    <div className="space-y-5" data-inspector-item={index} data-inspector-opening={wall != null ? "" : undefined}>
+      <EditorSteps label="Area settings" active={step} onStep={setStep} steps={[
+        { title: "Finish", body: finish },
+        { title: wall == null ? "Size" : "Size & place", body: placement },
+      ]} />
       <div className="grid grid-cols-2 gap-2">
         {wall == null ? (
           <Button variant="outline" onClick={() => rotate(index)}>
@@ -178,9 +189,14 @@ function RoomInspector({
   const resetShape = useBuilderStore((state) => state.resetShape)
   const addZone = useBuilderStore((state) => state.addZone)
   const shows = ROOM_SECTIONS[focus]
+  const surfaceView = focus === "wall" || focus === "ceiling"
+  const finishes = (shows.walls || shows.ceiling || shows.light) && (
+    <FinishFields key={focus} plan={plan} walls={shows.walls} ceiling={shows.ceiling} light={shows.light} shownWall={shownWall} onShowWall={onShowWall} />
+  )
 
   return (
     <div className="space-y-5" data-inspector-room={focus}>
+      {surfaceView && finishes}
       <PanelSection name="settings-room" title="Room" summary={`${plan.width} × ${plan.length} m, ${plan.height} m high`} defaultOpen>
         {shows.name && (
           <div className="space-y-1.5">
@@ -243,9 +259,7 @@ function RoomInspector({
         </PanelSection>
       )}
       {shows.floor && isFitted(plan) && <FittingsFields plan={plan} />}
-      {(shows.walls || shows.ceiling || shows.light) && (
-        <FinishFields plan={plan} walls={shows.walls} ceiling={shows.ceiling} light={shows.light} shownWall={shownWall} onShowWall={onShowWall} />
-      )}
+      {!surfaceView && finishes}
     </div>
   )
 }

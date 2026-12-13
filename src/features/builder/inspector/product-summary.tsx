@@ -95,6 +95,10 @@ export function ProductSummary({ plan, index }: { plan: Plan; index: number }) {
     rows.push({ name: "Decorations", value: item.decorations?.join(", ") || "None" })
   }
 
+  if (item.photoInstructions) {
+    rows.push({ name: "Photo instructions", value: <span className="wrap-anywhere">{item.photoInstructions}</span> })
+  }
+
   return (
     <div className="space-y-5" data-inspector-item={index} data-inspector-opening={wall != null ? "" : undefined}>
       <header className="flex items-start justify-between gap-3">

@@ -43,10 +43,10 @@ type BuilderState = {
   /**
    * Adds an object and selects it: on the floor at a point (the room's middle when missing), or, for a window or door,
    * on a wall (the one nearest the point, else the wall the photo looks at) at a point along it. `extra` is what the
-   * add page chose besides the type, color and size (a fitted kitchen's modules and worktop).
+   * add page chose besides the type, color and size (decorations, photo instructions and fitted kitchen settings).
    */
   add: (object: CatalogObject, at?: { x: number; y: number } | { wall: number; along: number }, covering?: WindowCovering | null,
-    extra?: Pick<Partial<PlanItem>, "kitchen" | "worktop" | "decorations">) => void
+    extra?: Pick<Partial<PlanItem>, "kitchen" | "worktop" | "decorations" | "photoInstructions">) => void
   /**
    * Adds an area in its own material and color, selected: of the floor, in the room's middle, or of a wall (the one
    * given), as tall as it and in the middle of it.

@@ -119,9 +119,12 @@ builder, which stays mounted (plan, 3D view and marks are kept). Sliding takes `
 reduced motion); the hidden page is `inert`. Its footer (Cancel, Add) is sticky at the bottom; on desktop the photo and the
 fields sit side by side. Titles are serif `text-xl`, as in a dialog.
 
+Use `EditorSteps` at the top of the options column for products, uploads, walls and ceilings. Keep the preview
+mounted, allow direct step selection and keep Add or Save available on every step. Product photo instructions
+belong to a placement and stay separate from the public notes on uploaded products.
+
 Wall objects and the fitted kitchen use a wider, sticky desktop 3D preview. Click modules in the preview or strip, Ctrl/Cmd-click to
-toggle membership, or use Select multiple on touch screens. Unselect clears the selection. Layout & finishes folds the starting layout, material,
-style, backsplash type, height, tile shape and color, worktop, color and dimensions together. The Base / Tall switch shows the applicable choices
+toggle membership, or use Select multiple on touch screens. Unselect clears the selection. Layout holds the starting layout, material, style, color and size. Units edits the selected modules. Finishes holds worktop and backsplash settings. The Base / Tall switch shows the applicable choices
 for the selected modules. Floor, worktop and wall rows fold independently. Each cabinet row has its own handles. Undo in the footer and Ctrl/Cmd+Z restore the last draft edit and its selection.
 
 ## 6. Motion

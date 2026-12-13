@@ -74,6 +74,7 @@ try {
   const kitchen = await makePlan('Kitchen', false)
 
   await click('[data-catalog=fitted-kitchen]')
+  await click('[data-add-object-dialog] [data-editor-step="2"]')
   await click('[data-kitchen-module-fields] [data-kitchen-lower=OvenTower]')
   await click('[data-kitchen-module="1"]')
   await click('[data-kitchen-upper2=GlassCabinet]')
