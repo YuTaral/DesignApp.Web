@@ -203,7 +203,7 @@ export function generateRoom(
   seed?: number,
   boxes?: ItemBox[],
   shot?: PlanShot,
-  photos?: { roomId?: string; note?: string; replaces?: string; referenceBoxes?: ItemBox[]; look?: PhotoLook; productReferences?: boolean; ai?: AiMode; palette?: readonly string[] },
+  photos?: { roomId?: string; referenceShot?: PlanShot; note?: string; replaces?: string; referenceBoxes?: ItemBox[]; look?: PhotoLook; productReferences?: boolean; ai?: AiMode; palette?: readonly string[] },
   masks?: Blob
 ): Promise<Room> {
   const form = new FormData()
@@ -239,6 +239,12 @@ export function generateRoom(
 
   if (photos?.ai) {
     form.append("ai", photos.ai)
+  }
+
+  // A later automatic view needs the source camera to distinguish turns between similar empty walls.
+  if (photos?.referenceShot) {
+    form.append("referenceView", String(photos.referenceShot.view))
+    form.append("referenceCorner", photos.referenceShot.corner)
   }
 
   if (shot) {

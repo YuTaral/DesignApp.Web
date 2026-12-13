@@ -59,6 +59,7 @@ export function usePhotoMaker(plan: Plan, flush: () => Promise<void>, ai?: AiMod
     // Only a run's first photo makes the room, which replaces the old one.
     const run = {
       roomId: photos.roomId,
+      referenceShot: automatic && photos.roomId ? photos.reference : undefined,
       note: photos.note,
       replaces: photos.roomId ? undefined : replaces,
       referenceBoxes: !direct && !automatic && photos.reference ? objectBoxes({ ...plan, ...photos.reference }) : undefined,

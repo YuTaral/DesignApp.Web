@@ -65,10 +65,12 @@ try {
     await page.evaluate(() => {
       const send = window.fetch
       window.paletteRequests = []
+      window.cameraRequests = []
       window.fetch = (input, init) => {
         const body = init?.body
         if (body instanceof FormData && /\/(generate|panorama)$/.test(String(input))) {
           if (body.get('look') !== 'Render' && body.get('ai') !== 'Fake') throw Error('Only Fake is allowed')
+          window.cameraRequests.push(['view', 'corner', 'referenceView', 'referenceCorner'].map(key => body.get(key)))
           window.paletteRequests.push([String(input).split('/').at(-1), body.get('look'), body.get('style'), body.get('palette'), body.get('ai'), body.has('masks'), JSON.parse(body.get('boxes') || '[]').length])
         }
         return send(input, init)
@@ -80,6 +82,15 @@ try {
     assert.deepEqual(requests, automatic
       ? ['generate', 'generate', 'panorama'].map(kind => [kind, 'Automatic', 'Japandi', '#624632,#486154,#AABBCC,#B49356', 'Fake', false, 0])
       : ['panorama', 'generate', 'generate'].map(kind => [kind, 'Render', 'AsBuilt', null, null, false, 0]))
+    const cameras = await page.evaluate(() => window.cameraRequests)
+    if (automatic) {
+      assert.deepEqual(cameras[0].slice(2), [null, null])
+      assert.notDeepEqual(cameras[0].slice(0, 2), cameras[1].slice(0, 2))
+      assert.deepEqual(cameras[1].slice(2), cameras[0].slice(0, 2))
+      assert.deepEqual(cameras[2].slice(2), [null, null])
+    } else {
+      assert.ok(cameras.every(camera => camera[2] === null && camera[3] === null))
+    }
     const saved = await page.evaluate(async id => (await fetch('/api/plans/' + id)).json(), plan.id)
     assert.deepEqual(saved.items, plan.items)
     assert.deepEqual(log.filter(line => !line.includes('NS_BINDING_ABORTED')), [])
