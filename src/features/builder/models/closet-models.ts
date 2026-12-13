@@ -2,9 +2,10 @@ import * as THREE from "three"
 
 import type { PlanItem } from "../types"
 import type { Block } from "./cabinet-3d"
-import { across, atCorners, disk, drawPreset, knob, rod, trimLooks, type Size } from "./model-parts"
+import { surface } from "../scene/look-3d"
+import { rounded, across, atCorners, disk, drawPreset, knob, rod, trimLooks, type Size } from "./model-parts"
 
-type Product = Pick<PlanItem, "label" | "style" | "color">
+type Product = Pick<PlanItem, "label" | "style" | "color" | "decorations">
 type Looks = ReturnType<typeof trimLooks> & { paint: THREE.Material }
 
 /** A wire shelf: a rim of two rods along its length and thin wires across its depth. */
@@ -19,7 +20,7 @@ function wireShelf(block: Block, from: number, to: number, y: number, d: number,
 }
 
 /** Open shelving with a hanging rail: one bay of shelves beside a bay for hanging clothes. */
-function railUnit(block: Block, { w, d, h }: Size, index: number, rails: number, looks: Looks) {
+function railUnit(block: Block, { w, d, h }: Size, index: number, rails: number, looks: Looks, decorations: string[]) {
   const shelfW = Math.min(0.6, w * 0.32)
   const split = w / 2 - shelfW
   const tiers = Math.max(3, Math.round(h / 0.38))
@@ -66,6 +67,15 @@ function railUnit(block: Block, { w, d, h }: Size, index: number, rails: number,
   for (let n = 0; n < tiers; n++) {
     const y = 0.1 + ((h - 0.34) * n) / (tiers - 1)
 
+    // Folded knitwear sits directly on alternating shelves and leaves the top rail clear.
+    if (n % 2 === 0 && n < tiers - 1 && shelfW > 0.21 && h > 1 && decorations.includes("folded sweaters")) {
+      for (let layer = 0; layer < 2; layer++) {
+        const wool = surface(layer ? "#CEC1AC" : "#6F8177", "wool", null)
+
+        rounded(block, shelfW * 0.74, 0.058, d * 0.74, split + shelfW / 2, y + 0.041 + layer * 0.058, 0, 0.022, wool)
+      }
+    }
+
     if (index === 2) {
       wireShelf(block, split, w / 2 - 0.02, y, d, looks.white)
     } else {
@@ -90,6 +100,20 @@ function railUnit(block: Block, { w, d, h }: Size, index: number, rails: number,
     const y = rail === 0 ? h - 0.22 : h * 0.5
 
     rod(block, [-w / 2 + 0.02, y, 0], [split - 0.01, y, 0], 0.016, frame)
+
+    if (decorations.includes("hanging clothes") && w - shelfW > 0.3 && h > 1.2) {
+      const colors = ["#444B50", "#C5A885", "#EAE4D9", "#8B989A", "#767269"]
+      const length = Math.min(0.82, (rails === 1 ? h : h / 2) - 0.36)
+
+      for (const [i, color] of colors.entries()) {
+        const x = -w / 2 + (w - shelfW) * (0.18 + i * 0.14)
+        const fabric = surface(color, "linen", null)
+        const coat = block(1, 1, 1, x, y - 0.09 - length / 2, 0, fabric, new THREE.CylinderGeometry(0.4, 0.5, 1, 12))
+
+        coat.scale.set(Math.min(0.068, (w - shelfW) * 0.12), length, d * 0.86)
+        rod(block, [x, y, 0], [x, y - 0.1, 0], 0.006, frame)
+      }
+    }
 
     if (index === 3) {
       for (const x of [-w / 2 + 0.04, split - 0.04]) {
@@ -237,7 +261,7 @@ export function closetFloorPreset(block: Block, item: Product, size: Size, paint
   const glass = /glass top/i.test(item.label)
 
   return drawPreset(item, {
-    closetRail: (index) => railUnit(block, size, index, rails, looks),
+    closetRail: (index) => railUnit(block, size, index, rails, looks, item.decorations ?? []),
     closetIsland: (index) => island(block, size, index, glass, looks),
     closetShoes: (index) => shoeShelves(block, size, index, looks),
   })

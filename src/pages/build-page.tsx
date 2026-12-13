@@ -25,6 +25,7 @@ import { useAiAvailability } from "@/features/rooms/api"
 import { useBusyWhile } from "@/stores/busy-store"
 import { useAiChoice } from "@/features/upload/use-ai-choice"
 import { errorMessage } from "@/lib/api"
+import { starterRoom, type RoomMeasurements } from "@/features/builder/room/starter-room"
 import { BUILD_MOTION, BUILD_STEP, BUILDER, FLOOR_TYPE, MESSAGES, QUERY_KEYS, ROOM_TYPE, ROOM_TYPE_NAMES, ROUTES, TILE_PATTERN, type BuildStep, type FloorType, type RoomType, type TilePattern } from "@/lib/constants"
 import { SwatchFan } from "@/components/swatch-fan"
 
@@ -67,11 +68,13 @@ export function BuildPage() {
   const signedIn = account?.signedIn === true
   const designsQuery = useDesigns(signedIn)
   const designs = designsQuery.data
-  const [roomType, setRoomType] = useState<RoomType>(BUILDER.start.roomType)
+  const [roomType, setRoomType] = useState<RoomType>(search.roomType ?? BUILDER.start.roomType)
   const [name, setName] = useState("")
-  const [walls, setWalls] = useState<{ width: number; length: number; height: number }>({ width: BUILDER.start.width, length: BUILDER.start.length, height: BUILDER.start.height })
+  const [measurements, setMeasurements] = useState<Partial<RoomMeasurements>>({})
+  const { walls, floor: defaultFloor } = starterRoom(roomType, measurements)
   const [wallColor, setWallColor] = useState<string>(BUILDER.start.wall)
-  const [floor, setFloor] = useState<{ type: FloorType; color: string }>({ type: BUILDER.start.floorType, color: BUILDER.start.floor })
+  const [chosenFloor, setFloor] = useState<{ type: FloorType; color: string }>()
+  const floor = chosenFloor ?? defaultFloor
   // A tiled floor's pattern; the room default (a square grid) when not chosen.
   const [floorTiles, setFloorTiles] = useState<TilePattern | null>(null)
   const [furnish, setFurnish] = useState(true)
@@ -257,9 +260,9 @@ export function BuildPage() {
               <fieldset className="space-y-2">
                 <legend className="text-sm font-medium">Walls, in metres</legend>
                 <div className="grid grid-cols-3 gap-3">
-                  <NumberField label="Width" step={0.1} value={walls.width} min={BUILDER.wall.min} max={BUILDER.wall.max} onCommit={(width) => setWalls({ ...walls, width })} />
-                  <NumberField label="Length" step={0.1} value={walls.length} min={BUILDER.wall.min} max={BUILDER.wall.max} onCommit={(length) => setWalls({ ...walls, length })} />
-                  <NumberField label="Ceiling height" step={0.1} value={walls.height} min={BUILDER.ceiling.min} max={BUILDER.ceiling.max} onCommit={(height) => setWalls({ ...walls, height })} />
+                  <NumberField label="Width" step={0.1} value={walls.width} min={BUILDER.wall.min} max={BUILDER.wall.max} onCommit={(width) => setMeasurements({ ...measurements, width })} />
+                  <NumberField label="Length" step={0.1} value={walls.length} min={BUILDER.wall.min} max={BUILDER.wall.max} onCommit={(length) => setMeasurements({ ...measurements, length })} />
+                  <NumberField label="Ceiling height" step={0.1} value={walls.height} min={BUILDER.ceiling.min} max={BUILDER.ceiling.max} onCommit={(height) => setMeasurements({ ...measurements, height })} />
                 </div>
                 <p className="text-xs text-muted-foreground tabular-nums" data-room-size>
                   {walls.width} × {walls.length} m · {Math.round(walls.width * walls.length * 10) / 10} m²

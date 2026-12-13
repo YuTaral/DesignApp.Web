@@ -1,6 +1,6 @@
 /** The room builder's and the 360° view's values: sizes, limits, grids, colors and the words it reads labels by. */
 
-import type { Casing, FloorType, RoomType, SurfaceTexture, TimeOfDay } from "./enums"
+import type { Casing, RoomType, SurfaceTexture, TimeOfDay } from "./enums"
 
 /**
  * A room's 360° photo: one equirectangular picture from one spot, drawn from the 3D room as six cube faces, made into a
@@ -71,6 +71,8 @@ export const BUILDER = {
   /** How far a pasted object lands from the one copied, in centimetres (a window or door: a third of it past it). */
   pasteOffset: 30,
   labelLength: 60,
+  /** ItemDecorations limit enforced by the plan API. */
+  maxDecorations: 8,
   materialLength: 40,
   descriptionLength: 300,
   /** The longest extra instructions for the photo (Application Constants.Builder.MaxInstructionsLength). */
@@ -229,8 +231,8 @@ export const BUILDER = {
       { words: ["rattan", "wicker", "cane", "seagrass", "woven", "jute", "sisal", "rope"], roughness: 0.8, metalness: 0, texture: "rattan", tile: 0.1, bump: 0.9 },
       { words: ["linen", "cotton", "wool", "chenille", "fabric", "upholstered", "viscose", "shade"], roughness: 0.95, metalness: 0, texture: "weave", tile: 0.05, bump: 0.45 },
       { words: ["bold-veined"], roughness: 0.25, metalness: 0, texture: "bold-veins", tile: 1.6, rough: true },
-      { words: ["marble", "travertine", "limestone", "soapstone"], roughness: 0.25, metalness: 0, texture: "veins", tile: 0.9, rough: true },
-      { words: ["terrazzo", "granite", "stone", "slate", "concrete", "microcement", "resin"], roughness: 0.6, metalness: 0, texture: "speckle", tile: 0.4, bump: 0.35, rough: true },
+      { words: ["marble", "travertine", "limestone", "soapstone"], roughness: 0.25, metalness: 0, texture: "veins", tile: 0.9, rough: true, bump: 0.09 },
+      { words: ["quartz", "terrazzo", "granite", "stone", "slate", "concrete", "microcement", "resin"], roughness: 0.6, metalness: 0, texture: "speckle", tile: 0.4, bump: 0.35, rough: true },
       { words: ["ceramic", "porcelain", "zellige", "glazed"], roughness: 0.3, metalness: 0, texture: null, tile: 1, coat: 0.6 },
       { words: ["terracotta", "tadelakt", "plaster", "brick"], roughness: 0.7, metalness: 0, texture: null, tile: 1 },
       { words: ["glass"], roughness: 0.08, metalness: 0.1, texture: null, tile: 1, glass: true },
@@ -261,7 +263,7 @@ export const BUILDER = {
      * past the object, in metres, how dark it is at its darkest, and how much of that under one on legs) and along the
      * foot of each wall and the ceiling's edge (how tall the band is and how dark).
      */
-    contact: { reach: 0.12, darkness: 0.5, openShare: 0.5, band: 0.35, bandDarkness: 0.28 },
+    contact: { reach: 0.14, darkness: 0.49, openShare: 0.39, band: 0.35, bandDarkness: 0.28 },
     /**
      * How bright the whole 3D picture is drawn (1 as lit): a little under, as the image model copies the guide's
      * brightness and a fully lit guide made its photos look washed out.
@@ -269,7 +271,7 @@ export const BUILDER = {
     exposure: 0.9,
     /** How much the studio light around the room shows in shiny things (metals, gloss) and lights the room at midday. */
     environment: 0.35,
-    roomDetail: { key: 0.58, sky: 0.76, reflection: 0.14, shadowMargin: 0.35, offset: [-2.4, 1.25, 2.2] as [number, number, number] },
+    roomDetail: { key: 0.42, sky: 0.7, reflection: 0.19, shadowMargin: 0.35, offset: [-2.4, 1.25, 2.2] as [number, number, number] },
     /**
      * The room's architecture, in metres: the crown's and the rails' height and depth, the wainscoting's panels (their
      * frame's width, how far a panel sits in, and beadboard's board width), each casing's width (none for plain), the
@@ -423,6 +425,10 @@ export const BUILDER = {
     /** A decorative range hood: its bottom band's height (m) and how far it narrows at the ceiling (a share of its bottom). */
     rangeHood: { band: 0.06, narrow: 0.6 },
     eyeHeight: 1.45, inset: 0.05, minFov: 80, maxFov: 100, fitDepthShare: 0.5, lensShift: 0.28,
+    /** Back up the level, straight-on camera by up to this share of its distance, keeping the far wall framed. */
+    middlePullback: 0.35,
+    /** Leave this share of the open wall clear of the projected picture at its edges. */
+    openingFit: 0.9,
     /**
      * How near the camera (in cm) an object can stand and still be drawn: one nearer, such as a sideboard against the
      * wall the camera stands by, is left out, as a photographer would stand clear of it (the API's Camera.Clearance).
@@ -434,6 +440,8 @@ export const BUILDER = {
      * near wall.
      */
     cornerFov: 90, cornerTurn: 45,
+    /** The tighter corner lens and maximum rearward travel for level views in rectangular rooms. */
+    fittedCornerTurn: 36, cornerPullback: 0.2,
     /** The least distance to the wall in view used to fit the lens or turn towards it, in cm (the API's Camera.MinFitDistance). */
     minFitDistance: 50,
     /**
@@ -443,7 +451,7 @@ export const BUILDER = {
      */
     blockedShare: 0.4, blockedScale: 8,
   },
-  start: { roomType: "LivingRoom" as RoomType, width: 4, length: 5, height: 2.6, wall: "#E8E2D6", floor: "#B89B7A", floorType: "Wood" as FloorType },
+  start: { roomType: "LivingRoom" as RoomType, wall: "#F4F1EA" },
   wallColors: [
     "#FFFFFF", "#F4F1EA", "#EFE6CF", "#E8E2D6", "#E8DCC8", "#D8C3A5", "#E9CFC7", "#F2D46B",
     "#C8C8C8", "#A8B89A", "#7D8B6A", "#9DB4C0", "#4A6274", "#2E4057", "#B5543C", "#3A3A3A",

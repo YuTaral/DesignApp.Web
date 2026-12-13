@@ -1,6 +1,8 @@
 import * as THREE from "three"
 
 import { OBJECT_STYLE, BUILDER, ITEM_FORM } from "@/lib/constants"
+import { dressUpholstery, pillowShape } from "./upholstery"
+import { surface } from "../scene/look-3d"
 import { bedroomBedFrame } from "./bedroom-models"
 import { material } from "./blocks-3d"
 import { type PieceKit } from "./piece-kit"
@@ -111,6 +113,7 @@ export function sofaPiece(kit: PieceKit) {
   }
 
   sideArm(-w / 2 + arm / 2)
+  dressUpholstery(kit, seat, arm)
 
   if (!options.openRight) {
     sideArm(w / 2 - arm / 2)
@@ -130,7 +133,7 @@ export function bedPiece(kit: PieceKit) {
   const frame = Math.min(0.3, h * 0.35)
   const mattress = Math.min(0.22, h * 0.25)
   const head = Math.min(0.09, d * 0.05)
-  const sheet = material(BUILDER.scene.linen)
+  const sheet = surface(BUILDER.scene.linen, "cotton", null)
   const pillows = w > 1.2 ? 2 : 1
   const gap = Math.min(0.04, w * 0.18, d * 0.18)
   const length = d - head - gap
@@ -148,14 +151,27 @@ export function bedPiece(kit: PieceKit) {
   }
   padded(w - gap, mattress, length, 0, frame + mattress / 2, head / 2, 0.06, sheet)
   // The bedding hangs over the mattress's sides and foot, down to the frame.
-  padded(w - 0.01, mattress + 0.05, duvet, 0, frame + (mattress + 0.05) / 2, lying, 0.03)
-  padded(w - 0.01, Math.min(0.06, mattress * 0.55), fold, 0, top + Math.min(0.04, mattress * 0.30), lying - duvet / 2 + fold / 2, 0.03)
+  const cover = surface(item.color, "linen", item.sheen)
+  const quilt = padded(w - 0.01, mattress + 0.05, duvet, 0, frame + (mattress + 0.05) / 2, lying, 0.06, cover)
+  const fabric = quilt.geometry.getAttribute("position")
+
+  // Ease the quilt around the mattress, with small gathers along the hanging sides.
+  for (let i = 0; i < fabric.count; i++) {
+    const x = fabric.getX(i)
+    const z = fabric.getZ(i)
+
+    fabric.setX(i, x * (1 + 0.012 * Math.sin(z * 21) * Math.cos(z * 9)))
+  }
+
+  quilt.geometry.computeVertexNormals()
+  padded(w - 0.01, Math.min(0.06, mattress * 0.55), fold, 0, top + Math.min(0.04, mattress * 0.30), lying - duvet / 2 + fold / 2, 0.03, cover)
+  dressUpholstery(kit, top + 0.05, gap, true)
 
   for (let i = 0; i < pillows; i++) {
     const span = (w - 2 * gap) / pillows
     const x = -w / 2 + gap + span * (i + 0.5)
-    const plump = padded(span - gap, pillowHeight, pillowDepth, x, top + pillowHeight / 2,
-      -d / 2 + head + pillowDepth * 0.61, pillowHeight / 2, sheet)
+    const plump = block(1, 1, 1, x, top + pillowHeight / 2,
+      -d / 2 + head + pillowDepth * 0.61, sheet, pillowShape(span - gap, pillowHeight, pillowDepth))
 
     plump.rotation.x = 0.18
   }
@@ -288,7 +304,13 @@ function sewnCushion(width: number, height: number, depth: number, paint: THREE.
   const seam: THREE.Vector3[] = []
 
   for (let i = 0; i < positions.count; i++) {
-    positions.setXYZ(i, half[0] * soften(positions.getX(i)), half[1] * soften(positions.getY(i)), half[2] * soften(positions.getZ(i)))
+    const x = soften(positions.getX(i))
+    const y = soften(positions.getY(i))
+    const z = soften(positions.getZ(i))
+    const compression = 0.085 * (1 - x * x) ** 2
+
+    positions.setXYZ(i, half[0] * x, half[1] * (upright ? y : y - compression * Math.max(0, y) ** 4),
+      half[2] * (upright ? z - compression * Math.max(0, z) ** 4 : z))
   }
 
   shape.computeVertexNormals()

@@ -202,8 +202,14 @@ export function cameraStand(plan: Shaped & Pick<Plan, "view"> & Partial<Pick<Pla
   const pose = CAMERA_PLACES[chosen](geometry)
   const corner = pose ? chosen : VIEW_CORNER.None
   const { at, stand, turn, fov } = pose ?? CAMERA_PLACES.None(geometry)!
+  // Irregular rooms stay inside the outline so their existing corner occlusion remains valid.
+  const openingHalfWidth = facing && plan.outline.length === 4 && corner !== VIEW_CORNER.Spot ? across / 2 : 0
 
   return {
+    openingHalfWidth,
+    turn,
+    normalX: view.nx,
+    normalY: view.ny,
     x: view.start.x + view.dx * at + view.nx * stand,
     y: view.start.y + view.dy * at + view.ny * stand,
     lookX: -view.nx * Math.cos(turn) + view.dx * Math.sin(turn),

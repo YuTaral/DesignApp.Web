@@ -46,7 +46,7 @@ type BuilderState = {
    * add page chose besides the type, color and size (a fitted kitchen's modules and worktop).
    */
   add: (object: CatalogObject, at?: { x: number; y: number } | { wall: number; along: number }, covering?: WindowCovering | null,
-    extra?: Pick<Partial<PlanItem>, "kitchen" | "worktop">) => void
+    extra?: Pick<Partial<PlanItem>, "kitchen" | "worktop" | "decorations">) => void
   /**
    * Adds an area in its own material and color, selected: of the floor, in the room's middle, or of a wall (the one
    * given), as tall as it and in the middle of it.
@@ -360,7 +360,7 @@ export function acceptsDecorations(shape: ItemShape) {
 
 /**
  * What a catalog object (in one of its variations, see {@link inVariation}) becomes on the plan, before it is placed:
- * its name, shape, size, color, material and usual decorations (the photo shows them); a column reaching the ceiling; a kitchen unit with its
+ * its name, shape, size, color and material, without optional accessories; a column reaching the ceiling; a kitchen unit with its
  * worktop, as in a new kitchen (an island has no backsplash). Adding it and the add dialog's preview both use it.
  * @param object - The catalog object, as chosen.
  * @param plan - The room, for its ceiling's height.
@@ -371,7 +371,7 @@ export function itemOf(object: CatalogObject, plan: Pick<Plan, "height">) {
   return {
     label: object.label, shape: object.shape, width: object.width, depth: object.depth, height: tall ? plan.height * 100 : object.height, color: object.color, rotation: 0,
     form: object.form ?? ITEM_FORM.Standard, style: object.style ?? null, ...(object.productId ? { productId: object.productId } : {}),
-    decorations: acceptsDecorations(object.shape) ? (object.dressing ?? []) : [], material: object.material ?? "",
+    decorations: [] as string[], material: object.material ?? "",
     worktop: object.worktop ? { ...WORKTOP.start, backsplash: object.worktop === WORKTOP_SPOT.Island ? BACKSPLASH.None : WORKTOP.start.backsplash } : null,
     kitchen: object.key === KITCHEN.catalogKey ? defaultKitchen(object.width) : null,
   }

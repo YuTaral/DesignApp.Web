@@ -1,16 +1,11 @@
+import { useState } from "react"
 import { Link, useSearch } from "@tanstack/react-router"
 import { ArrowRightIcon, LayoutGridIcon, RulerIcon, SofaIcon, SparklesIcon } from "lucide-react"
 import { motion } from "motion/react"
 
-import heroPhoto from "@/assets/home-room.jpg"
-import planPicture from "@/assets/home-plan-3d.webp"
-import heroAvif from "@/assets/home-room-1600.avif"
-import heroAvifSmall from "@/assets/home-room-960.avif"
-import heroWebp from "@/assets/home-room-1600.webp"
-import heroWebpSmall from "@/assets/home-room-960.webp"
 import { Reveal } from "@/components/reveal"
 import { Button } from "@/components/ui/button"
-import { CompareSlider } from "@/features/home/compare-slider"
+import { RoomShowcase } from "@/features/home/room-showcase"
 import { Marquee } from "@/features/home/marquee"
 import { RoomCards } from "@/features/home/room-cards"
 import { SampleCarousel } from "@/features/home/sample-carousel"
@@ -21,10 +16,7 @@ import { useTargetDesign } from "@/features/designs/use-target-design"
 import { SampleStrip } from "@/features/library/sample-strip"
 import { useAiAvailability } from "@/features/rooms/api"
 import { useAiChoice } from "@/features/upload/use-ai-choice"
-import { ROUTES } from "@/lib/constants"
-
-/** How wide the hero photo is shown: its column on a wide screen, the page's width below that. */
-const HERO_SIZES = "(min-width: 1024px) 570px, 100vw"
+import { ROOM_TYPE, ROUTES, type RoomType } from "@/lib/constants"
 
 /** The room builder's steps, under the hero. */
 const steps = [
@@ -56,6 +48,8 @@ export function HomePage() {
   const availability = useAiAvailability().data
   const [ai] = useAiChoice(availability)
 
+  const [room, setRoom] = useState<RoomType>(ROOM_TYPE.LivingRoom)
+
   const uploadSection = (
     <section aria-labelledby="upload-heading" className="mx-auto max-w-2xl space-y-5" data-upload-section>
       <div className="text-center">
@@ -80,11 +74,11 @@ export function HomePage() {
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4, ease: "easeOut" }}
-        className="grid items-center gap-8 rounded-3xl border bg-gradient-to-br from-accent/70 via-card to-card p-6 shadow-soft sm:p-10 lg:grid-cols-[1fr_1.15fr] lg:gap-12"
+        className="grid items-center gap-8 rounded-3xl border bg-gradient-to-br from-accent/70 via-card to-card p-3 shadow-soft sm:p-6 lg:grid-cols-[2fr_3fr] lg:gap-8"
         aria-labelledby="build-heading"
         data-build-hero
       >
-        <div className="text-center lg:text-left">
+        <div className="pt-3 text-center lg:pt-0 lg:pl-3 lg:text-left">
           <p className="mb-4 inline-flex items-center gap-1.5 rounded-full border bg-card px-3 py-1 text-xs font-medium text-primary shadow-soft">
             <SparklesIcon className="size-3.5" aria-hidden />
             AI room builder
@@ -97,7 +91,7 @@ export function HomePage() {
           </p>
           <div className="mt-7 flex flex-wrap justify-center gap-3 lg:justify-start">
             <Button size="lg" asChild>
-              <Link to={ROUTES.build} data-start-building>
+              <Link to={ROUTES.build} search={{ roomType: room, design: designId }} data-start-building>
                 <RulerIcon data-icon="inline-start" />
                 Build a room
                 <ArrowRightIcon data-icon="inline-end" />
@@ -111,29 +105,7 @@ export function HomePage() {
             </Button>
           </div>
         </div>
-        {/* The same kitchen from the same camera, shown in 3D and as the generated photo. */}
-        <CompareSlider
-          className="aspect-[4/3] rounded-2xl border shadow-float"
-          beforeLabel="3D view"
-          afterLabel="AI photo"
-          before={<img src={planPicture} alt="Front 3D view of a kitchen with wall-to-wall cabinets, an olive island, and a plant beside the left window" width={1200} height={900} decoding="async" className="size-full object-cover" />}
-          after={
-            // AVIF, else WebP (each in two widths for the screen), else the JPEG; it's the first thing seen, so it loads first.
-            <picture>
-              <source type="image/avif" srcSet={`${heroAvifSmall} 960w, ${heroAvif} 1600w`} sizes={HERO_SIZES} />
-              <source type="image/webp" srcSet={`${heroWebpSmall} 960w, ${heroWebp} 1600w`} sizes={HERO_SIZES} />
-              <img
-                src={heroPhoto}
-                alt="Generated front photo of the same kitchen with a bare stone island and a plant beside the left window"
-                width={1600}
-                height={1200}
-                fetchPriority="high"
-                decoding="async"
-                className="size-full object-cover"
-              />
-            </picture>
-          }
-        />
+        <RoomShowcase room={room} onChoose={setRoom} />
       </motion.section>
 
       <Marquee />
@@ -185,7 +157,7 @@ export function HomePage() {
             Draw it in minutes, furnish it from the catalog, and see it as a photo before you buy a thing.
           </p>
           <Button size="lg" className="mt-7" asChild>
-            <Link to={ROUTES.build}>
+            <Link to={ROUTES.build} search={{ roomType: room }}>
               <RulerIcon data-icon="inline-start" />
               Build a room
               <ArrowRightIcon data-icon="inline-end" />

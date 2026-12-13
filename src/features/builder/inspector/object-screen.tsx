@@ -13,6 +13,7 @@ import type { CatalogObject, Plan, PlanItem } from "../types"
 import { acceptsDecorations, hasParts, inVariation, isDoorway, isMountedShape, isWallShape, itemOf, placeItem, toVariation, useBuilderStore, withParts } from "../room/builder-store"
 import { CoveringFields } from "./covering-fields"
 import { catalogDesigns } from "../catalog/catalog-designs"
+import { DecorationChoices } from "./decoration-choices"
 import { EditObjectFields } from "./edit-object-fields"
 import { ColorChoice, NumberField } from "./fields"
 import { defaultKitchen, fitKitchen, kitchenRange, kitchenWidth } from "../room/kitchen"
@@ -149,7 +150,7 @@ export function ObjectScreen({ plan, object, wall, edit, onClose }: {
 
       add({ ...inVariation(object, variant), color, material, shape, form, style, width, depth, height },
         onWall ? { wall, along: wallLength(plan, wall) / 2 } : undefined, draft.covering,
-        draft.kitchen ? { kitchen: draft.kitchen, worktop: draft.worktop } : undefined)
+        { decorations: draft.decorations ?? [], ...(draft.kitchen ? { kitchen: draft.kitchen, worktop: draft.worktop } : {}) })
 
       if (onWall) {
         toast.success(MESSAGES.wallItemAdded(variant.label, wallName(plan, wall)))
@@ -305,6 +306,10 @@ export function ObjectScreen({ plan, object, wall, edit, onClose }: {
               onChange={(layout) => update({ kitchen: layout, width: kitchenWidth(layout) })} />
           )}
 
+          {acceptsDecorations(draft.shape) && (
+            <DecorationChoices options={object?.decorations ?? object?.dressing} original={edit?.item.decorations} selected={draft.decorations}
+              onChange={(decorations) => update({ decorations })} />
+          )}
           {edit && <EditObjectFields plan={plan} item={draft} worktopSpot={object?.worktop} onChange={update} />}
         </div>
       </div>

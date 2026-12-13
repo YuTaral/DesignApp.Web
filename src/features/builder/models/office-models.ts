@@ -6,7 +6,7 @@ import type { Block } from "./cabinet-3d"
 import { atCorners, disk, drawPreset, rod, rounded, trimLooks, type Size, type WallSize } from "./model-parts"
 import { plantModel } from "./plant-3d"
 
-type Product = Pick<PlanItem, "label" | "style" | "color" | "width" | "depth" | "height">
+type Product = Pick<PlanItem, "label" | "style" | "color" | "width" | "depth" | "height" | "decorations">
 type Looks = {
   paint: THREE.Material; dark: THREE.Material; wood: THREE.Material; metal: THREE.Material; black: THREE.Material
   white: THREE.Material; cane: THREE.Material; soil: THREE.Material
@@ -220,7 +220,7 @@ function screen(block: Block, { w, d, h }: Size, index: number, looks: Looks) {
 }
 
 /** An open shelving divider: shelves seen through from both sides. */
-function shelfDivider(block: Block, { w, d, h }: Size, index: number, looks: Looks) {
+function shelfDivider(block: Block, item: Product, { w, d, h }: Size, index: number, looks: Looks) {
   const board = 0.03
   const rows = 4
   const metal = index === 2
@@ -253,7 +253,10 @@ function shelfDivider(block: Block, { w, d, h }: Size, index: number, looks: Loo
       for (const offset of offsets) {
         block(board, each - board, d, w * offset, y + each / 2, 0, looks.paint)
       }
-      books(block, -w * (row % 2 ? 0.28 : -0.28), y + board / 2, 0, w * 0.18, Math.min(0.24, each * 0.65), d * 0.55, looks)
+
+      if (item.decorations?.includes("books")) {
+        books(block, -w * (row % 2 ? 0.28 : -0.28), y + board / 2, 0, w * 0.18, Math.min(0.24, each * 0.65), d * 0.55, looks)
+      }
     }
   }
 
@@ -474,7 +477,7 @@ export function officeFloorPreset(block: Block, item: Product, size: Size, paint
     officeStandingDesk: (index) => standingDesk(block, size, index, looks),
     officeFiling: (index) => filing(block, item, size, index, looks),
     officeScreen: (index) => screen(block, size, index, looks),
-    officeShelfDivider: (index) => shelfDivider(block, size, index, looks),
+    officeShelfDivider: (index) => shelfDivider(block, item, size, index, looks),
     officePlanterDivider: (index) => planterDivider(block, item, size, index, looks),
   })
 }

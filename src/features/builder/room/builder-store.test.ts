@@ -35,6 +35,16 @@ afterEach(() => {
 })
 
 describe("adding objects", () => {
+  it("adds only explicitly selected decorations, including when dragging from the catalog", () => {
+    const furnished = { ...sofa, dressing: ["cushions", "throw blanket"] }
+
+    store().add(furnished)
+    store().add(furnished, undefined, undefined, { decorations: ["cushions"] })
+
+    expect(store().plan?.items.map((item) => item.decorations)).toEqual([[], ["cushions"]])
+    expect(furnished.dressing).toEqual(["cushions", "throw blanket"])
+  })
+
   it("puts an object from the list in the middle of the room and selects it", () => {
     store().add(sofa)
 

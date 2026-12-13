@@ -37,7 +37,7 @@ export function surface(color: string, made: string | null | undefined, sheen: S
     map: kind ? texture(kind, family!.tile) : null,
     normalMap: kind && relief ? reliefMap(kind, family!.tile) : null,
     normalScale: new THREE.Vector2(relief, relief),
-    roughnessMap: kind && family?.rough ? roughnessMap(kind, family.tile) : null,
+    roughnessMap: family?.brushed ? brushedMetal() : kind && family?.rough ? roughnessMap(kind, family.tile) : null,
   }
   const coat = sheen === SHEEN.Gloss ? 1 : (family?.coat ?? 0)
 
@@ -66,7 +66,7 @@ export function surface(color: string, made: string | null | undefined, sheen: S
  */
 export function metricUvs(object: THREE.Object3D, upright = false) {
   object.traverse((mesh) => {
-    if (!(mesh instanceof THREE.Mesh) || !(mesh.material instanceof THREE.MeshStandardMaterial) || !mesh.material.map || mesh.userData.keepUvs) {
+    if (!(mesh instanceof THREE.Mesh) || !(mesh.material instanceof THREE.MeshStandardMaterial) || (!mesh.material.map && !mesh.material.roughnessMap) || mesh.userData.keepUvs) {
       return
     }
 
@@ -82,6 +82,9 @@ export function metricUvs(object: THREE.Object3D, upright = false) {
     const along = (first: number, second: number, firstSize: number, secondSize: number) =>
       firstSize >= secondSize ? [first, second] : [second, first]
 
+    // Neighbouring boards come from different cuts, without changing their real-world grain size.
+    const stagger = mesh.position.x * 0.73 + mesh.position.z * 0.31 + mesh.position.y * 0.49
+
     for (let i = 0; i < position.count; i++) {
       const [x, y, z] = [position.getX(i) * sx, position.getY(i) * sy, position.getZ(i) * sz]
       const [nx, ny, nz] = [Math.abs(normal.getX(i)), Math.abs(normal.getY(i)), Math.abs(normal.getZ(i))]
@@ -89,7 +92,7 @@ export function metricUvs(object: THREE.Object3D, upright = false) {
       const [u, v] = nx >= ny && nx >= nz ? side(z, size.z) : ny >= nz ? along(x, z, size.x, size.z) : side(x, size.x)
 
       uv[i * 2] = u
-      uv[i * 2 + 1] = v
+      uv[i * 2 + 1] = v + stagger
     }
 
     geometry.setAttribute("uv", new THREE.BufferAttribute(uv, 2))
@@ -295,7 +298,7 @@ function paint(context: CanvasRenderingContext2D, size: number, kind: SurfaceTex
 
   if (kind === "grain" || kind === "grain-fine") {
     // Long wavy streaks along the board, some darker, and a few lighter ones.
-    const lines = kind === "grain" ? 70 : 220
+    const lines = kind === "grain" ? 120 : 220
 
     for (let i = 0; i < lines; i++) {
       const y = random() * size
@@ -307,7 +310,9 @@ function paint(context: CanvasRenderingContext2D, size: number, kind: SurfaceTex
       context.beginPath()
 
       for (let x = -4; x <= size + 4; x += 4) {
-        const at = y + Math.sin((x / size) * Math.PI * 2 + phase) * wave
+        const angle = x / size * Math.PI * 2
+        const grain = 4 * Math.sin(angle + y * 0.035) + 2 * Math.sin(2 * angle + y * 0.04)
+        const at = y + (kind === "grain" ? grain : 0) + Math.sin(angle + phase) * wave * 0.33
 
         if (x === -4) {
           context.moveTo(x, at)
@@ -334,6 +339,8 @@ function paint(context: CanvasRenderingContext2D, size: number, kind: SurfaceTex
 
         context.fillStyle = grey(level)
         context.fillRect(x * step, y * step, step, step)
+        context.fillStyle = grey(Math.min(1, level + 0.08))
+        context.fillRect(x * step + step * 0.2, y * step + step * 0.2, step * (over ? 0.34 : 0.78), step * (over ? 0.78 : 0.34))
       }
     }
 
@@ -436,4 +443,48 @@ function paint(context: CanvasRenderingContext2D, size: number, kind: SurfaceTex
     context.fillStyle = grey(0.7 + random() * 0.32)
     context.fillRect(random() * size, random() * size, 1 + random() * 2.5, 1 + random() * 2.5)
   }
+}
+
+/** Fine machining lines affect reflected highlights without painting stripes over metal. */
+function brushedMetal() {
+  return shared("brushed-steel", 4, (context, size) => {
+    const random = seeded(835)
+
+    for (let y = 0; y < size; y++) {
+      const value = Math.round(158 + random() * 97)
+
+      context.fillStyle = "rgb(" + value + "," + value + "," + value + ")"
+      context.fillRect(0, y, size, 1)
+    }
+  })
+}
+
+/** Three coordinating compositions for framed prints. The photo guide keeps its neutral placeholders. */
+export function printTexture(index: number) {
+  const panel = index % 3
+
+  return shared("print-" + panel, 1, (context, size) => {
+    context.scale(size, size)
+    context.fillStyle = "#F5F0E7"
+    context.fillRect(0, 0, 1, 1)
+    context.fillStyle = ["#AA7152", "#DBB786", "#576863"][panel]
+    context.beginPath()
+    context.arc(0.31 + panel * 0.19, 0.36, 0.177, 0, Math.PI * 2)
+    context.fill()
+    context.beginPath()
+    context.rect(0.09, 0.09, 0.82, 0.82)
+    context.clip()
+
+    for (const [layer, tone] of ["#CEBAA2", "#8A9589", "#343838"].entries()) {
+      const y = 0.48 + layer * 0.145
+
+      context.fillStyle = tone
+      context.beginPath()
+      context.moveTo(0, 1)
+      context.lineTo(0, y)
+      context.bezierCurveTo(0.32, y + 0.33 * Math.cos(panel + layer), 0.74, y - 0.26, 1, y + 0.06)
+      context.lineTo(1, 1)
+      context.fill()
+    }
+  }, THREE.SRGBColorSpace)
 }

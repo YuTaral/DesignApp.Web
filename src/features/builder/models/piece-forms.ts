@@ -274,8 +274,8 @@ export function boxPiece(kit: PieceKit) {
   const plinth = fitted ? Math.min(BUILDER.scene.fittings.plinth.height, body * 0.15) : 0
 
   if (!fitted && BUILDER.shelfWords.test(item.label)) {
-    // A bookcase: open shelves with books, not a closed box.
-    shelfModel(block, { width: w, height: h, depth: d }, paint, Math.round(item.width * 31 + item.height * 17 + item.depth), BUILDER.bookWords.test(item.label))
+    // Only populate an open shelf when books were selected.
+    shelfModel(block, { width: w, height: h, depth: d }, paint, Math.round(item.width * 31 + item.height * 17 + item.depth), BUILDER.bookWords.test(item.label) && !!item.decorations?.includes("books"))
 
     return
   }

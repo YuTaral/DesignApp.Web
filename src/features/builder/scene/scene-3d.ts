@@ -1,8 +1,10 @@
 import * as THREE from "three"
+import { dressSurface, LAMP_SHADE } from "../models/decor-3d"
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js"
 
 import {
   OBJECT_STYLE,
+  VIEW_CORNER,
   BACKSPLASH,
   BUILDER,
   PRODUCTS,
@@ -56,7 +58,7 @@ import { bevelledBox, blockAdder, material } from "../models/blocks-3d"
 import { pieceKit, type PieceBuilder, type PieceItem, type PieceOptions } from "../models/piece-kit"
 import { bedPiece, chairPiece, sofaPiece } from "../models/piece-seats"
 import { boxPiece, cylinderPiece, lampPiece, plantPiece, roundedPiece, rugPiece, tablePiece } from "../models/piece-forms"
-import { contactShadow, cornerShading, isShared, metricUvs, surface, toRelief } from "./look-3d"
+import { contactShadow, cornerShading, isShared, metricUvs, printTexture, surface, toRelief } from "./look-3d"
 import { CUBE_FACES, type Vec3 } from "./panorama"
 import type { PanoramaJob } from "./panorama.worker"
 import { hasParts, isMountedShape, isWallItem, legSide, partsOf } from "../room/builder-store"
@@ -67,6 +69,7 @@ import { archRadius, casingFor, trimBands, trimRuns } from "../room/trim"
 import { behindUnit, OPEN_BEHIND, ownSplashColor, splashHeight, SPLASH_TILE_METRES, type Behind } from "../room/worktop"
 import { paintWall, WALL_TILE_METRES, wallSurface } from "./wall-texture"
 import { isEllipticalTop } from "../room/table-top"
+import { cornerProjection, middleProjection } from "./room-camera"
 import { backsplashAspect, backsplashTilePattern, floorTilePattern, wallTilePattern } from "../room/tile-pattern"
 
 /**
@@ -171,7 +174,7 @@ export class PlanScene {
 
     const { plan, scene, width, height, tilt, detail } = this.last
 
-    this.camera = camera(plan, width, height, crop)
+    this.camera = camera(plan, width, height, crop, tilt === 0)
     this.camera.rotateX(THREE.MathUtils.degToRad(tilt))
     aimRoomDetail(detail, this.camera)
     this.renderer.render(scene, this.camera)
@@ -367,6 +370,7 @@ export function objectModel(plan: Plan, item: PlanItem) {
       part.visible = false
     }
   })
+  showPrints(group)
   holder.add(group)
 
   const middle = new THREE.Box3().setFromObject(holder).getCenter(new THREE.Vector3())
@@ -539,13 +543,14 @@ function flatten(scene: THREE.Scene, floorColor: string, separateProductReferenc
       map: productPhoto ? null : map ?? null,
       alphaMap: productPhoto ? map?.userData.cutoutMask ?? null : null,
       alphaTest: productPhoto ? PRODUCTS.cutout.alphaTest : material.alphaTest,
+      vertexColors: material.vertexColors,
       side: material.side,
       transparent: material.transparent,
       opacity: material.opacity,
       depthWrite: material.depthWrite,
     }
     const sketch = showConstruction
-      ? new THREE.MeshLambertMaterial({ ...options, emissive: options.color, emissiveIntensity: 0.13 })
+      ? new THREE.MeshLambertMaterial({ ...options, emissive: options.color, emissiveIntensity: material.vertexColors ? 0 : 0.13 })
       : new THREE.MeshBasicMaterial(options)
 
     material.dispose()
@@ -613,35 +618,46 @@ const WHOLE_PICTURE: Frame = { x: 0, y: 0, width: 1, height: 1 }
  * The camera: across the room from the middle of the wall in view, just inside the room (`cameraStand`), at a
  * photographer's height, held level and looking straight at the wall in view. Its lens shows the room's whole width from halfway to the far wall
  * (within an interior photographer's widest range), so the side walls and what stands by them are in the picture, and
- * it is shifted down to show more floor than ceiling. From a near corner it is turned to look diagonally across the
- * room through a fixed wide lens; from the plan's camera spot it is turned towards the wall's middle, its lens fitted
+ * it is shifted down to show more floor than ceiling. The level middle view backs up through an outer wall opening
+ * with a narrower lens to reduce foreground magnification. From a near corner it is turned to look diagonally across the
+ * room with a narrower lens through the rear opening where it fits. From the plan's camera spot it looks towards the wall's middle, its lens fitted
  * from where it stands. The API's PlanCamera uses the same lens.
  * @param plan - The room.
  * @param width - The picture's width.
  * @param height - The picture's height.
  * @param crop - The part of the picture shown, as shares of it (zoomed in); the whole picture when missing.
+ * @param level - Whether this is the level view, which can use the opening behind the camera.
  */
-export function camera(plan: Plan, width: number, height: number, crop: Frame = WHOLE_PICTURE) {
+export function camera(plan: Plan, width: number, height: number, crop: Frame = WHOLE_PICTURE, level = true) {
   const eye = eyeHeight(plan)
   const stand = cameraStand(plan)
   const [across, away] = [stand.across / 100, stand.stand / 100]
   const [x, z] = [stand.x / 100, stand.y / 100]
-  const [lookX, lookZ] = [x + stand.lookX, z + stand.lookY]
 
   // The horizontal view that fits the far wall, kept in a wide lens's range, then the vertical view of the taller,
   // shifted frame the picture is cut from.
   // The whole width shows from part of the way to the far wall, so the side walls are in the picture.
   const fit = THREE.MathUtils.radToDeg(2 * Math.atan((across / 2) / Math.max(BUILDER.scene.minFitDistance / 100, away * BUILDER.scene.fitDepthShare)))
   const fov = stand.fov ?? Math.min(BUILDER.scene.maxFov, Math.max(BUILDER.scene.minFov, fit))
-  const horizontal = THREE.MathUtils.degToRad(fov)
+  const slope = Math.tan(THREE.MathUtils.degToRad(fov) / 2)
   const fullHeight = height * (1 + BUILDER.scene.lensShift)
-  const vertical = 2 * Math.atan(Math.tan(horizontal / 2) * (fullHeight / width))
+  const framing = {
+    stand: away, slope, aspect: width / height,
+    opening: { distance: stand.deep / 100, halfWidth: level ? stand.openingHalfWidth / 100 : 0, below: eye, above: plan.height - eye },
+  }
+  const corner = stand.corner === VIEW_CORNER.Left || stand.corner === VIEW_CORNER.Right
+  const projection = corner ? cornerProjection(framing, stand.turn) : { ...middleProjection(framing), turn: stand.turn }
+  const pullback = projection.stand - away
+  const [normalX, normalZ] = [stand.normalX, stand.normalY]
+  const [eyeX, eyeZ] = [x + normalX * pullback, z + normalZ * pullback]
+  const [cos, sin] = [Math.cos(projection.turn), Math.sin(projection.turn)]
+  const vertical = 2 * Math.atan(projection.slope * (fullHeight / width))
   const view = new THREE.PerspectiveCamera(THREE.MathUtils.radToDeg(vertical), width / fullHeight, 0.05, 100)
 
   // The picture is the bottom of the taller frame (the lens shifted down), and a zoom shows part of the picture.
   view.setViewOffset(width, fullHeight, crop.x * width, fullHeight - height + crop.y * height, crop.width * width, crop.height * height)
-  view.position.set(x, eye, z)
-  view.lookAt(lookX, eye, lookZ)
+  view.position.set(eyeX, eye, eyeZ)
+  view.lookAt(eyeX - normalX * cos + normalZ * sin, eye, eyeZ - normalZ * cos - normalX * sin)
 
   return view
 }
@@ -831,6 +847,7 @@ function roomDetailLight(scene: THREE.Scene, plan: Plan) {
   for (const light of scene.children) {
     if (light instanceof THREE.HemisphereLight) {
       light.intensity *= settings.sky
+      windowFill(light, plan)
     } else if (light instanceof THREE.DirectionalLight && light.castShadow) {
       fitRoomShadow(light, plan)
     }
@@ -838,8 +855,40 @@ function roomDetailLight(scene: THREE.Scene, plan: Plan) {
 
   scene.environmentIntensity += settings.reflection * daylight
   scene.add(key)
+  showPrints(scene)
 
   return key
+}
+
+/** Bias diffuse skylight toward the largest opening without a point reflection or an additional light. */
+function windowFill(light: THREE.HemisphereLight, plan: Plan) {
+  const pane = plan.items.filter((item) => item.shape === ITEM_SHAPE.Window)
+    .sort((a, b) => b.width * b.height - a.width * a.height)[0]
+
+  if (!pane || !isWallItem(pane)) {
+    return
+  }
+
+  const { nx, ny } = wallOf(plan, pane.wall)
+  const weight = Math.min(1, pane.width * pane.height / 16000)
+
+  light.position.set(-nx * weight, 1, -ny * weight).normalize()
+}
+
+/** Give each framed panel its own art without altering mirrors, televisions, ID masks or photo references. */
+function showPrints(root: THREE.Object3D) {
+  let index = 0
+
+  root.traverse((part) => {
+    if (part instanceof THREE.Mesh && part.userData.content && part.material instanceof THREE.MeshStandardMaterial && part.material.userData.print) {
+      const face = part.material.clone()
+
+      face.map = printTexture(index++)
+      face.color.setScalar(1)
+      part.material.dispose()
+      part.material = face
+    }
+  })
 }
 
 /** Fits the existing shadow map to the room in light space, so more of its texels cover object details. */
@@ -1073,12 +1122,21 @@ function switchOn(plan: Plan, item: PlanItem, drawn: THREE.Object3D, shines: boo
     drawn.add(bulb)
     at = new THREE.Vector3(0, bottom + h / 2, d + 0.15)
   } else {
-    // A lamp standing on the piece: a glowing stand-in where its shade would be.
-    const bulb = new THREE.Mesh(new THREE.SphereGeometry(L.tableLamp.radius, 16, 12), glow)
+    // A selected lamp follows its parent. Keep the existing fallback for custom light descriptions.
+    const shade = drawn.getObjectByName(LAMP_SHADE)
 
-    bulb.position.set(0, h + L.tableLamp.above, 0)
-    drawn.add(bulb)
-    at = new THREE.Vector3(0, h + L.tableLamp.above, 0)
+    if (shade instanceof THREE.Mesh && shade.material instanceof THREE.MeshStandardMaterial) {
+      shade.material.emissive.set(tone)
+      shade.material.emissiveIntensity = L.glow
+      at = drawn.worldToLocal(shade.getWorldPosition(new THREE.Vector3()))
+    } else {
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(L.tableLamp.radius, 16, 12), glow)
+
+      bulb.position.set(0, h + L.tableLamp.above, 0)
+      drawn.add(bulb)
+      at = bulb.position.clone()
+    }
+
     power = { intensity: L.lamp.intensity * L.tableLamp.share, distance: L.lamp.distance }
   }
 
@@ -1817,7 +1875,7 @@ function worktopModel(worktop: Worktop, w: number, d: number, h: number, behind:
   const height = splashHeight(worktop, h, behind, climb)
 
   slab.position.set(0, h - T.thickness / 2, T.overhang / 2)
-  slab.castShadow = true
+  slab.castShadow = slab.receiveShadow = true
   group.add(slab)
 
   // A waterfall edge: the same stone down each end to the floor.
@@ -2141,6 +2199,8 @@ function hung(plan: Plan, item: PlanItem & { wall: number }) {
       : name.split(/\W+/).includes(BUILDER.screenWord)
         ? new THREE.MeshStandardMaterial({ color: "#1E1E1E", roughness: 0.25 })
         : material(BUILDER.scene.art)
+    face.userData.print = /print|painting|picture|artwork|canvas/i.test(name) && !name.includes(BUILDER.mirrorWord)
+
     if (!kidsWallPreset(block, item, wallSize, paint) && !officeWallPreset(block, item, wallSize, paint) && !livingWallPreset(block, item, wallSize, paint, face)) {
       const panel = new THREE.Mesh(new THREE.PlaneGeometry(w - 2 * frame, h - 2 * frame), face)
 
@@ -2287,6 +2347,7 @@ function model(item: PlanItem, behind: Behind, roomFittings: RoomFittings) {
     group.scale.x = legSide(item)
   } else {
     group = piece(item, { behind, fittings })
+    dressSurface(group, item)
   }
 
   // Cabinet doors' grain runs up them.

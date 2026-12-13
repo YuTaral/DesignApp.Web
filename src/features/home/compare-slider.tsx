@@ -31,6 +31,7 @@ export function CompareSlider({
   const range = useRef<HTMLInputElement>(null)
   const position = useMotionValue<number>(HOME.compare.start)
   const sweep = useRef<ReturnType<typeof animate> | null>(null)
+  const interacted = useRef(false)
   const reduced = useReducedMotion()
   const seen = useInView(box, { once: true, amount: 0.6 })
   const clip = useTransform(position, (value) => `inset(0 0 0 ${value}%)`)
@@ -44,7 +45,7 @@ export function CompareSlider({
   })
 
   useEffect(() => {
-    if (!seen || reduced) {
+    if (!seen || reduced || interacted.current) {
       return
     }
 
@@ -60,15 +61,17 @@ export function CompareSlider({
       return
     }
 
+    interacted.current = true
     sweep.current?.stop()
     position.set(Math.min(100, Math.max(0, ((clientX - rect.left) / rect.width) * 100)))
   }
 
   return (
     <div
+      onDragStart={(event) => event.preventDefault()}
       ref={box}
       data-compare
-      className={`relative touch-pan-y select-none overflow-hidden ${className ?? ""}`}
+      className={`relative focus-within:ring-3 focus-within:ring-ring/50 touch-pan-y select-none overflow-hidden ${className ?? ""}`}
       onPointerDown={(event) => {
         event.currentTarget.setPointerCapture(event.pointerId)
         moveTo(event.clientX)
@@ -104,6 +107,10 @@ export function CompareSlider({
         aria-label={`Compare: ${beforeLabel} and ${afterLabel}`}
         data-compare-range
         className="absolute inset-0 size-full cursor-ew-resize touch-pan-y opacity-0"
+        onFocus={() => {
+          interacted.current = true
+          sweep.current?.stop()
+        }}
         onChange={(event) => {
           sweep.current?.stop()
           position.set(Number(event.target.value))

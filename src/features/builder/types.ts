@@ -322,7 +322,9 @@ export type CatalogObject = {
   form: ItemForm
   /** Its variations (shapes and sizes), the first being the object itself; empty for an object the AI described. */
   variants: CatalogVariant[]
-  /** The decorations it gets when added, shown in the photo only; may be empty. */
+  /** Optional accessories for Add and Edit, including photo-only details. */
+  decorations?: string[]
+  /** Default subset used by furnished starter plans. */
   dressing: string[]
   /** What it is usually made of, to choose from; empty for an object the AI described. */
   materials: string[]
