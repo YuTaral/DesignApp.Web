@@ -391,7 +391,7 @@ export const BUILDER = {
      * Lights in 3D, in metres. A ceiling light's model is sized by the object: a pendant's shade is its width across and
      * at most `shadeShare` of its drop; a chandelier's ring a share of its width; a track's rail and heads, and a recessed
      * spotlight's disc, are fixed. A light that is on glows in the room's light color (`tones`) and lights the room: one
-     * point light each, up to `cap` (more only glow), as strong as `ceiling`, `lamp` or `strip` (cabinets lit beneath)
+     * point light each, up to `cap` (more only glow), as strong as `ceiling` or `lamp`
      * and reaching as far; one with many spotlights or heads is stronger, at most `most` times. Off, its bulb or shade
      * glows just `off`.
      * `clear` keeps a light added in a room's middle that far (cm) inside its walls.
@@ -415,7 +415,6 @@ export const BUILDER = {
       glow: 0.9, off: 0.12,
       ceiling: { intensity: 1.6, distance: 7, most: 2.5 },
       lamp: { intensity: 1.2, distance: 5 },
-      strip: { intensity: 0.6, distance: 2 },
       /** How far above a piece of furniture its table lamp's glow sits, how big it is, and its light against a floor lamp's. */
       tableLamp: { above: 0.3, radius: 0.06, share: 0.45 },
     },

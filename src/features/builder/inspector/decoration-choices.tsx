@@ -17,7 +17,7 @@ export function DecorationChoices({ options = [], original = [], selected = [], 
   return (
     <div className="rounded-xl border px-3 py-2">
       <PanelSection name="decorations" title="Decorations" summary={selected.length ? selected.join(", ") : "None"}
-        hint="Choose extras for the photo. Supported items also appear in 3D." defaultOpen>
+        hint="Added to your photos, not shown in 3D." defaultOpen>
         <div className="flex flex-wrap gap-2">
           {[...choices.values()].map((name) => {
             const checked = selected.includes(name)

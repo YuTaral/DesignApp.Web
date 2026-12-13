@@ -91,6 +91,12 @@ export function BuildPage() {
   const step: Step = needsChoice ? "start" : (search.step ?? "start")
   const askingNew = asking || (signedIn && designs?.length === 0 && needsChoice && !dismissed)
 
+  /** Goes back to the room type's own floor: a floor picked for another type, or for an earlier room, isn't kept. */
+  const resetFloor = () => {
+    setFloor(undefined)
+    setFloorTiles(null)
+  }
+
   /** Goes to a step, as a new page in the browser's history (so Back comes back), sliding the way it goes. */
   const setStep = (next: Step) => {
     const motion = STEP_ORDER[next] < STEP_ORDER[step] ? BUILD_MOTION.Back : BUILD_MOTION.Forward
@@ -178,7 +184,11 @@ export function BuildPage() {
                 key={next}
                 type="button"
                 disabled={!account || needsChoice}
-                onClick={() => setStep(next)}
+                onClick={() => {
+                  resetFloor()
+                  setWallColor(BUILDER.start.wall)
+                  setStep(next)
+                }}
                 className="group flex flex-col gap-3 rounded-2xl border bg-card p-6 text-left shadow-soft outline-none transition-all hover:-translate-y-0.5 hover:border-primary/60 hover:shadow-float focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 disabled:hover:border-border disabled:hover:shadow-soft"
                 data-build-choice={next}
               >
@@ -244,7 +254,10 @@ export function BuildPage() {
             <div className="grid gap-4 md:grid-cols-2">
               <div className="space-y-1.5">
                 <Label htmlFor="room-type">Room type</Label>
-                <NativeSelect id="room-type" aria-label="Room type" value={roomType} onChange={(event) => setRoomType(event.target.value as RoomType)}>
+                <NativeSelect id="room-type" aria-label="Room type" value={roomType} onChange={(event) => {
+                  setRoomType(event.target.value as RoomType)
+                  resetFloor()
+                }}>
                   {Object.values(ROOM_TYPE).map((type) => (
                     <option key={type} value={type}>{ROOM_TYPE_NAMES[type]}</option>
                   ))}

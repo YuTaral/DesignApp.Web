@@ -406,7 +406,7 @@ export function openingWallModel(plan: Plan, item: PlanItem & { wall: number }, 
         ? wallZone(plan, neighbor, anisotropy)
         : isMountedShape(neighbor.shape) ? hung(plan, neighbor) : opening(plan, neighbor)
 
-      if (isLightOn(neighbor, plan.finish.timeOfDay)) {
+      if (isLightOn(bare(neighbor), plan.finish.timeOfDay)) {
         switchOn(plan, neighbor, drawn, false)
       }
 
@@ -1011,7 +1011,7 @@ function buildScene(plan: Plan, anisotropy: number, allWalls = false, environmen
       continue
     }
 
-    const on = isLightOn(item, finish.timeOfDay)
+    const on = isLightOn(bare(item), finish.timeOfDay)
     const drawn = isCeilingLight(item.shape)
       ? ceilingFixture(plan, item, on)
       : !isWallItem(item)
@@ -1073,9 +1073,9 @@ function sunAt(plan: Plan) {
 }
 
 /**
- * Lights an object that is on: its shade or bulb glows in the room's light color, cabinets get a glowing strip beneath,
- * a piece with a lamp on it (a table lamp is a decoration, not drawn) a glowing stand-in on top; and, when `shines`, a
- * point light there lights the room. Everything is added to the object's own model, so it moves and turns with it.
+ * Lights an object that is on: its shade or bulb glows in the room's light color, or a glowing stand-in on top of a
+ * piece that has neither; and, when `shines`, a point light there lights the room. A lamp that is only one of its
+ * decorations gives no light here. Everything is added to the object's own model, so it moves and turns with it.
  * @param plan - The room.
  * @param item - The object, which gives light and is on.
  * @param drawn - Its model.
@@ -1088,7 +1088,6 @@ function switchOn(plan: Plan, item: PlanItem, drawn: THREE.Object3D, shines: boo
   const glow = new THREE.MeshStandardMaterial({ color: tone, emissive: tone, emissiveIntensity: L.glow })
   const [w, h, d, bottom] = [item.width / 100, item.height / 100, Math.max(item.depth, 1) / 100, item.elevation / 100]
   const label = item.label.toLowerCase()
-  const decorated = (item.decorations ?? []).find((decoration) => BUILDER.lightWords.test(decoration))?.toLowerCase() ?? ""
   // Where the light comes from, in the model's own place: under a ceiling light, in a lamp's shade, out from a hung light, under lit cabinets, or over a piece with a lamp on it.
   let at: THREE.Vector3
   let power: { intensity: number; distance: number } = L.lamp
@@ -1108,13 +1107,6 @@ function switchOn(plan: Plan, item: PlanItem, drawn: THREE.Object3D, shines: boo
     }
 
     at = new THREE.Vector3(0, h * 0.85, 0)
-  } else if (isWallItem(item) && /under/.test(decorated)) {
-    const strip = new THREE.Mesh(new THREE.BoxGeometry(w * 0.9, 0.01, 0.03), glow)
-
-    strip.position.set(0, bottom - 0.006, d * 0.7)
-    drawn.add(strip)
-    at = new THREE.Vector3(0, bottom - 0.1, d * 0.7)
-    power = L.strip
   } else if (isWallItem(item) && BUILDER.lightWords.test(label)) {
     const bulb = new THREE.Mesh(new THREE.SphereGeometry(Math.min(w, h, 0.12) / 2, 16, 12), glow)
 
@@ -2305,12 +2297,21 @@ function niche(item: PlanItem, group: THREE.Group, block: ReturnType<typeof bloc
 }
 
 /**
+ * An object as 3D shows it: without its decorations, which only its photos have (the prompt names them).
+ * @param item - The object.
+ */
+function bare(item: PlanItem): PlanItem {
+  return { ...item, decorations: [] }
+}
+
+/**
  * One object on the floor as a simple model, placed and turned as on the plan. An L-shaped one is two pieces: the run
  * along its back (with no arm where it meets the leg) and the leg at its right end (a chaise for a sofa); a P-shaped one
  * adds a wider chaise at the leg's front end.
  * @param item - The object.
  */
-function model(item: PlanItem, behind: Behind, roomFittings: RoomFittings) {
+function model(saved: PlanItem, behind: Behind, roomFittings: RoomFittings) {
+  const item = bare(saved)
   const fittings = styledFittings(item, roomFittings)
   const family = catalogDesign(item.label, item.style)?.family
   const inward = family === "bedroomWardrobe" || family === "bedroomDesk"
