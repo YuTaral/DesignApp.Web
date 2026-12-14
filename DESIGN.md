@@ -147,6 +147,10 @@ for the selected modules. Floor, worktop and wall rows fold independently. Each 
   with no styling controls. Automatic opens the dialog on an empty shell with Style first, followed by
   Color palette, views and instructions. Until that dialog is first closed the editor behind it is hidden, and
   Automatic has no step transition, so the floor plan never flashes past. The entry point determines output. Generation requires confirmation.
+- **Photos being made** (Generate photo): a progress bar with "n of m ready", a 4:3 stage and a tile per photo
+  (`photo-results.tsx`). A photo appears as soon as it is ready, wiped in over its 3D view (`.photo-reveal`); the rest
+  show their view with a light sweeping across (`.photo-sweep`) and the `DotLoader`. No buttons until the run has
+  failed; when it succeeds the last photo shows briefly, then the photo page opens.
 - **Step changes** (Build a room: start → design → walls → floor → floor plan) are view transitions, started with
   `changeBuildStep(motion, navigate)` (`features/builder/views/build-motion.ts`; keyframes in `index.css`). Forward slides the
   step out left and the next in from the right with a short blur (~0.4 s, ease-out); Back is the mirror; the last step

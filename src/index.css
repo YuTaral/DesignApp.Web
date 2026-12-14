@@ -448,6 +448,33 @@ html[data-build-motion="enter"]::view-transition-group(room-outline) {
   animation: busy-pop 0.3s ease-out 0.3s backwards;
 }
 
+/* A photo being made: a light sweeps over its 3D view; once ready, the photo is wiped in over it. */
+.photo-sweep {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 35%, color-mix(in oklab, var(--primary) 30%, transparent) 46%, rgb(255 255 255 / 0.45) 50%, color-mix(in oklab, var(--primary) 30%, transparent) 54%, transparent 65%);
+  animation: photo-sweep 1.8s ease-in-out infinite;
+}
+
+.photo-reveal {
+  animation: photo-reveal 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes photo-sweep {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
+}
+
+@keyframes photo-reveal {
+  from { clip-path: inset(0 100% 0 0); filter: blur(10px) brightness(1.2); transform: scale(1.04); }
+  to { clip-path: inset(0); filter: none; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .photo-sweep { display: none; }
+  .photo-reveal { animation: none; }
+}
+
 /* The dot loader: a neon glow in the accent color runs along the bar, lighting each dot in turn. */
 .dot-loader {
   display: flex;

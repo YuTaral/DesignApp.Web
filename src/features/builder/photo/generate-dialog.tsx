@@ -7,16 +7,16 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import type { Room } from "@/features/rooms/types"
-import { errorMessage } from "@/lib/api"
+import type { PhotoTake, Room } from "@/features/rooms/types"
+import { apiUrl, errorMessage, getJson } from "@/lib/api"
 import { AiSwitch } from "@/features/upload/ai-switch"
 import { useBusyWhile } from "@/stores/busy-store"
-import { AI_MODE, BUILDER, PHOTO_LOOK, PHOTO_STYLE, PHOTO_STYLE_NAMES, ROOM_TYPE_NAMES, type AiMode, type PhotoLook, type PhotoStyle } from "@/lib/constants"
+import { AI_MODE, API, BUILDER, PHOTO_LOOK, PHOTO_STYLE, PHOTO_STYLE_NAMES, ROOM_TYPE_NAMES, type AiMode, type PhotoLook, type PhotoStyle } from "@/lib/constants"
 import type { Plan, PlanShot, RunPhoto } from "../types"
 import { keyOf, viewName, type Made, type Picture } from "../scene/generate-views"
 import { PhotoPaletteChoice } from "./photo-palette-choice"
 import { PHOTO_PALETTES, type PhotoColors } from "./photo-palettes"
-import { PhotoResults } from "./photo-results"
+import { PhotoResults, type PhotoResult } from "./photo-results"
 import { PhotoStyleChoice } from "./photo-style-choice"
 import { cameraPlaces, cameraSpotOf, walls } from "../room/room-outline"
 import { drawViewPictures } from "../scene/scene-3d"
@@ -73,13 +73,31 @@ export function GenerateDialog({
   const [panorama, setPanorama] = useState(false)
   const [panoramaState, setPanoramaState] = useState<"waiting" | "making" | "done" | "failed" | null>(null)
   const [panoramaError, setPanoramaError] = useState("")
-  const making = (made?.some((m) => m.state === "making") ?? false) || panoramaState === "making" || panoramaState === "waiting"
+  const [panoramaUrl, setPanoramaUrl] = useState<string>()
+  // All made, and the last one is being shown for a moment before the photo page opens.
+  const [finishing, setFinishing] = useState(false)
+  const making = finishing || (made?.some((m) => m.state === "making") ?? false) || panoramaState === "making" || panoramaState === "waiting"
   const shots = walls(plan).flatMap((wall) => cameraPlaces(!!cameraSpotOf(plan)).map((corner) => ({ view: wall.index, corner })))
   const count = chosen.size + (panorama ? 1 : 0)
   const total = (made?.length ?? 0) + (panoramaState ? 1 : 0)
+  const readyCount = (made?.filter((m) => m.state === "done").length ?? 0) + (panoramaState === "done" ? 1 : 0)
   const cents = chosen.size + (panorama ? BUILDER.panoramaCents : 0)
   const render = look === PHOTO_LOOK.Render
   const real = ai === AI_MODE.Real
+
+  const results: PhotoResult[] = (made ?? []).map((m) => ({
+    key: keyOf(m.picture.shot), name: viewName(plan, m.picture.shot), state: m.state, preview: m.picture.url,
+    url: m.state === "done" ? m.url : undefined, error: m.state === "failed" ? m.error : undefined,
+  }))
+
+  if (panoramaState) {
+    // A direct 360° capture is made first, so it leads; an automatic one copies the views, so it comes last.
+    results[render ? "unshift" : "push"]({
+      key: "360", name: "360° view", state: panoramaState, url: panoramaUrl,
+      // It has no picture of its own: the room's view stands in until it is made.
+      preview: (pictures.find((p) => keyOf(p.shot) === keyOf(plan)) ?? pictures[0])?.url, error: panoramaError, around: true,
+    })
+  }
 
   /**
    * What a photo is, for its room's list of photos: its view's name, and its style when not as planned.
@@ -108,6 +126,17 @@ export function GenerateDialog({
     let reference: PlanShot | undefined
     let next = 0
     const show = (result: Made) => setMade((all) => all?.map((m) => (keyOf(m.picture.shot) === keyOf(result.picture.shot) ? result : m)) ?? null)
+    /** A made photo's address, found by its note; without it the photo still counts as made. */
+    const photoOf = async (id: string, note: string) => {
+      try {
+        const takes = await getJson<PhotoTake[]>(API.roomTakes(id), undefined, "no-store")
+        const take = takes.findLast((t) => t.note === note)
+
+        return take && apiUrl(take.photoUrl)
+      } catch {
+        return undefined
+      }
+    }
     const makeOne = async (picture: Picture) => {
       try {
         const room = await make(picture.shot, runStyle, runInstructions, {
@@ -120,7 +149,7 @@ export function GenerateDialog({
         }
 
         roomId ??= room.id
-        show({ picture, state: "done", room })
+        show({ picture, state: "done", room, url: await photoOf(room.id, render ? viewName(plan, picture.shot) : noteOf(picture)) })
       } catch (error) {
         failures.push(errorMessage(error))
         show({ picture, state: "failed", error: errorMessage(error) })
@@ -140,6 +169,7 @@ export function GenerateDialog({
         const room = await makePanorama(runStyle, runInstructions, runLook, into, render ? undefined : palette.colors)
 
         roomId ??= room.id
+        setPanoramaUrl(room.panorama ? apiUrl(room.panorama.url) : undefined)
         setPanoramaState("done")
       } catch (error) {
         failures.push(errorMessage(error))
@@ -148,14 +178,14 @@ export function GenerateDialog({
       }
     }
 
+    setPanoramaUrl(undefined)
+    setPanoramaError("")
     setMade(picked.map((picture) => ({ picture, state: "making" })))
+    // The 360° view's tile is there from the start.
+    setPanoramaState(panorama ? "waiting" : null)
 
     if (panoramaFirst) {
       await makeTheWholeRoom()
-    }
-
-    if (panoramaLast) {
-      setPanoramaState("waiting")
     }
 
     while (roomId === undefined && next < picked.length) {
@@ -169,6 +199,9 @@ export function GenerateDialog({
     }
 
     if (roomId !== undefined) {
+      setFinishing(true)
+      await new Promise((resolve) => window.setTimeout(resolve, BUILDER.photoRevealMs))
+      setFinishing(false)
       setMade(null)
       setPanoramaState(null)
       setPictures([])
@@ -231,42 +264,49 @@ export function GenerateDialog({
         {made ? (
           <>
             <DialogHeader>
-              <DialogTitle>{making ? `Making ${total === 1 ? "the photo" : `${total} photos`}…` : "The photos couldn't be made"}</DialogTitle>
+              <DialogTitle>
+                {!making ? "The photos couldn't be made" : finishing ? "Your photos are ready" : total === 1 ? "Creating your photo" : "Creating your photos"}
+              </DialogTitle>
               <DialogDescription>
-                {making
-                  ? "Each one is checked off here when it's ready, and they open together when all are made. This window stays open until then."
-                  : "Try again, or pick other views."}
+                {!making
+                  ? "Try again, or pick other views."
+                  : finishing
+                    ? "Opening them now."
+                    : "Each one appears here as soon as it's ready. This window stays open until all are made."}
               </DialogDescription>
             </DialogHeader>
-            {panoramaState && (
-              <p className="flex items-center gap-2 text-sm" role="status" data-panorama-state={panoramaState}>
-                <Rotate3dIcon className="size-4 text-primary" aria-hidden />
-                360° view:{" "}
-                {panoramaState === "waiting"
-                  ? "made after the views, to match them"
-                  : panoramaState === "making"
-                    ? "making it…"
-                    : panoramaState === "done"
-                      ? "ready"
-                      : `couldn't be made. ${panoramaError}`}
-              </p>
-            )}
-            {made.length > 0 && <PhotoResults plan={plan} made={made} />}
-            <DialogFooter className="gap-2">
-              <Button
-                variant="outline"
-                disabled={making}
-                onClick={() => {
-                  setMade(null)
-                  setPanoramaState(null)
-                }}
+            <div className="flex items-center gap-3">
+              <div
+                className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted"
+                role="progressbar"
+                aria-label="Photos made"
+                aria-valuemin={0}
+                aria-valuemax={total}
+                aria-valuenow={readyCount}
               >
-                Back to the views
-              </Button>
-              <Button disabled={making} onClick={close}>
-                Close
-              </Button>
-            </DialogFooter>
+                <div className="h-full rounded-full bg-primary transition-[width] duration-700 ease-out" style={{ width: `${total ? (readyCount / total) * 100 : 0}%` }} />
+              </div>
+              <p className="shrink-0 text-xs font-medium text-muted-foreground tabular-nums" role="status" data-results-count>
+                {readyCount} of {total} ready
+              </p>
+            </div>
+            <PhotoResults photos={results} />
+            {!making && (
+              <DialogFooter className="gap-2">
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setMade(null)
+                    setPanoramaState(null)
+                  }}
+                >
+                  Back to the views
+                </Button>
+                <Button onClick={close}>
+                  Close
+                </Button>
+              </DialogFooter>
+            )}
           </>
         ) : (
           <>

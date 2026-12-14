@@ -105,6 +105,8 @@ export const BUILDER = {
   viewPictureWidth: 240,
   /** How many photos are made at the same time when several views are picked. */
   photosAtOnce: 3,
+  /** How long the last photo made is shown before the photo page opens, in ms. */
+  photoRevealMs: 1400,
   /** About what the 360° view costs with the real AI, in cents (a 4K photo: $0.036). */
   panoramaCents: 4,
   /** The largest seed of a Generate run (all its photos share one, picked at random): the API's int. */

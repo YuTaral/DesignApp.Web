@@ -7,7 +7,7 @@ import { wallName } from "../room/room-outline"
 export type Picture = { shot: PlanShot; url: string; blocking: PlanItem | null }
 
 /** One photo asked for: being made, made (its room), or failed (why). */
-export type Made = { picture: Picture } & ({ state: "making" } | { state: "done"; room: Room } | { state: "failed"; error: string })
+export type Made = { picture: Picture } & ({ state: "making" } | { state: "done"; room: Room; url?: string } | { state: "failed"; error: string })
 
 /**
  * A view's key, to tell views apart: its wall and where its camera stands.
