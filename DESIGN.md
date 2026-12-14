@@ -142,7 +142,8 @@ for the selected modules. Floor, worktop and wall rows fold independently. Each 
   The selection slides between options and the explanation fades in unless reduced motion is enabled.
   Empty and Suggested layout offer walls and floor finishes before opening the plan. Automatic asks for dimensions only. Generate photo saves the chosen 3D views or panorama directly,
   with no styling controls. Automatic opens the dialog on an empty shell with Style first, followed by
-  Color palette, views and instructions. The entry point determines output. Generation requires confirmation.
+  Color palette, views and instructions. Until that dialog is first closed the editor behind it is hidden, and
+  Automatic has no step transition, so the floor plan never flashes past. The entry point determines output. Generation requires confirmation.
 - **Step changes** (Build a room: start → design → walls → floor → floor plan) are view transitions, started with
   `changeBuildStep(motion, navigate)` (`features/builder/views/build-motion.ts`; keyframes in `index.css`). Forward slides the
   step out left and the next in from the right with a short blur (~0.4 s, ease-out); Back is the mirror; the last step

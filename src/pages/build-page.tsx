@@ -129,9 +129,17 @@ export function BuildPage() {
         availability?.canChoose ? ai : undefined
       )
 
-      // The plan is already known: the floor plan opens with it at once, as the page dives into it.
+      const open = () => navigate({ to: ROUTES.plan, params: { planId: plan.id }, search: { automatic: automatic || undefined } })
+
+      // The plan is already known, so its page opens with it at once.
       queryClient.setQueryData(QUERY_KEYS.plan(plan.id), plan)
-      await changeBuildStep(BUILD_MOTION.Enter, () => navigate({ to: ROUTES.plan, params: { planId: plan.id }, search: { automatic: automatic || undefined } }))
+
+      // The page dives into the floor plan, except for Automatic, which shows only its photo dialog.
+      if (automatic) {
+        await open()
+      } else {
+        await changeBuildStep(BUILD_MOTION.Enter, open)
+      }
     } catch (error) {
       toast.error(errorMessage(error))
       setBusy(false)

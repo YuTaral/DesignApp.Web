@@ -103,6 +103,8 @@ function Builder({ plan }: { plan: Plan }) {
   // Adding objects after closing Automatic switches the room to exact, user-designed views.
   const autoDesign = automaticEntry && plan.items.length === 0
   const [asking, setAsking] = useState(autoDesign)
+  // Coming from Automatic, the editor stays out of sight until the dialog is first closed.
+  const [covered, setCovered] = useState(autoDesign)
 
   useEffect(() => {
     if (automatic) {
@@ -167,7 +169,7 @@ function Builder({ plan }: { plan: Plan }) {
   return (
     <>
     <ProductNav />
-    <div inert={onUploadPage} className={cn("flex w-full flex-1 flex-col gap-4 px-3 py-4 transition-[transform,opacity,filter] duration-500 ease-out motion-reduce:transition-opacity lg:gap-3 lg:px-2 lg:flex-none lg:flex-row lg:overflow-hidden", onUploadPage && "pointer-events-none -translate-x-10 scale-[0.98] opacity-0 blur-sm", uploading ? "lg:h-[calc(100dvh-3.5rem-2.5rem-2px)]" : "lg:h-[calc(100dvh-3.5rem-1px)]")}>
+    <div inert={onUploadPage} className={cn("flex w-full flex-1 flex-col gap-4 px-3 py-4 transition-[transform,opacity,filter] duration-500 ease-out motion-reduce:transition-opacity lg:gap-3 lg:px-2 lg:flex-none lg:flex-row lg:overflow-hidden", onUploadPage && "pointer-events-none -translate-x-10 scale-[0.98] opacity-0 blur-sm", covered && "invisible", uploading ? "lg:h-[calc(100dvh-3.5rem-2.5rem-2px)]" : "lg:h-[calc(100dvh-3.5rem-1px)]")}>
       {/* On phones keep selections and wall and ceiling settings next to the view, ahead of the long catalog. */}
       <aside aria-label="Objects" className="order-2 rounded-2xl border bg-card p-4 shadow-soft lg:order-none lg:w-60 lg:p-3 lg:shrink-0 lg:overflow-y-auto lg:[scrollbar-gutter:stable]">
         <CatalogPanel plan={plan} wall={view === "wall" ? wall : null} roomObjects={view === "plan" || view === "wall"} />
@@ -274,7 +276,10 @@ function Builder({ plan }: { plan: Plan }) {
         plan={plan}
         ai={photoAi.ai}
         onAi={photoAi.choose}
-        onClose={() => setAsking(false)}
+        onClose={() => {
+          setAsking(false)
+          setCovered(false)
+        }}
         make={make}
         makePanorama={makePanorama}
         onDone={(roomId, failures) => {
