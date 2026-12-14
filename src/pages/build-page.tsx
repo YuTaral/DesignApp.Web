@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import { Link, useNavigate, useSearch } from "@tanstack/react-router"
-import { ArrowLeftIcon, ArrowRightIcon, BoxIcon, ImageIcon } from "lucide-react"
+import { ArrowLeftIcon, ArrowRightIcon, BoxIcon, ImageIcon, LayoutGridIcon, type LucideIcon } from "lucide-react"
 import { toast } from "sonner"
 
 import { Page, PageTitle } from "@/components/page"
@@ -10,6 +10,8 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { NativeSelect } from "@/components/ui/native-select"
 import { createPlan } from "@/features/builder/api"
+import { addFloorRoom, useFloors } from "@/features/floors/api"
+import { FloorView } from "@/features/floors/floor-view"
 import { LayoutChoice } from "@/features/builder/room/layout-choice"
 import { BuildProgress } from "@/features/builder/photo/build-progress"
 import { changeBuildStep } from "@/features/builder/views/build-motion"
@@ -27,7 +29,7 @@ import { useBusyWhile } from "@/stores/busy-store"
 import { useAiChoice } from "@/features/upload/use-ai-choice"
 import { errorMessage } from "@/lib/api"
 import { starterRoom, type RoomMeasurements } from "@/features/builder/room/starter-room"
-import { BUILD_MOTION, BUILD_STEP, BUILDER, FLOOR_TYPE, LAYOUT, MESSAGES, QUERY_KEYS, ROOM_TYPE, ROOM_TYPE_NAMES, ROUTES, TILE_PATTERN, type BuildStep, type FloorType, type LayoutMode, type RoomType, type TilePattern } from "@/lib/constants"
+import { BUILD_KIND, BUILD_MOTION, BUILD_STEP, BUILDER, FLOOR_TYPE, LAYOUT, MESSAGES, QUERY_KEYS, ROOM_TYPE, ROOM_TYPE_NAMES, ROUTES, TILE_PATTERN, type BuildStep, type FloorType, type LayoutMode, type RoomType, type TilePattern } from "@/lib/constants"
 import { SwatchFan } from "@/components/swatch-fan"
 
 /** The steps before the floor plan: how to start, then the design and room details, or the photo. */
@@ -54,6 +56,70 @@ const STARTS = [
   },
 ] as const
 
+/** What the Builder builds, chosen first. */
+const KINDS = [
+  {
+    kind: BUILD_KIND.Room,
+    icon: BoxIcon,
+    title: "Room",
+    text: "Build one room in 3D, from scratch or from a photo, then photograph it.",
+    action: "Build a room",
+  },
+  {
+    kind: BUILD_KIND.Floor,
+    icon: LayoutGridIcon,
+    title: "Floor",
+    text: "Put your rooms side by side on one plan view, and add new ones to it.",
+    action: "Open the floor plan",
+  },
+] as const
+
+/**
+ * A large card for one way to go on: an icon, a title, what it does and the action's words.
+ * @param props.icon - The icon.
+ * @param props.title - Its name.
+ * @param props.text - What it does.
+ * @param props.action - The action's words.
+ * @param props.disabled - Whether it can't be chosen yet.
+ * @param props.onClick - Chooses it.
+ */
+function ChoiceCard({
+  icon: Icon,
+  title,
+  text,
+  action,
+  disabled,
+  onClick,
+  ...hooks
+}: {
+  icon: LucideIcon
+  title: string
+  text: string
+  action: string
+  disabled?: boolean
+  onClick: () => void
+} & Record<`data-${string}`, string>) {
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={onClick}
+      className="group flex flex-col gap-3 rounded-2xl border bg-card p-6 text-left shadow-soft outline-none transition-all hover:-translate-y-0.5 hover:border-primary/60 hover:shadow-float focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 disabled:hover:border-border disabled:hover:shadow-soft"
+      {...hooks}
+    >
+      <span className="flex size-11 items-center justify-center rounded-xl bg-accent text-accent-foreground">
+        <Icon className="size-5" aria-hidden />
+      </span>
+      <span className="font-heading text-xl font-semibold tracking-tight">{title}</span>
+      <span className="text-sm text-pretty text-muted-foreground">{text}</span>
+      <span className="mt-auto flex items-center gap-1.5 pt-2 text-sm font-medium text-primary">
+        {action}
+        <ArrowRightIcon className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden />
+      </span>
+    </button>
+  )
+}
+
 /** From scratch, the design determines whether the room needs finishes or just dimensions. */
 export function BuildPage() {
   const navigate = useNavigate()
@@ -63,6 +129,10 @@ export function BuildPage() {
   const search = useSearch({ from: ROUTES.build })
   const account = useAccount().data
   const signedIn = account?.signedIn === true
+  // An address that already says what to build (a design's Add room, a room type) goes on with a room.
+  const kind = search.kind ?? (search.step || search.design || search.newDesign || search.roomType || search.layout ? BUILD_KIND.Room : undefined)
+  // The floor the new room goes on, when it was started from one.
+  const floorName = useFloors().data?.find((f) => f.id === search.floor)?.name
   const designsQuery = useDesigns(signedIn)
   const designs = designsQuery.data
   const [roomType, setRoomType] = useState<RoomType>(search.roomType ?? BUILDER.start.roomType)
@@ -131,6 +201,15 @@ export function BuildPage() {
 
       const open = () => navigate({ to: ROUTES.plan, params: { planId: plan.id }, search: { automatic: automatic || undefined } })
 
+      if (search.floor) {
+        try {
+          await addFloorRoom(search.floor, plan.id)
+          await queryClient.invalidateQueries({ queryKey: QUERY_KEYS.floors })
+        } catch (error) {
+          toast.error(MESSAGES.floorRoomNotAdded(errorMessage(error)))
+        }
+      }
+
       // The plan is already known, so its page opens with it at once.
       queryClient.setQueryData(QUERY_KEYS.plan(plan.id), plan)
 
@@ -154,9 +233,34 @@ export function BuildPage() {
     </Button>
   )
 
+  if (!kind) {
+    return (
+      <Page className="space-y-6" data-build-step="kind">
+        <PageTitle title="Builder" description="Build a single room, or lay rooms out together as a floor." />
+        <div className="grid gap-5 sm:grid-cols-2">
+          {KINDS.map(({ kind: next, ...card }) => (
+            <ChoiceCard key={next} {...card} data-build-kind={next} onClick={() => void navigate({ to: ROUTES.build, search: { ...search, kind: next } })} />
+          ))}
+        </div>
+      </Page>
+    )
+  }
+
+  if (kind === BUILD_KIND.Floor) {
+    return <FloorView floorId={search.floor} />
+  }
+
   if (step === "start" || step === BUILD_STEP.Photo) {
     return (
       <Page className="space-y-6" data-build-step={step}>
+        {step === "start" && (
+          <Button variant="ghost" size="sm" className="-ml-2.5" asChild>
+            <Link to={ROUTES.build} search={search.floor ? { kind: BUILD_KIND.Floor, floor: search.floor } : {}}>
+              <ArrowLeftIcon data-icon="inline-start" />
+              <span className="max-w-64 truncate">{search.floor ? floorName ?? "Floor plan" : "Builder"}</span>
+            </Link>
+          </Button>
+        )}
         <PageTitle
           title={step === "start" ? "Build a room" : "Start from a photo"}
           description={
@@ -165,6 +269,11 @@ export function BuildPage() {
               : "A photo of the whole room, taken from near a wall, works best. The plan opens seen from where the photo was taken, with your photo beside it."
           }
         />
+        {step === "start" && floorName && (
+          <p className="text-sm text-muted-foreground" data-for-floor>
+            The room will be added to <span className="font-medium text-foreground">{floorName}</span>.
+          </p>
+        )}
         {step === "start" && signedIn && designs && (
           <DesignPicker
             designs={designs}
@@ -192,34 +301,23 @@ export function BuildPage() {
         )}
         {step === "start" ? (
           <div className="grid gap-5 sm:grid-cols-2">
-            {STARTS.map(({ step: next, icon: Icon, title, text, action }) => (
-              <button
+            {STARTS.map(({ step: next, ...card }) => (
+              <ChoiceCard
                 key={next}
-                type="button"
+                {...card}
                 disabled={!account || needsChoice}
+                data-build-choice={next}
                 onClick={() => {
                   resetFloor()
                   setWallColor(BUILDER.start.wall)
                   setStep(next)
                 }}
-                className="group flex flex-col gap-3 rounded-2xl border bg-card p-6 text-left shadow-soft outline-none transition-all hover:-translate-y-0.5 hover:border-primary/60 hover:shadow-float focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 disabled:hover:border-border disabled:hover:shadow-soft"
-                data-build-choice={next}
-              >
-                <span className="flex size-11 items-center justify-center rounded-xl bg-accent text-accent-foreground">
-                  <Icon className="size-5" aria-hidden />
-                </span>
-                <span className="font-heading text-xl font-semibold tracking-tight">{title}</span>
-                <span className="text-sm text-pretty text-muted-foreground">{text}</span>
-                <span className="mt-auto flex items-center gap-1.5 pt-2 text-sm font-medium text-primary">
-                  {action}
-                  <ArrowRightIcon className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden />
-                </span>
-              </button>
+              />
             ))}
           </div>
         ) : (
           <div className="max-w-3xl space-y-6">
-            <PhotoStart ai={availability?.canChoose ? ai : undefined} choice={choice} />
+            <PhotoStart ai={availability?.canChoose ? ai : undefined} choice={choice} floorId={search.floor} />
             {back("start")}
           </div>
         )}

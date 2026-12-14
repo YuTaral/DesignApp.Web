@@ -48,7 +48,7 @@ try {
   await sleep(300)
 
   for (const room of ROOMS) {
-    await page.goto(`${WEB}/build`, { waitUntil: 'networkidle0' })
+    await page.goto(`${WEB}/build?kind=room`, { waitUntil: 'networkidle0' })
     await page.click('[data-build-choice=design]')
     await page.waitForSelector('form[data-build-step=design]')
     await page.click('form[aria-label="New room"] button[type=submit]')

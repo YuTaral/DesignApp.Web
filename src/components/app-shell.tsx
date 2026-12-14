@@ -24,7 +24,7 @@ import { MESSAGES, ROUTES } from "@/lib/constants"
 const NAV = [
   { to: ROUTES.home, label: "Home", icon: HouseIcon, exact: true },
   { to: ROUTES.library, label: "Sample houses", icon: ImagesIcon, exact: false },
-  { to: ROUTES.build, label: "Build a room", icon: RulerIcon, exact: false },
+  { to: ROUTES.build, label: "Builder", icon: RulerIcon, exact: false },
   { to: ROUTES.designs, label: "My designs", icon: LayoutGridIcon, exact: false },
 ] as const
 

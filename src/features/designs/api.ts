@@ -8,6 +8,8 @@ export type DesignRoom = {
   roomId: string
   /** The room's photo, for a thumbnail. */
   photoUrl: string
+  /** The built room it is a photo of; null for an uploaded photo. */
+  planId?: string | null
 }
 
 /** A saved design: a name, a description and one or more rooms (mirrors the API's DesignResponse). */

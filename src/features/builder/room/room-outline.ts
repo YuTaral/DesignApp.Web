@@ -58,6 +58,21 @@ export function walls(plan: Shaped): OutlineWall[] {
 }
 
 /**
+ * A wall as a band just outside the floor, its ends mitred so the bands meet at every corner, inner or outer.
+ * @param plan - The room.
+ * @param wall - The wall.
+ * @returns The band's corners as SVG points.
+ */
+export function wallBand(plan: Plan, wall: OutlineWall) {
+  const all = walls(plan)
+  const [before, after] = [all[(wall.index - 1 + all.length) % all.length], all[(wall.index + 1) % all.length]]
+  // Outside a right-angled corner lies against both walls' outward normals.
+  const outer = (corner: { x: number; y: number }, other: OutlineWall) => ({ x: corner.x - (wall.nx + other.nx) * BUILDER.planWallCm, y: corner.y - (wall.ny + other.ny) * BUILDER.planWallCm })
+
+  return [wall.start, wall.end, outer(wall.end, after), outer(wall.start, before)].map((p) => `${p.x},${p.y}`).join(" ")
+}
+
+/**
  * One of a room's walls; the first when the number is out of range.
  * @param plan - The room.
  * @param wall - The wall's number.

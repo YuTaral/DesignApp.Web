@@ -74,7 +74,7 @@ export function DesignsPage() {
           action={
             <Button size="lg" asChild>
               <Link to={ROUTES.build}>
-                Build a room
+                Open Builder
               </Link>
             </Button>
           }

@@ -29,7 +29,8 @@ import { useBuilderShortcuts } from "@/features/builder/hooks/use-builder-shortc
 import { WallView } from "@/features/builder/views/wall-view"
 import { ViewStage, ViewTabs, type BuilderView } from "@/features/builder/views/view-tabs"
 import { useRoom } from "@/features/rooms/api"
-import { BUILDER, MESSAGES, ROOM_TYPE_NAMES, ROUTES } from "@/lib/constants"
+import { BUILD_KIND, BUILDER, MESSAGES, ROOM_TYPE_NAMES, ROUTES } from "@/lib/constants"
+import { useFloors } from "@/features/floors/api"
 import { RoomLoader } from "@/components/room-loader"
 import { SwatchFan } from "@/components/swatch-fan"
 
@@ -86,6 +87,7 @@ export function PlanPage() {
  */
 function Builder({ plan }: { plan: Plan }) {
   useProductImages(plan.items.flatMap((item) => (item.productId ? [item.productId] : [])))
+  const floor = useFloors().data?.find((f) => f.rooms.some((room) => room.planId === plan.id))
   const [view, setView] = useState<BuilderView>("plan")
   // Room shape mode on the plan: the walls are edited instead of the objects.
   const [shaping, setShaping] = useState(false)
@@ -178,9 +180,9 @@ function Builder({ plan }: { plan: Plan }) {
       <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="ghost" size="sm" asChild>
-            <Link to={ROUTES.build}>
+            <Link to={ROUTES.build} search={floor ? { kind: BUILD_KIND.Floor, floor: floor.id } : { kind: BUILD_KIND.Room }} data-builder-back>
               <ArrowLeftIcon data-icon="inline-start" />
-              New room
+              <span className="max-w-32 truncate">{floor ? floor.name : "New room"}</span>
             </Link>
           </Button>
           <h1 className="min-w-0 truncate font-sans text-sm font-medium tracking-normal">

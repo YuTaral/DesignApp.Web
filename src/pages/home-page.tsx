@@ -93,7 +93,7 @@ export function HomePage() {
             <Button size="lg" asChild>
               <Link to={ROUTES.build} search={{ roomType: room, design: designId }} data-start-building>
                 <RulerIcon data-icon="inline-start" />
-                Build a room
+                Open Builder
                 <ArrowRightIcon data-icon="inline-end" />
               </Link>
             </Button>
@@ -159,7 +159,7 @@ export function HomePage() {
           <Button size="lg" className="mt-7" asChild>
             <Link to={ROUTES.build} search={{ roomType: room }}>
               <RulerIcon data-icon="inline-start" />
-              Build a room
+              Open Builder
               <ArrowRightIcon data-icon="inline-end" />
             </Link>
           </Button>

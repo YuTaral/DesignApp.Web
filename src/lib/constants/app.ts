@@ -15,6 +15,9 @@ export const API = {
   ai: "/api/ai",
   designs: "/api/designs",
   design: (id: string) => `/api/designs/${id}`,
+  floors: "/api/floors",
+  floor: (id: string) => `/api/floors/${id}`,
+  floorRooms: (floorId: string) => `/api/floors/${floorId}/rooms`,
   designRooms: (designId: string) => `/api/designs/${designId}/rooms`,
   designRoom: (designId: string, roomId: string) => `/api/designs/${designId}/rooms/${roomId}`,
   rooms: "/api/rooms",
@@ -30,6 +33,7 @@ export const API = {
   builderCatalog: (roomType: string) => `/api/builder/catalog/${roomType}`,
   plans: "/api/plans",
   plan: (id: string) => `/api/plans/${id}`,
+  planRooms: (id: string) => `/api/plans/${id}/rooms`,
   planDescribe: (id: string) => `/api/plans/${id}/describe`,
   /** The products users shared from their photos. */
   products: "/api/products",
@@ -97,7 +101,10 @@ export const QUERY_KEYS = {
   roomTakeChange: (id: string) => ["rooms", id, "take-change"] as const,
   library: ["library"] as const,
   palettes: ["palettes"] as const,
+  /** The list of built rooms (summaries). */
+  plans: ["plans"] as const,
   plan: (id: string) => ["plans", id] as const,
+  floors: ["floors"] as const,
   catalog: (roomType: string) => ["catalog", roomType] as const,
   products: ["products"] as const,
 } as const
@@ -121,6 +128,8 @@ export const LIMITS = {
   photoBytes: 15 * 1024 * 1024,
   /** Domain Constants.Designs. */
   design: { name: 80, description: 300, rooms: 20 },
+  /** Domain Constants.Floors. */
+  floor: { name: 80, rooms: 30 },
   /** Api Constants.Accounts.MinPasswordLength. */
   minPasswordLength: 8,
   /** How far a view zooms: from the whole picture to 8 times, 1.5 times per button press, and per pixel of a wheel turn. */
@@ -309,13 +318,19 @@ export const MESSAGES = {
   designMaybeDeleted: "It may have been deleted.",
   designsLoadFailed: "We couldn't load your designs",
   noDesigns: "No designs yet",
-  noDesignsHint: "Build a room or start from a photo: its photos are saved to a design.",
+  noDesignsHint: "Build a room in the Builder, or start from a photo: its photos are saved to a design.",
   roomNotFound: "We couldn't find that room",
-  roomMaybeRemoved: "It may have been removed. Build a room to start a new design.",
+  roomMaybeRemoved: "It may have been removed. Build a room in the Builder to start a new design.",
   libraryLoadFailed: "We couldn't load the sample houses",
   noSampleHouses: "No sample houses yet",
   noSampleHousesHint: "They appear here once the API has loaded them.",
   planOpenFailed: "We couldn't open this room",
   planMaybeDeleted: "It may have been deleted, or the link is wrong.",
   palettesLoadFailed: "The paint colors couldn't be loaded.",
+  floorsLoadFailed: "We couldn't load your floors",
+  floorSaveFailed: (reason: string) => `The floor couldn't be saved. ${reason}`,
+  floorRoomNotAdded: (reason: string) => `The room was built, but it couldn't be added to the floor. ${reason}`,
+  floorDeleted: "Floor deleted. Its rooms are kept.",
+  deleteFloorTitle: (name: string) => `Delete “${name}”?`,
+  deleteFloorText: "Only the floor is deleted: its rooms are kept and can be added to another floor.",
 } as const

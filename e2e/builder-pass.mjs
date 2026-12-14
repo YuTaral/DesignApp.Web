@@ -105,7 +105,7 @@ try {
   // 1. The walls step: a 4 × 5 m living room by default; the floor step: tiles; Next opens the floor plan with the
   //    windows and doors and the room's common objects.
   await page.setViewport({ width: 1440, height: 900 })
-  await page.goto(`${WEB}/build`, { waitUntil: 'networkidle0' })
+  await page.goto(`${WEB}/build?kind=room`, { waitUntil: 'networkidle0' })
   await page.click('[data-build-choice=design]')
   await page.waitForSelector('form[data-build-step=design]')
   // The step is in the address, so the browser's Back goes back to the two ways to start.
@@ -120,7 +120,7 @@ try {
   await page.click('label:has([data-layout=empty])')
   await page.click('form[aria-label="New room"] button[type=submit]')
   await page.waitForSelector('form[data-build-step=walls]')
-  step('Build a room’s steps are in the address, so Back goes back a step', designStep === '?step=design' && backToStart === '/build', `${designStep} then ${backToStart}`)
+  step('Build a room’s steps are in the address, so Back goes back a step', designStep === '?kind=room&step=design' && backToStart === '/build?kind=room', `${designStep} then ${backToStart}`)
   await page.select('select[aria-label="Room type"]', await page.$eval('select[aria-label="Room type"] option:nth-child(2)', (o) => o.value)) // Bedroom
   await page.select('select[aria-label="Room type"]', await page.$eval('select[aria-label="Room type"] option:nth-child(1)', (o) => o.value)) // back to Living room
   const outline = await page.$eval('[data-room-size]', (e) => e.textContent.trim())

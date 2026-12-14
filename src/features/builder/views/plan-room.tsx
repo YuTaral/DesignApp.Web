@@ -3,7 +3,7 @@ import { cn } from "cn"
 
 import { BUILDER } from "@/lib/constants"
 import type { Plan } from "../types"
-import { cameraStand, wallName, wallOf, wallPoint, walls, type OutlineWall } from "../room/room-outline"
+import { cameraStand, wallName, wallOf, wallPoint, wallBand, walls, type OutlineWall } from "../room/room-outline"
 
 /**
  * The walls on the floor plan, as bands just outside the floor in the walls' color; the wall in view is outlined. In
@@ -31,7 +31,7 @@ export function PlanWalls({
     return (
       <polygon
         key={wall.index}
-        points={band(plan, wall)}
+        points={wallBand(plan, wall)}
         fill={plan.wallColor}
         strokeWidth={viewed ? 4 : 1.5}
         className={cn(
@@ -68,21 +68,6 @@ export function Camera({ plan, text }: { plan: Plan; text: number }) {
       <rect x={-size * 0.35} y={-size * 0.05} width={size * 0.7} height={size * 0.45} rx={3} />
     </g>
   )
-}
-
-/**
- * A wall as a band just outside the floor, its ends mitred so the bands meet at every corner, inner or outer.
- * @param plan - The room.
- * @param wall - The wall.
- * @returns The band's corners as SVG points.
- */
-function band(plan: Plan, wall: OutlineWall) {
-  const all = walls(plan)
-  const [before, after] = [all[(wall.index - 1 + all.length) % all.length], all[(wall.index + 1) % all.length]]
-  // Outside a right-angled corner lies against both walls' outward normals.
-  const outer = (corner: { x: number; y: number }, other: OutlineWall) => ({ x: corner.x - (wall.nx + other.nx) * BUILDER.planWallCm, y: corner.y - (wall.ny + other.ny) * BUILDER.planWallCm })
-
-  return [wall.start, wall.end, outer(wall.end, after), outer(wall.start, before)].map((p) => `${p.x},${p.y}`).join(" ")
 }
 
 /**

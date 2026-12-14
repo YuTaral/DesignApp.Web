@@ -1,13 +1,11 @@
-import { useLayoutEffect, useRef, useState } from "react"
+import { useState } from "react"
 import { BoxIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
-import { Skeleton } from "@/components/ui/skeleton"
-import { MESSAGES } from "@/lib/constants"
 import { usePlan } from "../api"
 import { EditPlanDialog } from "../inspector/edit-plan-dialog"
 import { wallName } from "../room/room-outline"
-import { usePlanScene } from "../hooks/use-plan-scene"
+import { PlanScenePicture } from "./plan-scene-picture"
 
 /**
  * A built room in 3D as it was last saved, seen as its photo would be, without changing it; with a way into the room
@@ -21,35 +19,7 @@ import { usePlanScene } from "../hooks/use-plan-scene"
 export function PlanPreview({ planId, roomId, label, canAdd }: { planId: string; roomId: string; label: string; canAdd: boolean }) {
   const plan = usePlan(planId).data
   const [asking, setAsking] = useState(false)
-  const { canvasRef, sceneRef, failed } = usePlanScene()
-  const boxRef = useRef<HTMLDivElement>(null)
-  const [size, setSize] = useState({ width: 0, height: 0 })
   const facing = plan ? `, looking at the ${wallName(plan, plan.view).toLowerCase()}` : ""
-
-  // The picture fills its 4:3 box, measured again on every resize.
-  useLayoutEffect(() => {
-    const box = boxRef.current
-
-    if (!box) {
-      return
-    }
-
-    const measure = () => {
-      setSize({ width: box.clientWidth, height: box.clientHeight })
-    }
-    const observer = new ResizeObserver(measure)
-
-    measure()
-    observer.observe(box)
-
-    return () => observer.disconnect()
-  }, [])
-
-  useLayoutEffect(() => {
-    if (plan && sceneRef.current && size.width > 0) {
-      sceneRef.current.render(plan, size.width, size.height)
-    }
-  }, [plan, size, sceneRef])
 
   return (
     <figure className="flex min-w-0 flex-col gap-2" data-plan-preview>
@@ -62,19 +32,7 @@ export function PlanPreview({ planId, roomId, label, canAdd }: { planId: string;
           Edit in 3D
         </Button>
       </figcaption>
-      {/* Framed like the photos it stands in for: as wide as the card allows, and no taller than 60% of the screen. */}
-      <div className="overflow-hidden rounded-2xl border bg-muted">
-        <div ref={boxRef} className="relative mx-auto aspect-[4/3] w-full max-w-[80dvh]">
-          {failed ? (
-            <p className="absolute inset-0 grid place-items-center p-4 text-center text-sm text-muted-foreground">{MESSAGES.guideFailed}</p>
-          ) : (
-            <>
-              {!plan && <Skeleton className="absolute inset-0 rounded-none" />}
-              <canvas ref={canvasRef} role="img" aria-label={`The room in 3D${facing}`} className="block size-full" data-plan-preview-canvas />
-            </>
-          )}
-        </div>
-      </div>
+      <PlanScenePicture plan={plan} />
       <EditPlanDialog open={asking} onOpenChange={setAsking} planId={planId} roomId={roomId} label={label} canAdd={canAdd} />
     </figure>
   )

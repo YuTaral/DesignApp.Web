@@ -91,6 +91,11 @@ export const BUILD_STEP = { Design: "design", Walls: "walls", Floor: "floor", Ph
 
 export type BuildStep = (typeof BUILD_STEP)[keyof typeof BUILD_STEP]
 
+/** What the Builder builds, in its address (`/build?kind=floor`): one room, or a floor that rooms are arranged on. */
+export const BUILD_KIND = { Room: "room", Floor: "floor" } as const
+
+export type BuildKind = (typeof BUILD_KIND)[keyof typeof BUILD_KIND]
+
 /** Automatic starts with room dimensions and opens the photo style picker. */
 export const LAYOUT = { Empty: "empty", Suggested: "suggested", Automatic: "automatic" } as const
 export type LayoutMode = (typeof LAYOUT)[keyof typeof LAYOUT]

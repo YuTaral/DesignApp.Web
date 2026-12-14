@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { useIsMutating, useQueryClient } from "@tanstack/react-query"
 import { Link, useParams, useRouterState } from "@tanstack/react-router"
-import { ArrowLeftIcon, ImageOffIcon, LayoutGridIcon, LogInIcon } from "lucide-react"
+import { ArrowLeftIcon, ImageOffIcon, LayersIcon, LayoutGridIcon, LogInIcon } from "lucide-react"
 import { toast } from "sonner"
 
 import { EmptyState } from "@/components/empty-state"
@@ -12,6 +12,7 @@ import { useAccount } from "@/features/account/api"
 import { usePlan } from "@/features/builder/api"
 import { BuildFromPhotoButton } from "@/features/builder/photo/build-from-photo"
 import { useDesign } from "@/features/designs/api"
+import { useFloors } from "@/features/floors/api"
 import { ConfirmDialog } from "@/features/designs/components"
 import { ChangeOption, ChooseOption, DeleteOption } from "@/features/photos/photo-options"
 import { PanoramaViewer } from "@/features/photos/panorama-viewer"
@@ -20,7 +21,7 @@ import { RoomViewSwitch, type RoomView } from "@/features/photos/room-view-switc
 import { RoomLoader } from "@/components/room-loader"
 import { chooseRoomTake, saveRoomToPlanDesign, useDeleteTake, useRoom, useRoomTakes } from "@/features/rooms/api"
 import { apiUrl, errorMessage } from "@/lib/api"
-import { MESSAGES, QUERY_KEYS, ROOM_TYPE_NAMES, ROUTES } from "@/lib/constants"
+import { BUILD_KIND, MESSAGES, QUERY_KEYS, ROOM_TYPE_NAMES, ROUTES } from "@/lib/constants"
 
 /**
  * Route `/rooms/$roomId/photos`: the photos of a room builder run, one room. The room's photo is shown large, with arrows
@@ -38,6 +39,8 @@ export function PhotosPage() {
   const room = useRoom(roomId)
   const takes = useRoomTakes(roomId)
   const plan = usePlan(room.data?.planId ?? undefined)
+  // The floor the room is on, to go back to it with its new photo.
+  const floor = useFloors().data?.find((f) => f.rooms.some((r) => r.planId === room.data?.planId))
   const design = useDesign(signedIn ? (plan.data?.designId ?? undefined) : undefined)
   const [shownId, setShownId] = useState<string | null>(null)
   // The photos, or the room's 360° photo to look around and save views of.
@@ -103,7 +106,7 @@ export function PhotosPage() {
         text={MESSAGES.roomMaybeRemoved}
         action={
           <Button size="lg" asChild>
-            <Link to={ROUTES.build}>Build a room</Link>
+            <Link to={ROUTES.build}>Open Builder</Link>
           </Button>
         }
       />
@@ -151,6 +154,14 @@ export function PhotosPage() {
           )}
           <h1 className="min-w-0 truncate font-sans text-sm font-medium tracking-normal">{title}</h1>
           <div className="ml-auto flex items-center gap-2">
+            {floor && (
+              <Button size="sm" asChild>
+                <Link to={ROUTES.build} search={{ kind: BUILD_KIND.Floor, floor: floor.id }} data-view-floor>
+                  <LayersIcon data-icon="inline-start" />
+                  View floor
+                </Link>
+              </Button>
+            )}
             {signedIn && inDesign && design.data && (
               <Button variant="outline" size="sm" asChild>
                 <Link to={ROUTES.design} params={{ designId: design.data.id }} data-photos-design>

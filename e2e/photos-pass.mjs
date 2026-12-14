@@ -208,7 +208,7 @@ try {
 
   // 8b. Build a room starts with two choices, each described. Start from a photo reads an uploaded photo into a plan
   //     (the fake AI), and opens it in the builder, tidied (nothing overlapping), with the photo beside the 3D view.
-  await page.goto(`${WEB}/build`, { waitUntil: 'networkidle0' })
+  await page.goto(`${WEB}/build?kind=room`, { waitUntil: 'networkidle0' })
   await page.waitForSelector('[data-build-choice]')
   const choices = await page.$$eval('[data-build-choice]', (e) => e.map((c) => c.dataset.buildChoice + ': ' + c.innerText.replace(/\s+/g, ' ').trim()))
 

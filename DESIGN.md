@@ -59,7 +59,7 @@ Every color, radius and shadow comes from a token. Never write a hex color or a 
   (`max-w-sm`).
 - **My designs** shows 9 cards to a page (3 × 3 on a wide screen) (`?page=`), with Previous, "Page x of y" and Next centred under the grid
   only when there is more than one page.
-- **Header** (`app-shell.tsx`): logo, the main pages (`NAV`: Home, Sample houses, Build a room, My designs; the
+- **Header** (`app-shell.tsx`): logo, the main pages (`NAV`: Home, Sample houses, Builder, My designs; the
   active one highlighted), AI switch (development only), account, theme. On a phone the pages move into a menu
   (`PhoneMenu`, labeled items, the current one in `text-primary`).
 - **Footer:** on every page except the window-filling ones: logo and one line, the `NAV` links, the year.
@@ -72,7 +72,7 @@ Every color, radius and shadow comes from a token. Never write a hex color or a 
 - **Cards:** `rounded-2xl border bg-card shadow-soft`, padding `p-5`/`p-6`. A clickable card lifts:
   `transition-all hover:-translate-y-0.5 hover:shadow-float` (and `disabled:hover:translate-y-0`). An icon in a card
   sits in a tile: `size-11 rounded-xl bg-accent text-accent-foreground` with a `size-5` icon.
-- **Choice cards** (Build a room's two starts): icon tile, serif title, muted text, then a `text-primary` action line
+- **Choice cards** (the Builder's Room or Floor, and a room's two starts): icon tile, serif title, muted text, then a `text-primary` action line
   with an arrow.
 - **Selected state** (chips, option cards, view tiles): `border-primary bg-accent text-accent-foreground`, cards add
   `ring-1 ring-primary`; a picked picture gets a check in a `bg-primary` circle.
@@ -130,6 +130,17 @@ Wall objects and the fitted kitchen use a wider, sticky desktop 3D preview. Clic
 toggle membership, or use Select multiple on touch screens. Unselect clears the selection. Layout holds the starting layout, material, style, color and size. Units edits the selected modules. Finishes holds worktop and backsplash settings. The Base / Tall switch shows the applicable choices
 for the selected modules. Floor, worktop and wall rows fold independently. Each cabinet row has its own handles. Undo in the footer and Ctrl/Cmd+Z restore the last draft edit and its selection.
 
+## 5c. The floor plan of rooms (`/build?kind=floor`)
+
+A normal page, not a window-filling one: floor tabs with a `primary` highlight that slides
+(`components/use-sliding-pill.ts`), New floor (`primary`), Rename and Delete (`destructive`), which lift on hover, then the plan view beside a card listing the rooms (stacked on a phone), with "Add room" (primary) and "Add a built
+room" (outline) at its top, full width. "Add a built room" is a wide dialog: search, designs then their rooms on the
+left, the chosen room on the right as photo or 3D (`RoomViewSwitch`), and a pinned "Add to floor". A chosen room's "View photos" opens its photos and 3D view in a dialog; the
+photo page of a room on a floor has "View floor". Rooms are drawn as on a room's plan, without
+object names, front and back marks or handles; each has its name and size across it. Dragging snaps edges to neighbours, leaving one shared
+wall; the chosen room has a `primary` outline, overlapping rooms a `destructive` one. The chosen room's Turn, Open room
+and Take off floor buttons sit under the list.
+
 ## 6. Motion
 
 - Subtle only: cards lift 2 px on hover, arrows nudge right, the home sections fade up (motion). Everything respects
@@ -151,7 +162,7 @@ for the selected modules. Floor, worktop and wall rows fold independently. Each 
   (`photo-results.tsx`). A photo appears as soon as it is ready, wiped in over its 3D view (`.photo-reveal`); the rest
   show their view with a light sweeping across (`.photo-sweep`) and the `DotLoader`. No buttons until the run has
   failed; when it succeeds the last photo shows briefly, then the photo page opens.
-- **Step changes** (Build a room: start → design → walls → floor → floor plan) are view transitions, started with
+- **Step changes** (Builder, a room: start → design → walls → floor → floor plan) are view transitions, started with
   `changeBuildStep(motion, navigate)` (`features/builder/views/build-motion.ts`; keyframes in `index.css`). Forward slides the
   step out left and the next in from the right with a short blur (~0.4 s, ease-out); Back is the mirror; the last step
   dives into the floor plan while the room outline grows into it. The header, the `BuildProgress` bar (its fills grow)

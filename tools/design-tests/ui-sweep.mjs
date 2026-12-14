@@ -17,7 +17,7 @@ try {
   })).json()).id)
   const house = await page.evaluate(async () => (await (await fetch('/api/library')).json())[0]?.id)
   const PAGES = [
-    ['home', '/'], ['library', '/library'], ['house', `/library?house=${house}`], ['build', '/build'],
+    ['home', '/'], ['library', '/library'], ['house', `/library?house=${house}`], ['build', '/build'], ['build-room', '/build?kind=room'], ['build-floor', '/build?kind=floor'],
     ['walls', '/build?step=walls'], ['floor', '/build?step=floor'], ['design', '/build?step=design'], ['photo', '/build?step=photo'],
     ['designs', '/designs'], ['signin', '/sign-in'], ['forgot', '/forgot-password'], ['reset', '/reset-password#email=a%40example.com&token=abc'], ['plan', `/build/${plan}`], ['missing', '/build/00000000-0000-0000-0000-000000000000'],
   ]

@@ -40,7 +40,7 @@ const variety = () => canvasVariety(page, '[data-view-3d]')
 try {
   // 1. An empty 4 × 5 m living room with two windows on its right wall (wall 1): one 200 cm along it, one 400 cm.
   await page.setViewport({ width: 1440, height: 900 })
-  await page.goto(`${WEB}/build`, { waitUntil: 'networkidle0' })
+  await page.goto(`${WEB}/build?kind=room`, { waitUntil: 'networkidle0' })
   const id = await page.evaluate(async () => {
     const send = (method, url, body) => fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then((r) => r.json())
     const plan = await send('POST', '/api/plans', { name: 'Shape pass', roomType: 'LivingRoom', width: 4, length: 5, height: 2.6, wallColor: '#E8E2D6', floorColor: '#B89B7A', floorType: 'Wood', furnish: false })

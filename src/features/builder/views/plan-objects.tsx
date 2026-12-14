@@ -46,6 +46,8 @@ const CORNERS = [
  * @param props.clashing - Whether it overlaps another object.
  * @param props.text - The plan's label size, in centimetres.
  * @param props.tiles - How the room's tiles are laid (for a tiled floor area).
+ * @param props.scope - Tells this room's patterns apart when several rooms are drawn together.
+ * @param props.labelled - Whether its name and its front and back marks are written on it.
  * @param props.onStart - Starts moving it, resizing it from a corner, or resizing one of its parts.
  */
 export function PlanObject({
@@ -55,6 +57,8 @@ export function PlanObject({
   clashing,
   text,
   tiles = TILE_PATTERN.Grid,
+  scope = "",
+  labelled = true,
   onStart,
 }: {
   item: PlanItem
@@ -63,12 +67,14 @@ export function PlanObject({
   clashing: boolean
   text: number
   tiles?: TilePattern
+  scope?: string
+  labelled?: boolean
   onStart: (event: ReactPointerEvent, kind: "move" | "resize" | Part, corner?: { x: number; y: number }) => void
 }) {
   const { width, depth } = footprint(item)
   // A floor area shows its material's pattern, at its real size, with a dashed edge.
   const zone = item.shape === ITEM_SHAPE.FloorZone
-  const pattern = `zone-${index}`
+  const pattern = `zone-${scope}${index}`
   // A ceiling light hangs over the floor: see-through and dashed, its name only while selected.
   const light = isCeilingLight(item.shape)
 
@@ -96,8 +102,8 @@ export function PlanObject({
         }}
       />
       {light && <LightGlyph item={item} />}
-      {((!zone && !light) || chosen) && <Label item={item} width={width} depth={depth} text={text} />}
-      {!SIDELESS.has(item.shape) && !isEllipticalTop(item.form) && <FacingMarks item={item} width={width} depth={depth} text={text} />}
+      {labelled && ((!zone && !light) || chosen) && <Label item={item} width={width} depth={depth} text={text} />}
+      {labelled && !SIDELESS.has(item.shape) && !isEllipticalTop(item.form) && <FacingMarks item={item} width={width} depth={depth} text={text} />}
       {chosen &&
         CORNERS.map((corner) => (
           <ResizeHandle

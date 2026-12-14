@@ -17,9 +17,10 @@ import { RoomLoader } from "@/components/room-loader"
  * the 3D view. Says what was left out, if anything.
  * @param props.ai - The AI to read it with; the API's default when missing.
  * @param props.choice - The design its photos go into, or a new one.
+ * @param props.floorId - The floor the room goes on, when it was started from one.
  */
-export function PhotoStart({ ai, choice }: { ai?: AiMode; choice: DesignChoice }) {
-  const openPlan = useOpenPhotoPlan()
+export function PhotoStart({ ai, choice, floorId }: { ai?: AiMode; choice: DesignChoice; floorId?: string }) {
+  const openPlan = useOpenPhotoPlan(floorId)
   const [progress, setProgress] = useState<number | null>(null)
   const abort = useRef<AbortController | null>(null)
   const build = useMutation({

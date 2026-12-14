@@ -5,7 +5,7 @@ import { AppShell } from "@/components/app-shell"
 import { EmptyState } from "@/components/empty-state"
 import { Button } from "@/components/ui/button"
 import { HomePage } from "@/pages/home-page"
-import { BUILD_STEP, LAYOUT, isEnumValue, MESSAGES, ROOM_TYPE, ROUTES } from "@/lib/constants"
+import { BUILD_KIND, BUILD_STEP, LAYOUT, isEnumValue, MESSAGES, ROOM_TYPE, ROUTES } from "@/lib/constants"
 
 /** The site's name, after each page's own name in the browser tab. */
 const SITE = "DesignApp"
@@ -131,9 +131,12 @@ const routeTree = rootRoute.addChildren([
   createRoute({
     getParentRoute: () => rootRoute,
     path: ROUTES.build,
+    // ?kind= is a room or a floor (none: choose one), ?floor= the floor shown, or the one a new room goes on.
     // ?step= is the step after the start (design, walls, floor or photo), so Back goes back a step; ?design= the design the room
     // is added to, or ?newDesign= (and ?newDescription=) the new design it goes into, made with its first photo.
     validateSearch: (search: Record<string, unknown>) => ({
+      kind: isEnumValue(BUILD_KIND, search.kind) ? search.kind : undefined,
+      floor: optionalText(search.floor),
       roomType: isEnumValue(ROOM_TYPE, search.roomType) ? search.roomType : undefined,
       layout: isEnumValue(LAYOUT, search.layout) ? search.layout : undefined,
       step: isEnumValue(BUILD_STEP, search.step) ? search.step : undefined,
@@ -141,7 +144,7 @@ const routeTree = rootRoute.addChildren([
       newDesign: optionalText(search.newDesign),
       newDescription: optionalText(search.newDescription),
     }),
-    head: () => title("Build a room"),
+    head: () => title("Builder"),
     component: BuildPage,
   }),
   createRoute({

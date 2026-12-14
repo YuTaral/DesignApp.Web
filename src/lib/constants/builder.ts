@@ -558,3 +558,22 @@ export const BUILDER = {
     "#8C6A4A", "#6B4A2E", "#A8B89A", "#4F6B3A", "#9DB4C0", "#4A6274", "#2E4057", "#8C3B2E",
   ],
 } as const
+
+/** The floor plan of several rooms: distances in centimetres. */
+export const FLOOR_PLAN = {
+  /** Positions snap to this grid. */
+  grid: 5,
+  /** An edge this close to another room's snaps to it. */
+  snap: 30,
+  /** The gap between neighbouring rooms, their shared wall (Domain Constants.Floors.WallGap). */
+  wallGap: 14,
+  /** The space shown around the rooms. */
+  margin: 120,
+  /** The size shown while the floor has no rooms. */
+  empty: { width: 800, height: 500 },
+  /** Arrow keys move the chosen room this far (Shift: `fineStep`). */
+  step: 10,
+  fineStep: 1,
+  /** The size of a room's name on the screen, in CSS px. */
+  textPx: 14,
+} as const
