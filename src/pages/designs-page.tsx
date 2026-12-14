@@ -16,6 +16,7 @@ import { useAccount } from "@/features/account/api"
 import { useDesigns, type Design } from "@/features/designs/api"
 import { DeleteDesignDialog, DesignCover, DesignDetailsDialog } from "@/features/designs/components"
 import { dateFormat, roomCount } from "@/features/designs/format"
+import { latestPhotos } from "@/features/designs/rooms"
 import { errorMessage } from "@/lib/api"
 import { DESIGNS, MESSAGES, ROUTES } from "@/lib/constants"
 
@@ -180,7 +181,7 @@ function DesignCard({ design }: { design: Design }) {
           </Link>
           {design.description && <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{design.description}</p>}
           <p className="mt-1.5 text-xs text-muted-foreground">
-            {roomCount(design.rooms.length)} · Saved {dateFormat.format(new Date(design.updatedAt))}
+            {roomCount(latestPhotos(design).length)} · Saved {dateFormat.format(new Date(design.updatedAt))}
           </p>
         </div>
         <DropdownMenu>

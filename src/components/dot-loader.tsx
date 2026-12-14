@@ -11,10 +11,10 @@ const DOTS = 8
  */
 export function DotLoader({ label, className }: { label: string; className?: string }) {
   return (
-    <div role="img" aria-label={label} className={cn("dot-loader", className)} data-dot-loader>
+    <span role="img" aria-label={label} className={cn("dot-loader", className)} data-dot-loader>
       {Array.from({ length: DOTS }, (_, index) => (
         <span key={index} style={{ "--n": index } as React.CSSProperties} />
       ))}
-    </div>
+    </span>
   )
 }

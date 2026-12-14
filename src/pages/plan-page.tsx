@@ -1,11 +1,15 @@
 import { useEffect, useState } from "react"
 import { Link, useNavigate, useParams, useSearch } from "@tanstack/react-router"
-import { AlertTriangleIcon, ArrowLeftIcon, CheckIcon, ImageIcon, RulerIcon } from "lucide-react"
+import { AlertTriangleIcon, CheckIcon, ImageIcon, RulerIcon } from "lucide-react"
 import { toast } from "sonner"
 import { cn } from "cn"
 
 import { EmptyState } from "@/components/empty-state"
+import { Breadcrumbs } from "@/components/breadcrumbs"
 import { Button } from "@/components/ui/button"
+import { useDiscardUnfinished } from "@/features/builder/hooks/use-discard-unfinished"
+import { useDesign } from "@/features/designs/api"
+import { ConfirmDialog } from "@/features/designs/components"
 import { usePlan } from "@/features/builder/api"
 import type { Plan } from "@/features/builder/types"
 import { isWallItem, useBuilderStore } from "@/features/builder/room/builder-store"
@@ -13,13 +17,14 @@ import { useProductImages } from "@/features/products/api"
 import { ProductNav, ProductScreen } from "@/features/products/product-screen"
 import { useProductSession } from "@/features/products/product-session"
 import { CatalogPanel } from "@/features/builder/catalog/catalog-panel"
+import { useAccount } from "@/features/account/api"
+import { usePlanSummaries } from "@/features/floors/api"
 import { GenerateDialog } from "@/features/builder/photo/generate-dialog"
 import { usePhotoAi } from "@/features/builder/hooks/use-photo-ai"
 import { useAutosave } from "@/features/builder/hooks/use-autosave"
 import { usePanoramaMaker, usePhotoMaker } from "@/features/builder/hooks/use-photo-makers"
 import { Inspector } from "@/features/builder/inspector/inspector"
 import { PlanCanvas } from "@/features/builder/views/plan-canvas"
-import { ReplaceBanner } from "@/features/builder/photo/replace-banner"
 import { UndoButtons } from "@/features/builder/views/undo-buttons"
 import { ViewHint } from "@/features/builder/views/view-hint"
 import { View3d } from "@/features/builder/views/view-3d"
@@ -28,10 +33,9 @@ import { ViewChoice } from "@/features/builder/views/view-choice"
 import { useBuilderShortcuts } from "@/features/builder/hooks/use-builder-shortcuts"
 import { WallView } from "@/features/builder/views/wall-view"
 import { ViewStage, ViewTabs, type BuilderView } from "@/features/builder/views/view-tabs"
-import { useRoom } from "@/features/rooms/api"
-import { BUILD_KIND, BUILDER, MESSAGES, ROOM_TYPE_NAMES, ROUTES } from "@/lib/constants"
+import { AI_MODE, BUILD_KIND, BUILDER, MESSAGES, ROOM_TYPE_NAMES, ROUTES } from "@/lib/constants"
 import { useFloors } from "@/features/floors/api"
-import { RoomLoader } from "@/components/room-loader"
+import { LoaderCard } from "@/components/loader-card"
 import { SwatchFan } from "@/components/swatch-fan"
 
 
@@ -39,8 +43,8 @@ import { SwatchFan } from "@/components/swatch-fan"
  * Route `/build/$planId`: step 3 of building a room. Windows, doors and common objects on the left; the floor plan, a
  * wall seen straight on (where windows and doors are placed) or the 3D view in the middle; the selected object or the
  * room on the right. Every change is saved shortly after it is made. Generate photo turns the 3D view into a realistic
- * photo, kept as a room whose photos open on the photos page; with `?replace=` (Edit in 3D on a design's page), the new
- * room replaces that room in its design.
+ * photo, kept as a room whose photos open on the photos page; in a saved design they replace the
+ * room's earlier ones.
  */
 export function PlanPage() {
   const { planId } = useParams({ from: "/build/$planId" })
@@ -73,7 +77,7 @@ export function PlanPage() {
   if (!plan || plan.id !== planId) {
     return (
       <div className="grid flex-1 place-items-center">
-        <RoomLoader label="Opening the room" className="size-28 text-muted-foreground" />
+        <LoaderCard label="Opening the room" />
       </div>
     )
   }
@@ -88,17 +92,20 @@ export function PlanPage() {
 function Builder({ plan }: { plan: Plan }) {
   useProductImages(plan.items.flatMap((item) => (item.productId ? [item.productId] : [])))
   const floor = useFloors().data?.find((f) => f.rooms.some((room) => room.planId === plan.id))
+  const signedIn = useAccount().data?.signedIn === true
+  const design = useDesign(signedIn ? (floor?.designId ?? plan.designId ?? undefined) : undefined).data
+  const leaving = useDiscardUnfinished(plan.id)
   const [view, setView] = useState<BuilderView>("plan")
   // Room shape mode on the plan: the walls are edited instead of the objects.
   const [shaping, setShaping] = useState(false)
   const [wall, setWall] = useState<number>(plan.view)
-  const { replace, automatic } = useSearch({ from: ROUTES.plan })
-  // The room the next photos replace, while it still exists (a run replaces it once).
-  const replacing = useRoom(replace).data
+  const { automatic } = useSearch({ from: ROUTES.plan })
+  // Saved rooms keep only their latest photos, so new ones replace any there are.
+  const replacing = usePlanSummaries(signedIn).data?.some((p) => p.id === plan.id && p.photos > 0) === true
   const { saving, failed, gone, flush } = useAutosave(plan)
   const photoAi = usePhotoAi(plan)
-  const make = usePhotoMaker(plan, flush, photoAi.sent, replacing?.id)
-  const makePanorama = usePanoramaMaker(plan, flush, photoAi.sent, replacing?.id)
+  const make = usePhotoMaker(plan, flush, photoAi.sent)
+  const makePanorama = usePanoramaMaker(plan, flush, photoAi.sent)
   const navigate = useNavigate()
   // Consume the handoff once so refreshing the plan or returning from photos opens the editor.
   const [automaticEntry] = useState(automatic === true)
@@ -110,9 +117,9 @@ function Builder({ plan }: { plan: Plan }) {
 
   useEffect(() => {
     if (automatic) {
-      void navigate({ to: ROUTES.plan, params: { planId: plan.id }, search: { replace }, replace: true })
+      void navigate({ to: ROUTES.plan, params: { planId: plan.id }, search: {}, replace: true })
     }
-  }, [automatic, navigate, plan.id, replace])
+  }, [automatic, navigate, plan.id])
 
   const uploading = useProductSession((state) => state.session !== null)
   const onUploadPage = useProductSession((state) => state.session !== null && state.page === "product")
@@ -170,6 +177,17 @@ function Builder({ plan }: { plan: Plan }) {
 
   return (
     <>
+    <ConfirmDialog
+      open={leaving.asking}
+      onOpenChange={(open) => !open && leaving.stay()}
+      title={MESSAGES.discardRoomTitle}
+      text={MESSAGES.discardRoomText}
+      action="Discard room"
+      pending={false}
+      onConfirm={() => {
+        void leaving.discard()
+      }}
+    />
     <ProductNav />
     <div inert={onUploadPage} className={cn("flex w-full flex-1 flex-col gap-4 px-3 py-4 transition-[transform,opacity,filter] duration-500 ease-out motion-reduce:transition-opacity lg:gap-3 lg:px-2 lg:flex-none lg:flex-row lg:overflow-hidden", onUploadPage && "pointer-events-none -translate-x-10 scale-[0.98] opacity-0 blur-sm", covered && "invisible", uploading ? "lg:h-[calc(100dvh-3.5rem-2.5rem-2px)]" : "lg:h-[calc(100dvh-3.5rem-1px)]")}>
       {/* On phones keep selections and wall and ceiling settings next to the view, ahead of the long catalog. */}
@@ -179,12 +197,25 @@ function Builder({ plan }: { plan: Plan }) {
 
       <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <Button variant="ghost" size="sm" asChild>
-            <Link to={ROUTES.build} search={floor ? { kind: BUILD_KIND.Floor, floor: floor.id } : { kind: BUILD_KIND.Room }} data-builder-back>
-              <ArrowLeftIcon data-icon="inline-start" />
-              <span className="max-w-32 truncate">{floor ? floor.name : "New room"}</span>
-            </Link>
-          </Button>
+          <Breadcrumbs trailing>
+            {design ? (
+              <Link to={ROUTES.designs}>My designs</Link>
+            ) : (
+              <Link to={ROUTES.build} search={{ kind: BUILD_KIND.Room }} data-builder-back={floor ? undefined : ""}>
+                Builder
+              </Link>
+            )}
+            {design && (
+              <Link to={ROUTES.design} params={{ designId: design.id }} data-builder-back={floor ? undefined : ""}>
+                {design.name}
+              </Link>
+            )}
+            {floor && (
+              <Link to={ROUTES.design} params={{ designId: floor.designId }} search={{ floor: floor.id }} data-builder-back="">
+                {floor.name}
+              </Link>
+            )}
+          </Breadcrumbs>
           <h1 className="min-w-0 truncate font-sans text-sm font-medium tracking-normal">
             {plan.name || ROOM_TYPE_NAMES[plan.roomType]} · {plan.width} × {plan.length} m
           </h1>
@@ -204,7 +235,6 @@ function Builder({ plan }: { plan: Plan }) {
             {gone ? "Deleted" : failed ? "Not saved" : saving ? "Saving…" : "Saved"}
           </span>
         </div>
-        {replacing && <ReplaceBanner planId={plan.id} room={replacing} />}
         {/*
           Centred rows: the view's hint, undo and redo, Room shape (on the plan only) and Generate photo, then the tabs
           under them, right over the view. On a phone Room shape shows only its icon, so the row stays one line and the
@@ -268,7 +298,8 @@ function Builder({ plan }: { plan: Plan }) {
         </div>
         <p className="text-xs text-muted-foreground">
           {autoDesign ? "Automatic design adds furniture to the photos. Place an object to use your own 3D layout instead."
-            : plan.items.length === 0 ? "Add furniture to save a view of the room." : "Save the selected 3D views for free."}
+            : plan.items.length === 0 ? "Add furniture to save a view of the room."
+            : photoAi.sent === AI_MODE.Real ? "Photograph the selected 3D views with the real AI." : "Save the selected 3D views for free."}
         </p>
       </section>
 
@@ -282,6 +313,7 @@ function Builder({ plan }: { plan: Plan }) {
           setAsking(false)
           setCovered(false)
         }}
+        replacing={replacing}
         make={make}
         makePanorama={makePanorama}
         onDone={(roomId, failures) => {

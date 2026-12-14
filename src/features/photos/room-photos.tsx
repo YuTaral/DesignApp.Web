@@ -21,23 +21,17 @@ import { RoomViewSwitch, type RoomView } from "./room-view-switch"
  * A room the AI furnished (Automatic) has no 3D to show: its saved plan holds no objects.
  * @param props.room - The room.
  * @param props.takes - Its photos; at least one.
- * @param props.label - The room's name on the page, such as "Room 2".
- * @param props.canAdd - Whether the design has space for another room (Edit in 3D may make one).
  * @param props.actions - The card's own buttons (remove), after the links.
  * @param props.children - What the card says about the room (its name), beside the links.
  */
 export function RoomPhotos({
   room,
   takes,
-  label,
-  canAdd,
   actions,
   children,
 }: {
   room: Room
   takes: PhotoTake[]
-  label: string
-  canAdd: boolean
   actions?: ReactNode
   children: ReactNode
 }) {
@@ -73,7 +67,7 @@ export function RoomPhotos({
       </div>
       <SwapIn swapKey={view} className="px-3 pb-3">
         {room.planId && view === "3d" ? (
-          <PlanPreview planId={room.planId} roomId={room.id} label={label} canAdd={canAdd} />
+          <PlanPreview planId={room.planId} />
         ) : room.panorama && view === "360" ? (
           <PanoramaViewer roomId={room.id} panorama={room.panorama} />
         ) : (

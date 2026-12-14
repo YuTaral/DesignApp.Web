@@ -1,3 +1,4 @@
+import { LayoutGridIcon } from "lucide-react"
 import { useId, useState, type FormEvent, type ReactNode, type RefObject } from "react"
 import { toast } from "sonner"
 
@@ -7,15 +8,24 @@ import { apiUrl, errorMessage } from "@/lib/api"
 import { useDeleteDesign, useEditDesign, type Design } from "./api"
 import { DesignFields } from "./design-fields"
 import { roomCount } from "./format"
+import { latestPhotos } from "./rooms"
 import { MESSAGES } from "@/lib/constants"
 import { SwatchFan } from "@/components/swatch-fan"
 
 /**
- * A design's rooms as one picture: the photo of a single room, or up to four in a grid.
+ * A design's rooms as one picture: the photo of a single room, or up to four in a grid, one photo (the newest) per room.
  * @param props.design - The design.
  */
 export function DesignCover({ design }: { design: Design }) {
-  const photos = design.rooms.slice(0, 4)
+  const photos = latestPhotos(design).slice(0, 4)
+
+  if (photos.length === 0) {
+    return (
+      <div className="grid aspect-[4/3] place-items-center bg-muted text-muted-foreground" data-design-empty>
+        <LayoutGridIcon className="size-8" aria-hidden />
+      </div>
+    )
+  }
 
   return (
     <div className={photos.length > 1 ? "grid aspect-[4/3] grid-cols-2 grid-rows-2 gap-0.5 bg-border" : "aspect-[4/3]"}>
@@ -152,7 +162,7 @@ export function DeleteDesignDialog({
       onOpenChange={onOpenChange}
       returnFocusTo={returnFocusTo}
       title={MESSAGES.deleteDesignTitle(design.name)}
-      text={MESSAGES.deleteDesignText(roomCount(design.rooms.length))}
+      text={MESSAGES.deleteDesignText(roomCount(latestPhotos(design).length))}
       action="Delete design"
       pending={remove.isPending}
       onConfirm={() => {

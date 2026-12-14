@@ -9,7 +9,7 @@ import { FloorRoom } from "./floor-room"
 import type { FloorPlace } from "./types"
 
 /** A room being dragged: where the pointer holds it, its place so far and the drawing's frame, held still meanwhile. */
-type Drag = { pointer: number; grab: OutlinePoint; place: FloorPlace; frame: Frame; moved: boolean }
+type Drag = { pointer: number; grab: OutlinePoint; place: FloorPlace; frame: Frame; moved: boolean; from: OutlinePoint }
 
 /**
  * The plan view of a floor: its rooms, dragged to sit next to each other (their edges snap), or moved with the arrow
@@ -20,6 +20,7 @@ type Drag = { pointer: number; grab: OutlinePoint; place: FloorPlace; frame: Fra
  * @param props.chosen - The chosen room's plan id.
  * @param props.onChoose - Chooses a room, or none.
  * @param props.onPlace - A room was moved.
+ * @param props.onOpen - A room was clicked, not dragged.
  */
 export function FloorCanvas({
   floorId,
@@ -28,6 +29,7 @@ export function FloorCanvas({
   chosen,
   onChoose,
   onPlace,
+  onOpen,
 }: {
   floorId: string
   name: string
@@ -35,6 +37,7 @@ export function FloorCanvas({
   chosen: string | null
   onChoose: (planId: string | null) => void
   onPlace: (place: FloorPlace) => void
+  onOpen?: (planId: string) => void
 }) {
   const svgRef = useRef<SVGSVGElement>(null)
   const [drag, setDrag] = useState<Drag | null>(null)
@@ -77,7 +80,7 @@ export function FloorCanvas({
     event.stopPropagation()
     svgRef.current!.setPointerCapture(event.pointerId)
     onChoose(place.planId)
-    setDrag({ pointer: event.pointerId, grab: { x: at.x - place.x, y: at.y - place.y }, place, frame, moved: false })
+    setDrag({ pointer: event.pointerId, grab: { x: at.x - place.x, y: at.y - place.y }, place, frame, moved: false, from: { x: event.clientX, y: event.clientY } })
   }
 
   /** Moves the dragged room with the pointer, snapping to its neighbours. */
@@ -110,6 +113,11 @@ export function FloorCanvas({
 
     if (drag.moved && before && (before.x !== drag.place.x || before.y !== drag.place.y)) {
       onPlace(drag.place)
+    }
+
+    // A press that didn't travel is a click, which opens the room.
+    if (event.type === "pointerup" && Math.hypot(event.clientX - drag.from.x, event.clientY - drag.from.y) < FLOOR_PLAN.clickPx) {
+      onOpen?.(drag.place.planId)
     }
 
     setDrag(null)

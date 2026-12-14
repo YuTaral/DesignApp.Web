@@ -94,9 +94,9 @@ Every color, radius and shadow comes from a token. Never write a hex color or a 
   (`list-none`, `group-open:rotate-0`). No bare ▸ markers.
 - **Empty, loading, error:** `EmptyState` (`look="framed"` in a list's place, `"page"` for a whole page;
   `tone="error"` for failures, red icon tile and `role="alert"`, with a Try again or a way out). Loading: `Skeleton`
-  in the shape of what comes, `RoomLoader` for the AI's long waits, `SwatchFan` inside buttons,
-  `DotLoader` (a neon glow along a bar of dots) for the app-wide busy card. Error text is
-  `text-destructive`, never muted.
+  in the shape of what comes, `SwatchFan` inside buttons, and `LoaderCard` (the `DotLoader`, a neon glow along a bar
+  of dots, with what is being waited for) for the app-wide busy card and a screen's own long waits; where the screen
+  already says what is happening, the bare `DotLoader`. Error text is `text-destructive`, never muted.
 - **Icons:** lucide only, `size-4` in text and buttons, `size-5` in tiles. No emoji.
 
 ## 5. Dialogs (`components/ui/dialog.tsx`)
@@ -132,9 +132,21 @@ for the selected modules. Floor, worktop and wall rows fold independently. Each 
 
 ## 5c. The floor plan of rooms (`/build?kind=floor`)
 
+Floors belong to a design (Design → floors → rooms) and need an account: a guest gets a sign-in card. Above the floor
+tabs, the design dropdown picks the design; "New design" makes an empty one. A design's page (`/designs/$id?floor=`)
+edits its floors in place, with the same tabs, plan and room list as the Builder (`features/floors/floor-section.tsx`),
+then shows its rooms as small cards (photo, name, floor). A card, or a click (not a drag) on a room of the plan, opens
+the room's photos, 3D view and Edit in a dialog. A new set of photos replaces the old one.
+
+A room is kept only once it has a photo: leaving its builder without one asks first ("Leave without a photo?") and
+deletes it; the server clears those left by closing the browser after a day.
+
+Pages under a design start with `Breadcrumbs` (`components/breadcrumbs.tsx`): My designs › design › floor › room, or
+Builder for a room in no design. Use it instead of a single Back button.
+
 A normal page, not a window-filling one: floor tabs with a `primary` highlight that slides
-(`components/use-sliding-pill.ts`), New floor (`primary`), Rename and Delete (`destructive`), which lift on hover, then the plan view beside a card listing the rooms (stacked on a phone), with "Add room" (primary) and "Add a built
-room" (outline) at its top, full width. "Add a built room" is a wide dialog: search, designs then their rooms on the
+(`components/pill-tabs.tsx`), New floor (`primary`), Rename and Delete (`destructive`), which lift on hover, then the plan view beside a card listing the rooms (stacked on a phone), with "Add room" (primary) and "Add a built
+room" (outline) at its top, full width. "Add a built room" is a wide dialog: search, the design's rooms and those in no design on the
 left, the chosen room on the right as photo or 3D (`RoomViewSwitch`), and a pinned "Add to floor". A chosen room's "View photos" opens its photos and 3D view in a dialog; the
 photo page of a room on a floor has "View floor". Rooms are drawn as on a room's plan, without
 object names, front and back marks or handles; each has its name and size across it. Dragging snaps edges to neighbours, leaving one shared
@@ -154,8 +166,9 @@ and Take off floor buttons sit under the list.
   material reflections, and tighter shadows so details stay readable at room scale.
 - **Starting layout** uses three adjacent radio choices with the active editor-step colors and a short explanation below.
   The selection slides between options and the explanation fades in unless reduced motion is enabled.
-  Empty and Suggested layout offer walls and floor finishes before opening the plan. Automatic asks for dimensions only. Generate photo saves the chosen 3D views or panorama directly,
-  with no styling controls. Automatic opens the dialog on an empty shell with Style first, followed by
+  Empty and Suggested layout offer walls and floor finishes before opening the plan. Automatic asks for dimensions only. The Generate photo dialog always offers the AI
+  switch (Development). Without Automatic it has no styling controls: Fake AI saves the chosen 3D views or panorama
+  directly, Real AI makes a realistic photo of each, and the footer says what it costs. Automatic opens the dialog on an empty shell with Style first, followed by
   Color palette, views and instructions. Until that dialog is first closed the editor behind it is hidden, and
   Automatic has no step transition, so the floor plan never flashes past. The entry point determines output. Generation requires confirmation.
 - **Photos being made** (Generate photo): a progress bar with "n of m ready", a 4:3 stage and a tile per photo

@@ -569,6 +569,8 @@ export const FLOOR_PLAN = {
   wallGap: 14,
   /** The space shown around the rooms. */
   margin: 120,
+  /** A press on a room that travels less than this, in screen px, is a click. */
+  clickPx: 5,
   /** The size shown while the floor has no rooms. */
   empty: { width: 800, height: 500 },
   /** Arrow keys move the chosen room this far (Shift: `fineStep`). */

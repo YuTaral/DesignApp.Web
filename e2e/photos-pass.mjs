@@ -128,6 +128,7 @@ try {
   // 7. The design's page shows all the room's photos without a click: its own photo first, the arrows and (with the
   // focus on them) the arrow keys switching them, and a way back to the photo page.
   await page.goto(`${WEB}/designs/${design.id}`, { waitUntil: 'networkidle0' })
+  await page.click('[data-open-design-room]')
   await page.waitForSelector('[data-room-photos] [data-photo-shown]')
   await sleep(300)
   const roomCaption = () => page.evaluate(() => document.querySelector('[data-room-photos] figcaption')?.textContent.replace(/\s+/g, ' ').trim())
@@ -157,21 +158,14 @@ try {
   await page.waitForSelector('[data-room-photos] [data-photo-shown]')
   step('A built room on the design’s page switches to its 3D view, and back to its photos', preview.width > 0 && preview.photos === 0, JSON.stringify(preview))
 
-  // 7c. Edit in 3D asks first: Replace opens the builder with a note saying so, which "Add a new room instead" drops.
+  // 7c. Edit in 3D opens the room in the builder.
   await page.click('[data-room-photos] [data-room-view="3d"]')
   await page.waitForSelector('[data-edit-in-3d]')
   await page.click('[data-edit-in-3d]')
-  await page.waitForSelector('[data-edit-plan-dialog]')
-  await page.click('[data-new-photos=replace]')
-  await page.click('[data-open-builder]')
-  await page.waitForSelector('[data-replace-banner]')
-  const replaceUrl = new URL(page.url())
-
-  await page.click('[data-add-instead]')
-  await until(page, () => !document.querySelector('[data-replace-banner]'), { label: 'replace note gone' })
-  step('Edit in 3D asks whether new photos replace the room; the builder says so until "Add a new room instead"',
-    replaceUrl.pathname === `/build/${plan.id}` && replaceUrl.searchParams.get('replace') === roomId && !new URL(page.url()).searchParams.has('replace'), replaceUrl.search)
+  await until(page, () => location.pathname.startsWith('/build/'), { label: 'builder' })
+  step('Edit in 3D opens the room in the builder', new URL(page.url()).pathname === `/build/${plan.id}`)
   await page.goto(`${WEB}/designs/${design.id}`, { waitUntil: 'networkidle0' })
+  await page.click('[data-open-design-room]')
   await page.waitForSelector('[data-room-photos] [data-photo-shown]')
 
   await page.click('[data-room-photos-page]')
@@ -261,6 +255,7 @@ try {
 
   await shot('photos-phone')
   await page.goto(`${WEB}/designs/${design.id}`, { waitUntil: 'networkidle0' })
+  await page.click('[data-open-design-room]')
   await page.waitForSelector('[data-room-photos] [data-photo-shown]')
   await sleep(300)
   const designOverflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
@@ -304,6 +299,7 @@ try {
   const designRooms = await page.evaluate(async (id) => (await (await fetch(`/api/designs/${id}`)).json()).rooms.map((r) => r.roomId), design.id)
 
   await page.goto(`${WEB}/designs/${design.id}`, { waitUntil: 'networkidle0' })
+  await page.click('[data-open-design-room]')
   await page.waitForSelector('[data-room-photos] [data-room-view="360"]')
   step('A 360° view is made as a room of the design: turning stops before the seam, and a saved view becomes one of its photos',
     stopped.angle === stopped.limit && stopped.limit > 90 && stopped.limit < 180 && panoramaTakes.length === 2 && panoramaTakes[1].note.startsWith('360° view')

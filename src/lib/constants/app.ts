@@ -86,6 +86,7 @@ export const ROUTES = {
 /** Page addresses with their ids filled in, for redirects back after sign-in. */
 export const PATHS = {
   design: (id: string) => `/designs/${id}`,
+  floors: "/build?kind=floor",
 } as const
 
 /** TanStack Query cache keys. */
@@ -304,6 +305,8 @@ export const MESSAGES = {
   designUpdated: "Design updated",
   designDeleted: "Design deleted",
   roomRemoved: "Room removed",
+  discardRoomTitle: "Leave without a photo?",
+  discardRoomText: "A room is kept only once it has a photo. Leave now and this room is deleted.",
   lastRoom: "A design needs at least one room. Delete the design instead.",
   removeRoomTitle: (label: string) => `Remove ${label.toLowerCase()}?`,
   removeRoomText: "The room and its photos are deleted. The rest of the design stays.",

@@ -1,17 +1,21 @@
 import { useMutation, useQuery, useQueries, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 
+import { useAccount } from "@/features/account/api"
 import type { PhotoTake, Room } from "@/features/rooms/types"
 import type { Plan } from "@/features/builder/types"
 import { errorMessage, getJson, retryUnlessMissing, sendJson } from "@/lib/api"
 import { API, MESSAGES, QUERY_KEYS } from "@/lib/constants"
 import type { Floor, FloorPlace, PlanSummary } from "./types"
 
-/** Loads the user's floors, oldest first. */
+/** Loads the floors of the account's designs, oldest first; nothing for a guest, who has none. */
 export function useFloors() {
+  const signedIn = useAccount().data?.signedIn === true
+
   return useQuery({
     queryKey: QUERY_KEYS.floors,
     queryFn: ({ signal }) => getJson<Floor[]>(API.floors, signal),
+    enabled: signedIn,
   })
 }
 
@@ -46,12 +50,12 @@ export function usePlanSummaries(enabled: boolean) {
   })
 }
 
-/** Creates an empty floor. */
+/** Creates an empty floor of a design. */
 export function useCreateFloor() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: (name: string) => sendJson<Floor>("POST", API.floors, { name }),
+    mutationFn: (floor: { designId: string; name: string }) => sendJson<Floor>("POST", API.floors, floor),
     onSuccess: (floor) => {
       queryClient.setQueryData<Floor[]>(QUERY_KEYS.floors, (floors) => [...(floors ?? []), floor])
     },

@@ -2,7 +2,7 @@ import { useState } from "react"
 import { PencilIcon, PlusIcon, Trash2Icon } from "lucide-react"
 import { cn } from "cn"
 
-import { useSlidingPill } from "@/components/use-sliding-pill"
+import { PillTabs } from "@/components/pill-tabs"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { ConfirmDialog } from "@/features/designs/components"
@@ -39,7 +39,6 @@ export function FloorBar({
   // The name being typed; null while it isn't being changed.
   const [name, setName] = useState<string | null>(null)
   const [deleting, setDeleting] = useState(false)
-  const { row, pill, sliding } = useSlidingPill(`[data-floor-tab="${floor.id}"]`)
 
   /** Saves a typed name; an empty one keeps the old. */
   const rename = () => {
@@ -54,18 +53,14 @@ export function FloorBar({
 
   return (
     <div className="flex flex-wrap items-center gap-2" data-floor-bar>
-      <div ref={row} role="tablist" aria-label="Floors" className="relative flex max-w-full flex-wrap items-center gap-0.5 rounded-xl border bg-card p-0.5 shadow-soft">
-        {pill && name === null && (
-          <span
-            aria-hidden
-            className={cn("absolute rounded-lg bg-primary shadow-soft", sliding && "transition-all duration-300 ease-out motion-reduce:transition-none")}
-            style={pill}
-          />
-        )}
-        {floors.map((f) =>
-          f.id === floor.id && name !== null ? (
+      <PillTabs
+        label="Floors"
+        tabs={floors}
+        value={floor.id}
+        onPick={onShow}
+        editing={
+          name !== null && (
             <Input
-              key={f.id}
               aria-label="Floor name"
               className="h-7 w-44 motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-95"
               autoFocus
@@ -83,24 +78,9 @@ export function FloorBar({
                 }
               }}
             />
-          ) : (
-            <button
-              key={f.id}
-              type="button"
-              role="tab"
-              aria-selected={f.id === floor.id}
-              className={cn(
-                "relative h-7 max-w-44 truncate rounded-lg px-3 text-sm font-medium outline-none transition-colors duration-300 focus-visible:ring-3 focus-visible:ring-ring/50 motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-95",
-                f.id === floor.id ? "text-primary-foreground" : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
-              )}
-              data-floor-tab={f.id}
-              onClick={() => onShow(f.id)}
-            >
-              {f.name}
-            </button>
           )
-        )}
-      </div>
+        }
+      />
       <Button variant="ghost" size="sm" className={cn(LIVELY, "text-primary hover:bg-accent hover:text-primary")} once disabled={creating} onClick={onNew} data-new-floor>
         <PlusIcon data-icon="inline-start" className="motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:rotate-90" />
         New floor

@@ -120,7 +120,14 @@ const routeTree = rootRoute.addChildren([
     head: () => title("My designs"),
     component: DesignsPage,
   }),
-  createRoute({ getParentRoute: () => rootRoute, path: ROUTES.design, head: () => title("Design"), component: DesignPage }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: ROUTES.design,
+    // ?floor= is the floor shown.
+    validateSearch: (search: Record<string, unknown>): { floor?: string } => ({ floor: optionalText(search.floor) }),
+    head: () => title("Design"),
+    component: DesignPage,
+  }),
   createRoute({
     getParentRoute: () => rootRoute,
     path: ROUTES.library,
@@ -150,9 +157,7 @@ const routeTree = rootRoute.addChildren([
   createRoute({
     getParentRoute: () => rootRoute,
     path: ROUTES.plan,
-    // ?replace= the design's room which the photos generated next replace (Edit in 3D on a design's page).
-    validateSearch: (search: Record<string, unknown>): { replace?: string; automatic?: boolean } => ({
-      replace: optionalText(search.replace),
+    validateSearch: (search: Record<string, unknown>): { automatic?: boolean } => ({
       automatic: search.automatic === true || undefined,
     }),
     head: () => title("Room builder"),

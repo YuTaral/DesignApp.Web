@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { useIsMutating, useQueryClient } from "@tanstack/react-query"
 import { Link, useParams, useRouterState } from "@tanstack/react-router"
-import { ArrowLeftIcon, ImageOffIcon, LayersIcon, LayoutGridIcon, LogInIcon } from "lucide-react"
+import { ImageOffIcon, LayersIcon, LogInIcon } from "lucide-react"
 import { toast } from "sonner"
 
+import { Breadcrumbs } from "@/components/breadcrumbs"
 import { EmptyState } from "@/components/empty-state"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -18,10 +19,10 @@ import { ChangeOption, ChooseOption, DeleteOption } from "@/features/photos/phot
 import { PanoramaViewer } from "@/features/photos/panorama-viewer"
 import { PhotoViewer } from "@/features/photos/photo-viewer"
 import { RoomViewSwitch, type RoomView } from "@/features/photos/room-view-switch"
-import { RoomLoader } from "@/components/room-loader"
+import { LoaderCard } from "@/components/loader-card"
 import { chooseRoomTake, saveRoomToPlanDesign, useDeleteTake, useRoom, useRoomTakes } from "@/features/rooms/api"
 import { apiUrl, errorMessage } from "@/lib/api"
-import { BUILD_KIND, MESSAGES, QUERY_KEYS, ROOM_TYPE_NAMES, ROUTES } from "@/lib/constants"
+import { MESSAGES, QUERY_KEYS, ROOM_TYPE_NAMES, ROUTES } from "@/lib/constants"
 
 /**
  * Route `/rooms/$roomId/photos`: the photos of a room builder run, one room. The room's photo is shown large, with arrows
@@ -144,29 +145,31 @@ export function PhotosPage() {
     <div className="mx-auto grid w-full max-w-7xl flex-1 gap-4 px-4 py-4 sm:px-6 lg:grid-cols-[1fr_20rem]" data-photos-page>
       <section className="flex min-w-0 flex-col gap-3" aria-label="Photos">
         <div className="flex flex-wrap items-center gap-2">
-          {room.data.planId && (
-            <Button variant="ghost" size="sm" asChild>
-              <Link to={ROUTES.plan} params={{ planId: room.data.planId }}>
-                <ArrowLeftIcon data-icon="inline-start" />
-                Room builder
+          <Breadcrumbs trailing>
+            {signedIn && inDesign && design.data ? <Link to={ROUTES.designs}>My designs</Link> : <Link to={ROUTES.build}>Builder</Link>}
+            {signedIn && inDesign && design.data && (
+              <Link to={ROUTES.design} params={{ designId: design.data.id }} data-photos-design>
+                {design.data.name}
               </Link>
-            </Button>
-          )}
-          <h1 className="min-w-0 truncate font-sans text-sm font-medium tracking-normal">{title}</h1>
+            )}
+            {signedIn && floor && (
+              <Link to={ROUTES.design} params={{ designId: floor.designId }} search={{ floor: floor.id }}>
+                {floor.name}
+              </Link>
+            )}
+            {room.data.planId && (
+              <Link to={ROUTES.plan} params={{ planId: room.data.planId }} data-photos-room>
+                {title}
+              </Link>
+            )}
+          </Breadcrumbs>
+          <h1 className="min-w-0 truncate font-sans text-sm font-medium tracking-normal">Photos</h1>
           <div className="ml-auto flex items-center gap-2">
             {floor && (
               <Button size="sm" asChild>
-                <Link to={ROUTES.build} search={{ kind: BUILD_KIND.Floor, floor: floor.id }} data-view-floor>
+                <Link to={ROUTES.design} params={{ designId: floor.designId }} search={{ floor: floor.id }} data-view-floor>
                   <LayersIcon data-icon="inline-start" />
                   View floor
-                </Link>
-              </Button>
-            )}
-            {signedIn && inDesign && design.data && (
-              <Button variant="outline" size="sm" asChild>
-                <Link to={ROUTES.design} params={{ designId: design.data.id }} data-photos-design>
-                  <LayoutGridIcon data-icon="inline-start" />
-                  <span className="max-w-40 truncate">{design.data.name}</span>
                 </Link>
               </Button>
             )}
@@ -193,7 +196,7 @@ export function PhotosPage() {
             overlay={
               changing && (
                 <div className="absolute inset-0 grid place-items-center bg-background/45 backdrop-blur-[2px]" data-photo-changing>
-                  <RoomLoader label="Making the change" className="size-36 rounded-3xl bg-card/85 p-3 text-foreground shadow-soft" />
+                  <LoaderCard label="Making the change" />
                 </div>
               )
             }

@@ -53,7 +53,7 @@ try {
         el.dispatchEvent(new Event('input', { bubbles: true }))
       })
     } else {
-      assert.equal(await page.$('[data-photo-style], [data-photo-palette], [data-ai-switch], #photo-instructions'), null)
+      assert.equal(await page.$('[data-photo-style], [data-photo-palette], #photo-instructions'), null)
       await shot('direct-views')
       await page.setViewport({ width: 390, height: 844 })
       await sleep(500)

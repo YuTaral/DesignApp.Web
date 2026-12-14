@@ -10,18 +10,30 @@ const RISE = 18
  * @param props.delay - Seconds to wait before it starts, so blocks that enter together follow one another.
  * @param props.className - Classes for the wrapper.
  * @param props.children - What to reveal.
+ * Any `data-*` attributes go on the element.
  */
-export function Reveal({ as = "div", delay = 0, className, children }: { as?: "div" | "li"; delay?: number; className?: string; children: ReactNode }) {
+export function Reveal({
+  as = "div",
+  delay = 0,
+  className,
+  children,
+  ...data
+}: { as?: "div" | "li"; delay?: number; className?: string; children: ReactNode } & { [name: `data-${string}`]: string }) {
   const reduced = useReducedMotion()
   const Plain = as
   const Moving = as === "li" ? motion.li : motion.div
 
   if (reduced) {
-    return <Plain className={className}>{children}</Plain>
+    return (
+      <Plain {...data} className={className}>
+        {children}
+      </Plain>
+    )
   }
 
   return (
     <Moving
+      {...data}
       initial={{ opacity: 0, y: RISE }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: "0px 0px -8% 0px" }}

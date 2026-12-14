@@ -2,6 +2,7 @@ import { useRef, useState } from "react"
 import { useMutation } from "@tanstack/react-query"
 import { toast } from "sonner"
 
+import { DotLoader } from "@/components/dot-loader"
 import { uploadRoom } from "@/features/rooms/api"
 import { PhotoDropzone } from "@/features/upload/photo-dropzone"
 import { errorMessage } from "@/lib/api"
@@ -9,7 +10,6 @@ import { AI_MODE, type AiMode } from "@/lib/constants"
 import { buildPlanFromRoom } from "../api"
 import type { DesignChoice } from "../types"
 import { useOpenPhotoPlan } from "../hooks/use-open-photo-plan"
-import { RoomLoader } from "@/components/room-loader"
 
 /**
  * Building a room from a photo (the reverse of building one and photographing it): the photo is uploaded, the AI reads
@@ -51,7 +51,7 @@ export function PhotoStart({ ai, choice, floorId }: { ai?: AiMode; choice: Desig
   if (reading) {
     return (
       <div className="flex min-h-48 flex-col items-center justify-center gap-3 rounded-2xl border border-dashed p-8 text-center" role="status" data-reading-photo>
-        <RoomLoader label="Reading the room" className="size-28 text-muted-foreground" />
+        <DotLoader label="Reading the room" />
         <p className="font-medium">Reading the room…</p>
         <p className="text-sm text-muted-foreground">The AI is measuring the room and placing what it sees on a plan.</p>
       </div>

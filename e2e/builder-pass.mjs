@@ -912,7 +912,7 @@ try {
     on: [...document.querySelectorAll('[data-generate-dialog] [data-view-pick][aria-checked=true]')].map((b) => b.dataset.viewPick),
   }))
 
-  const manual = !(await page.$('[data-photo-style], [data-photo-palette], [data-photo-look], #photo-instructions, [data-ai-switch]'))
+  const manual = !(await page.$('[data-photo-style], [data-photo-palette], [data-photo-look], #photo-instructions'))
   await clickInDialog('[data-view-pick="0:Left"]')
   const confirmText = await page.$eval('[data-generate-confirm]', (b) => b.textContent.trim())
 

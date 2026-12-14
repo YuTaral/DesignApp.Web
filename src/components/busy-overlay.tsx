@@ -2,7 +2,7 @@ import { useEffect, useState } from "react"
 import { useIsMutating } from "@tanstack/react-query"
 import { useRouterState } from "@tanstack/react-router"
 
-import { DotLoader } from "@/components/dot-loader"
+import { LoaderCard } from "@/components/loader-card"
 import { useBusyStore } from "@/stores/busy-store"
 
 /** What the indicator says, also for screen readers. */
@@ -63,10 +63,7 @@ export function BusyOverlay() {
 
   return (
     <div className="busy-layer fixed inset-0 z-[100] flex cursor-progress items-center justify-center bg-background/50 backdrop-blur-[2px]" role="status" aria-live="polite" data-busy>
-      <div className="busy-card flex flex-col items-center gap-4 rounded-2xl border bg-card/95 px-8 py-6 shadow-float">
-        <DotLoader label={LOADING} />
-        <p className="text-sm font-medium text-muted-foreground">{LOADING}…</p>
-      </div>
+      <LoaderCard label={LOADING} className="busy-card" />
     </div>
   )
 }

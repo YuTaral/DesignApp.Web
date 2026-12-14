@@ -17,8 +17,19 @@ const MODES: { value: AiMode; title: string; note: string; icon: typeof Sparkles
  * @param props.value - The AI in use.
  * @param props.onChange - Picks the other AI.
  * @param props.variant - "row": in a bordered row with what each AI costs, for a dialog; "bare": just the two buttons.
+ * @param props.fakeNote - In a row, what the fake AI gives.
  */
-export function AiSwitch({ value, onChange, variant = "bare" }: { value: AiMode; onChange: (mode: AiMode) => void; variant?: "bare" | "row" }) {
+export function AiSwitch({
+  value,
+  onChange,
+  variant = "bare",
+  fakeNote = "a sample photo",
+}: {
+  value: AiMode
+  onChange: (mode: AiMode) => void
+  variant?: "bare" | "row"
+  fakeNote?: string
+}) {
   const availability = useAiAvailability().data
 
   if (!availability?.canChoose) {
@@ -65,7 +76,7 @@ export function AiSwitch({ value, onChange, variant = "bare" }: { value: AiMode;
     <div className="flex flex-col items-start justify-between gap-3 rounded-xl border bg-muted/40 p-3 sm:flex-row sm:items-center" data-ai-row>
       <div className="min-w-0">
         <p className="text-sm font-medium">AI</p>
-        <p className="text-xs text-pretty text-muted-foreground">{value === AI_MODE.Real ? "Real AI: Claude and FLUX; costs a few cents." : "Fake AI: free and instant, a sample photo."}</p>
+        <p className="text-xs text-pretty text-muted-foreground">{value === AI_MODE.Real ? "Real AI: Claude and FLUX; costs a few cents." : `Fake AI: free and instant, ${fakeNote}.`}</p>
       </div>
       {group}
     </div>

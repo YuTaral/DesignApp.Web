@@ -76,7 +76,7 @@ try {
   // 3. The design's page: one room, which can't be removed.
   await page.goto(`${WEB}/designs/${design}`, { waitUntil: 'networkidle0' })
   await until(page, () => document.body.innerText.includes('1 room'), { label: 'design page' })
-  const onlyRemove = await page.evaluate(() => document.querySelector('[aria-label="Remove Room 1"]')?.disabled)
+  const onlyRemove = await page.evaluate(() => document.querySelector('[data-design-room] [aria-label^="Remove "]')?.disabled)
 
   step('Design page shows 1 room; its only room can\'t be removed', onlyRemove === true)
   await shot('designs-page-1')
@@ -127,7 +127,7 @@ try {
   step('Edit details saves the name and description exactly', saved.name === 'Flat, final' && saved.description === 'Greens and oak', `${saved.name} / ${saved.description}`)
 
   // 7. Remove the third room: it's gone, the rest stays.
-  await page.click('[aria-label="Remove Room 3"]')
+  await page.click('main ul > li:last-child [aria-label^="Remove "]')
   await page.waitForSelector('[role=dialog]')
   await clickText('[role=dialog] button', 'Remove room')
   await noDialog()
@@ -172,39 +172,28 @@ try {
   await until(page, () => document.body.innerText.includes('3 rooms'), { label: '3 rooms again' })
   await shot('designs-add-room')
 
-  // 9c. Edit in 3D on that room asks what new photos do; Replace opens the builder saying so, and the photo made there
-  //     is a new room in the old one's place (the old one is gone from the design).
+  // 9c. Edit in 3D on that room opens the builder; the photo made there replaces the room's, keeping its place.
   // The built room is the design's last.
-  await page.click('main ul > li:last-child [data-room-photos] [data-room-view="3d"]')
-  await page.waitForSelector('main ul > li:last-child [data-edit-in-3d]')
-  await page.click('main ul > li:last-child [data-edit-in-3d]')
-  await page.waitForSelector('[data-edit-plan-dialog]')
-  const openWaits = await page.$eval('[data-open-builder]', (b) => b.disabled)
-
-  // Closed after picking Replace, the dialog opens again with nothing picked.
-  await page.click('[data-new-photos=replace]')
-  await page.keyboard.press('Escape')
-  await until(page, () => !document.querySelector('[data-edit-plan-dialog]'), { label: 'dialog closed' })
-  await page.click('main ul > li:last-child [data-edit-in-3d]')
-  await page.waitForSelector('[data-edit-plan-dialog]')
-  const freshChoice = await page.$$eval('[data-new-photos][aria-checked=true]', (picked) => picked.length === 0)
-
-  await page.click('[data-new-photos=replace]')
-  await page.click('[data-open-builder]')
-  await page.waitForSelector('[data-replace-banner]')
+  await page.click('main ul > li:last-child [data-open-design-room]')
+  await page.waitForSelector('[data-design-room-dialog] [data-room-view="3d"]')
+  await page.click('[data-design-room-dialog] [data-room-view="3d"]')
+  await page.waitForSelector('[data-design-room-dialog] [data-edit-in-3d]')
+  await page.click('[data-design-room-dialog] [data-edit-in-3d]')
   await page.waitForSelector('[data-plan-canvas]')
   await page.waitForSelector('::-p-text(Generate photo)', { timeout: 15000 })
   await page.click('::-p-text(Generate photo)')
   // The button is ready once every view's picture is drawn (the first time, after the furniture models load).
   await page.waitForSelector('[data-generate-confirm]:not([disabled])', { timeout: 30000 })
+  const warned = !!(await page.$('[data-photo-replaces]'))
+
   await page.click('[data-generate-confirm]')
   await until(page, () => location.pathname.endsWith('/photos'), { timeout: 60000, label: 'photo page after replacing' })
   const replacedBy = new URL(page.url()).pathname.split('/').at(-2)
   const afterReplace = await page.evaluate(async (id) => (await (await fetch(`/api/designs/${id}`)).json()).rooms.map((r) => r.roomId), design)
 
-  step('Edit in 3D with Replace makes the next photo a new room in the old one’s place',
-    openWaits && freshChoice && replacedBy !== builtRoom && afterReplace.length === 3 && afterReplace[withBuilt.rooms.findIndex((r) => r.roomId === builtRoom)] === replacedBy
-      && !afterReplace.includes(builtRoom), `${afterReplace.length} rooms, fresh choice ${freshChoice}`)
+  step('Edit in 3D: the next photo takes the old one’s place',
+    warned && replacedBy !== builtRoom && afterReplace.length === 3 && afterReplace[withBuilt.rooms.findIndex((r) => r.roomId === builtRoom)] === replacedBy
+      && !afterReplace.includes(builtRoom), `${afterReplace.length} rooms, warned ${warned}`)
 
   // 10. My designs: the card; phone layouts.
   await page.goto(`${WEB}/designs`, { waitUntil: 'networkidle0' })

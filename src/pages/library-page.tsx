@@ -18,7 +18,8 @@ import { useAiChoice } from "@/features/upload/use-ai-choice"
 import { apiUrl, errorMessage } from "@/lib/api"
 import { MESSAGES, ROUTES } from "@/lib/constants"
 import { isRepeatClick } from "@/lib/utils"
-import { RoomLoader } from "@/components/room-loader"
+import { DotLoader } from "@/components/dot-loader"
+import { LoaderCard } from "@/components/loader-card"
 
 /** A room whose layouts are being chosen from. */
 type Choosing = { house: LibraryDesign; room: LibraryRoom }
@@ -78,7 +79,7 @@ export function LibraryPage() {
       {target && <TargetBanner design={target} what="room" className="mt-6 max-w-2xl" />}
       {pendingLayout && (
         <p className="mt-6 flex max-w-2xl items-center gap-2 text-sm text-muted-foreground" role="status" data-reading-photo>
-          <RoomLoader label="Reading the room" className="size-10 shrink-0 text-foreground" />
+          <DotLoader label="Reading the room" className="shrink-0" />
           Reading the room: the AI is measuring it and placing what it sees on a plan…
         </p>
       )}
@@ -238,7 +239,7 @@ function HouseSection({
                 />
                 {pendingRoom === room.id && (
                   <div className="absolute inset-0 flex items-center justify-center bg-background/50">
-                    <RoomLoader label="Reading the room" className="size-20 rounded-2xl bg-card/85 p-2 text-foreground shadow-soft" />
+                    <LoaderCard label="Reading the room" className="gap-2 px-3 py-3" />
                   </div>
                 )}
               </div>
@@ -299,7 +300,7 @@ function LayoutDialog({
                       <img src={apiUrl(layout.thumbnailUrl)} alt="" loading="lazy" decoding="async" className="size-full object-cover" />
                       {pendingLayout === layout.id && (
                         <div className="absolute inset-0 flex items-center justify-center bg-background/50">
-                          <RoomLoader label="Reading the room" className="size-16 rounded-xl bg-card/85 p-1.5 text-foreground shadow-soft" />
+                          <LoaderCard label="Reading the room" className="gap-2 px-3 py-3" />
                         </div>
                       )}
                     </div>

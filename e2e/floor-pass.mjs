@@ -1,4 +1,5 @@
-// The Builder's floors: choose Room or Floor, create a floor, add rooms (new and built), arrange, turn, take off, delete.
+// The Builder's floors: guests can't have them; a design gets floors, rooms (new and built) are added, arranged, turned,
+// taken off and deleted, and the design's page shows them by floor.
 import { launch, until, WEB, signUp } from './ff.mjs'
 
 const { browser, page, log, shot } = await launch()
@@ -18,9 +19,23 @@ const click = async (selector) => {
   await page.waitForSelector(selector, { visible: true })
   await page.click(selector)
 }
-const room = async (name, width, length) => (await api('POST', '/api/plans', {
+const room = async (name, width, length, designId) => (await api('POST', '/api/plans', {
+  designId,
   name, roomType: 'LivingRoom', width, length, height: 2.6, wallColor: '#E8E2D6', floorColor: '#B89B7A', furnish: true,
 })).body
+// A free photo of a room (the 3D render, no AI): only rooms with one show in a design and on its floors.
+const photograph = (planId) => page.evaluate(async (planId) => {
+  const canvas = Object.assign(document.createElement('canvas'), { width: 1024, height: 768 })
+
+  canvas.getContext('2d').fillRect(0, 0, 1024, 768)
+  const form = new FormData()
+
+  form.append('guide', await new Promise((resolve) => canvas.toBlob(resolve, 'image/png')), 'guide.png')
+  form.append('style', 'AsBuilt')
+  form.append('look', 'Render')
+
+  return (await fetch(`/api/plans/${planId}/generate`, { method: 'POST', body: form })).status
+}, planId)
 const wide = () => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
 
 try {
@@ -36,8 +51,17 @@ try {
   await shot('builder-kind')
   step('The Builder offers a room or a floor, and the menu says Builder', kinds === 'room,floor' && nav.includes('Builder'), kinds)
 
-  // 2. Floor: nothing yet, then a floor is created.
+  // 2. A guest is asked to sign in, and the API refuses them.
   await click('[data-build-kind=floor]')
+  await page.waitForSelector('[data-floor-sign-in]')
+  step('A guest is asked to sign in for floors', (await api('GET', '/api/floors')).status === 401)
+  await signUp(page, `floor-${Date.now()}@example.com`, 'Floor-pass-1!')
+
+  // With no design yet, one is made; then a floor in it.
+  await click('[data-floor-new-design]')
+  await page.waitForSelector('[data-new-design-dialog] input')
+  await page.type('[data-new-design-dialog] input', 'Sea view flat')
+  await click('[data-new-design-save]')
   await click('[data-new-floor]')
   await page.waitForSelector('[data-floor-canvas]')
   const made = await floors()
@@ -59,12 +83,32 @@ try {
   step('A room made from the floor is on it', first.length === 1 && page.url().includes(first[0].planId), `${first.length} rooms`)
 
   // 4. The builder's back link returns to the floor.
+  // Leaving without a photo asks first; staying keeps the room.
+  await click('[data-builder-back]')
+  await page.waitForSelector('::-p-text(Leave without a photo?)')
+  await click('[role=alertdialog] button::-p-text(Cancel), [role=dialog] button::-p-text(Cancel)')
+  await page.waitForSelector('[role=dialog], [role=alertdialog]', { hidden: true })
+  step('Leaving a room without a photo asks first, and staying keeps it', page.url().includes(first[0].planId))
+  await photograph(first[0].planId)
   await click('[data-builder-back]')
   await page.waitForSelector(`[data-floor-room="${first[0].planId}"]`)
-  step('The room links back to its floor', page.url().includes('kind=floor'))
+  step('The room links back to its floor, on the design', page.url().includes(`floor=`) && page.url().includes('/designs/'))
 
+  const dropped = await room('Dropped', 3, 3, (await floors())[0].designId)
+
+  await page.goto(`${WEB}/build/${dropped.id}`, { waitUntil: 'networkidle0' })
+  await click('[data-builder-back]')
+  await page.waitForSelector('::-p-text(Leave without a photo?)')
+  await click('button::-p-text(Discard room)')
+  await until(page, () => !location.pathname.startsWith('/build/'), { label: 'left the builder' })
+  step('Discarding a room without a photo deletes it', (await api('GET', `/api/plans/${dropped.id}`)).status === 404)
+  await page.goto(`${WEB}/build?kind=floor&design=${(await floors())[0].designId}`, { waitUntil: 'networkidle0' })
+  await page.waitForSelector('[data-floor-canvas]')
   // 5. A room built earlier is added beside the first, one wall apart.
-  const built = await room('Study', 3, 4)
+  const built = await room('Study', 3, 4, (await floors())[0].designId)
+
+  await photograph(built.id)
+  await page.reload({ waitUntil: 'networkidle0' })
 
   await click('[data-add-built-room]')
   await click(`[data-built-room="${built.id}"]`)
@@ -116,16 +160,27 @@ try {
   await new Promise((resolve) => setTimeout(resolve, 800))
   step('A floor is renamed', (await floors())[0].name === 'Downstairs')
   await click('[data-new-floor]')
-  await until(page, () => document.querySelector('[data-floor-tab][aria-selected=true]')?.textContent === 'Floor 2', { label: 'second floor' })
+  await until(page, () => document.querySelector('[data-pill-tab][aria-selected=true]')?.textContent === 'Floor 2', { label: 'second floor' })
   const [down, up] = await floors()
   const twice = await api('POST', `/api/floors/${up.id}/rooms`, { planId: built.id })
   const badTurn = await api('PUT', `/api/floors/${down.id}`, { name: 'x', rooms: [{ planId: built.id, x: 0, y: 0, turn: 45 }] })
-  const blank = await api('POST', '/api/floors', { name: '   ' })
+  const blank = await api('POST', '/api/floors', { designId: down.designId, name: '   ' })
   const stranger = await api('POST', `/api/floors/${up.id}/rooms`, { planId: '00000000-0000-0000-0000-000000000001' })
+  const other = (await api('POST', '/api/designs', { name: 'Other house' })).body
+  const theirs = (await api('POST', '/api/plans', {
+    name: 'Theirs', roomType: 'LivingRoom', width: 3, length: 3, height: 2.6, wallColor: '#E8E2D6', floorColor: '#B89B7A', furnish: false,
+  })).body
+  const otherFloor = (await api('POST', '/api/floors', { designId: other.id, name: 'There' })).body
+
+  await api('POST', `/api/floors/${otherFloor.id}/rooms`, { planId: theirs.id })
+
+  const foreign = await api('POST', `/api/floors/${up.id}/rooms`, { planId: theirs.id })
+
+  step("Another design's room can't go on a floor", foreign.status === 400, `${foreign.status}`)
 
   step('A room stays on one floor, and bad input is refused', [twice, badTurn, blank, stranger].every((r) => r.status === 400),
     [twice, badTurn, blank, stranger].map((r) => r.status).join())
-  await click(`[data-floor-tab="${down.id}"]`)
+  await click(`[data-pill-tab="${down.id}"]`)
   await page.waitForSelector('[data-floor-room]')
 
   // 9. Phone, dark: nothing wider than the screen.
@@ -136,26 +191,52 @@ try {
   await shot('floor-phone-dark')
   await page.setViewport({ width: 1440, height: 900 })
 
-  // 10. Take a room off, delete a room and the floor: the rooms stay.
+  await photograph(built.id)
+  const sets = (await api('GET', `/api/designs/${down.designId}`)).body.rooms.filter((r) => r.planId === built.id).length
+
+  step('Only the latest set of photos is kept', sets === 1, `${sets}`)
+
+  // 10. The design's page shows its floors and their rooms.
+  const designId = down.designId
+
+  await page.goto(`${WEB}/designs/${designId}`, { waitUntil: 'networkidle0' })
+  await page.waitForSelector('[data-floor] [data-floor-room]')
+  const tabs = await page.$$eval('[data-pill-tab]', (els) => els.map((el) => el.textContent).join())
+  const cards = await page.$$eval('[data-design-room]', (els) => els.length)
+
+  await shot('design-floors')
+  step("The design's page groups rooms by floor", tabs === 'Downstairs,Floor 2' && cards === 2, `${tabs}; ${cards} rooms`)
+
+  await page.setViewport({ width: 375, height: 812 })
+  await new Promise((resolve) => setTimeout(resolve, 800))
+  step("On a phone the design's floors fit", await wide() <= 0, `${await wide()} px over`)
+  await shot('design-floors-phone')
+  await page.setViewport({ width: 1440, height: 900 })
+
+  // 11. Take a room off (it stays the design's), delete a room and the floor: the rooms stay.
+  await page.goto(`${WEB}/build?kind=floor&design=${designId}&floor=${down.id}`, { waitUntil: 'networkidle0' })
   await click(`[data-floor-list-room="${built.id}"]`)
   await click('[data-take-off-floor]')
   await new Promise((resolve) => setTimeout(resolve, 800))
   const left = (await floors())[0].rooms
 
+  await page.goto(`${WEB}/designs/${designId}`, { waitUntil: 'networkidle0' })
+  await page.waitForSelector(`[data-design-room="${built.id}"]`)
+  step('A room taken off stays in the design, on no floor', left.length === 1)
+
   await api('DELETE', `/api/plans/${first[0].planId}`)
   const emptied = (await floors())[0].rooms
 
-  step('Taking a room off keeps it, and a deleted room leaves its floor', left.length === 1 && emptied.length === 0
-    && (await api('GET', `/api/plans/${built.id}`)).status === 200, `${left.length} then ${emptied.length}`)
-  await page.reload({ waitUntil: 'networkidle0' })
+  step('A deleted room leaves its floor', emptied.length === 0 && (await api('GET', `/api/plans/${built.id}`)).status === 200, `${emptied.length}`)
+  await page.goto(`${WEB}/build?kind=floor&design=${designId}&floor=${down.id}`, { waitUntil: 'networkidle0' })
   await click('[data-delete-floor]')
   await click('[role=dialog] button[data-variant=destructive]')
   await until(page, () => !document.querySelector('[role=dialog]'), { label: 'deleted' })
-  step('A floor is deleted', (await floors()).length === 1)
+  step('A floor is deleted', (await floors()).filter((f) => f.designId === designId).length === 1)
 
-  // 11. A guest's floor follows them into the account they make.
-  await signUp(page, `floor-${Date.now()}@example.com`, 'Floor-pass-1!')
-  step('Signing up keeps the floors', (await floors()).length === 1)
+  // 12. Deleting a design takes its floors with it.
+  await api('DELETE', `/api/designs/${other.id}`)
+  step("A deleted design's floors are gone", (await floors()).every((f) => f.designId === designId))
 } catch (error) {
   step('The pass ran to the end', false, error.message)
   await shot('floor-failed')

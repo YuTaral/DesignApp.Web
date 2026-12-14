@@ -58,7 +58,19 @@ function useDesignChanged() {
   return (design: Design) => {
     queryClient.setQueryData(QUERY_KEYS.design(design.id), design)
     void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.designs, exact: true })
+    // A built room that loses its last photos leaves its design.
+    void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.plans, exact: true })
   }
+}
+
+/** Creates a design with no room yet, to add floors and rooms to. */
+export function useCreateDesign() {
+  const changed = useDesignChanged()
+
+  return useMutation({
+    mutationFn: (details: { name: string; description: string }) => sendJson<Design>("POST", API.designs, details),
+    onSuccess: changed,
+  })
 }
 
 /** Changes a design's name and description. */
@@ -106,6 +118,8 @@ export function useDeleteDesign() {
     onSuccess: (_, id) => {
       queryClient.removeQueries({ queryKey: QUERY_KEYS.design(id) })
       void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.designs, exact: true })
+      // Its floors went with it.
+      void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.floors })
     },
   })
 }

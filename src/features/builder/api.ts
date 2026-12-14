@@ -83,8 +83,7 @@ export function buildPlanFromRoom(roomId: string, choice: DesignChoice = {}): Pr
  * @param startYaw - Which way its views start, in degrees from its middle (`panoramaStartYaw`).
  * @param style - The photo's interior style.
  * @param instructions - The user's own extra instructions for the AI (may be empty).
- * @param run - The photo's look; the room of the plan the new room replaces in its design (Edit in 3D), missing to add
- *   a room; or a run's room to go into instead, with where each object is in its first photo, from which the AI copies
+ * @param run - The photo's look; or a run's room to go into instead, with where each object is in its first photo, from which the AI copies
  *   them (a Realistic run's 360° view, made after its views).
  * @param masks - Which object or surface each pixel of it shows (`renderPanorama`), by which the API brings the photo's
  *   colors back to the room as planned; missing to keep them as the AI made them.
@@ -98,7 +97,7 @@ export function generatePanorama(
   startYaw: number,
   style: PhotoStyle,
   instructions: string,
-  run: { look: PhotoLook; replaces?: string; roomId?: string; referenceBoxes?: ItemBox[]; ai?: AiMode; palette?: readonly string[] },
+  run: { look: PhotoLook; roomId?: string; referenceBoxes?: ItemBox[]; ai?: AiMode; palette?: readonly string[] },
   masks?: Blob
 ): Promise<Room> {
   const form = new FormData()
@@ -124,10 +123,6 @@ export function generatePanorama(
 
   if (instructions.trim()) {
     form.append("instructions", instructions.trim())
-  }
-
-  if (run.replaces) {
-    form.append("replaces", run.replaces)
   }
 
   if (run.roomId) {
@@ -176,7 +171,7 @@ export function describeObject(planId: string, description: string): Promise<Cat
  * @param shot - The view the guide was drawn from, when it isn't the plan's own (the plan keeps its own); missing for
  *   the plan's own view.
  * @param photos - The room of the run's earlier photos (missing for its first), what this photo is (its view's name),
- *   for the run's first, the room of the plan its new room replaces (missing to add a room), and for the others, where
+ *   and for the others, where
  *   each object is in the run's first photo, from which the AI copies them (the same objects and decorations in every view);
  *   and the run's look (Exact when missing).
  * @param masks - Which object or surface each pixel of the 3D view shows (`renderMaskPng`), by which the API brings the
@@ -191,7 +186,7 @@ export function generateRoom(
   seed?: number,
   boxes?: ItemBox[],
   shot?: PlanShot,
-  photos?: { roomId?: string; referenceShot?: PlanShot; note?: string; replaces?: string; referenceBoxes?: ItemBox[]; look?: PhotoLook; productReferences?: boolean; ai?: AiMode; palette?: readonly string[] },
+  photos?: { roomId?: string; referenceShot?: PlanShot; note?: string; referenceBoxes?: ItemBox[]; look?: PhotoLook; productReferences?: boolean; ai?: AiMode; palette?: readonly string[] },
   masks?: Blob
 ): Promise<Room> {
   const form = new FormData()
@@ -207,10 +202,6 @@ export function generateRoom(
 
   if (photos?.note) {
     form.append("note", photos.note)
-  }
-
-  if (photos?.replaces) {
-    form.append("replaces", photos.replaces)
   }
 
   if (photos?.referenceBoxes) {

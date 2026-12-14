@@ -22,17 +22,15 @@ async function photoScene(plan: Plan, look: PhotoLook, palette?: PhotoColors) {
  * @param plan - The room.
  * @param flush - Saves the plan now.
  * @param ai - The AI to make it with; missing for the room's own.
- * @param replaces - The room the new room replaces in its design; missing to add a room.
  * @returns The function that makes the 360° photo.
  */
-export function usePanoramaMaker(plan: Plan, flush: () => Promise<void>, ai?: AiMode, replaces?: string) {
+export function usePanoramaMaker(plan: Plan, flush: () => Promise<void>, ai?: AiMode) {
   return async (style: PhotoStyle, instructions: string, look: PhotoLook, into?: { roomId: string; reference: PlanShot }, palette?: PhotoColors) => {
     const automatic = look === PHOTO_LOOK.Automatic
     const realistic = look === PHOTO_LOOK.Realistic
     const direct = look === PHOTO_LOOK.Render
     const run = {
       look,
-      replaces: into ? undefined : replaces,
       roomId: into?.roomId,
       referenceBoxes: !direct && !automatic && into ? objectBoxes({ ...plan, ...into.reference }) : undefined,
       palette: direct ? undefined : palette,
@@ -58,20 +56,17 @@ export function usePanoramaMaker(plan: Plan, flush: () => Promise<void>, ai?: Ai
  * @param plan - The room.
  * @param flush - Saves the plan now.
  * @param ai - The AI to make it with; missing for the room's own.
- * @param replaces - The room a run's new room replaces in its design; missing to add a room.
  * @returns The function that makes a photo of one view.
  */
-export function usePhotoMaker(plan: Plan, flush: () => Promise<void>, ai?: AiMode, replaces?: string) {
+export function usePhotoMaker(plan: Plan, flush: () => Promise<void>, ai?: AiMode) {
   return async (shot: PlanShot, style: PhotoStyle, instructions: string, photos: RunPhoto, palette?: PhotoColors) => {
     const realistic = photos.look === PHOTO_LOOK.Realistic
     const direct = photos.look === PHOTO_LOOK.Render
     const automatic = photos.look === PHOTO_LOOK.Automatic
-    // Only a run's first photo makes the room, which replaces the old one.
     const run = {
       roomId: photos.roomId,
       referenceShot: automatic && photos.roomId ? photos.reference : undefined,
       note: photos.note,
-      replaces: photos.roomId ? undefined : replaces,
       referenceBoxes: !direct && !automatic && photos.reference ? objectBoxes({ ...plan, ...photos.reference }) : undefined,
       look: photos.look,
       palette: direct ? undefined : palette,

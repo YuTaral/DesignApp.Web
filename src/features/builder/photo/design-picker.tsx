@@ -5,6 +5,7 @@ import { Label } from "@/components/ui/label"
 import { NativeSelect } from "@/components/ui/native-select"
 import type { Design } from "@/features/designs/api"
 import { roomCount } from "@/features/designs/format"
+import { latestPhotos } from "@/features/designs/rooms"
 import { LIMITS } from "@/lib/constants"
 import type { NewDesign } from "../types"
 
@@ -26,12 +27,15 @@ export function DesignPicker({
   newDesign,
   onPick,
   onNew,
+  allowFull = false,
 }: {
   designs: Design[]
   designId?: string
   newDesign?: NewDesign
   onPick: (designId: string) => void
   onNew: () => void
+  /** Offers full designs too, and no room counts: for choosing a design to look at. */
+  allowFull?: boolean
 }) {
   const value = designId ?? (newDesign ? NEW : "")
 
@@ -53,11 +57,11 @@ export function DesignPicker({
               Choose the design the room goes into
             </option>
             {designs.map((design) => {
-              const full = design.rooms.length >= LIMITS.design.rooms
+              const full = !allowFull && design.rooms.length >= LIMITS.design.rooms
 
               return (
                 <option key={design.id} value={design.id} disabled={full}>
-                  {design.name} ({full ? "full" : roomCount(design.rooms.length)})
+                  {allowFull ? design.name : `${design.name} (${full ? "full" : roomCount(latestPhotos(design).length)})`}
                 </option>
               )
             })}
@@ -70,7 +74,7 @@ export function DesignPicker({
           </Button>
         )}
       </div>
-      <p className="text-xs text-muted-foreground">The room's photos go into this design.</p>
+      {!allowFull && <p className="text-xs text-muted-foreground">The room's photos go into this design.</p>}
     </div>
   )
 }
