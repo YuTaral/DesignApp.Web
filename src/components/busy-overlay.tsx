@@ -2,7 +2,7 @@ import { useEffect, useState } from "react"
 import { useIsMutating } from "@tanstack/react-query"
 import { useRouterState } from "@tanstack/react-router"
 
-import { BlueprintLoader } from "@/components/blueprint-loader"
+import { DotLoader } from "@/components/dot-loader"
 import { useBusyStore } from "@/stores/busy-store"
 
 /** What the indicator says, also for screen readers. */
@@ -15,7 +15,7 @@ const GIVE_UP_AFTER = 20000
  * The global loading indicator: while the app changes page (its code or data loading), a request a click started is out (`holdForRequest`), a mutation marked
  * `meta: { blocking: true }` runs (sign in, sign out...) or a screen holds it (`useBusyWhile`), an invisible layer
  * takes every click and the Enter and Space keys so nothing can be started twice and, if it lasts more than a moment,
- * the blueprint loader (a floor plan sketching itself, then filling with color) shows in the middle of the screen over a softened page. A
+ * the dot loader (a neon glow running along a bar of dots) shows in the middle of the screen over a softened page. A
  * quick change shows nothing but the held clicks. A hold that
  * lasts 20 seconds is let go.
  */
@@ -63,8 +63,8 @@ export function BusyOverlay() {
 
   return (
     <div className="busy-layer fixed inset-0 z-[100] flex cursor-progress items-center justify-center bg-background/50 backdrop-blur-[2px]" role="status" aria-live="polite" data-busy>
-      <div className="busy-card flex flex-col items-center gap-3 rounded-2xl border bg-card/95 px-8 pt-6 pb-5 shadow-float">
-        <BlueprintLoader label={LOADING} className="size-28 text-muted-foreground" />
+      <div className="busy-card flex flex-col items-center gap-4 rounded-2xl border bg-card/95 px-8 py-6 shadow-float">
+        <DotLoader label={LOADING} />
         <p className="text-sm font-medium text-muted-foreground">{LOADING}…</p>
       </div>
     </div>

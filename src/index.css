@@ -448,36 +448,35 @@ html[data-build-motion="enter"]::view-transition-group(room-outline) {
   animation: busy-pop 0.3s ease-out 0.3s backwards;
 }
 
-/* The blueprint loader: each line draws in turn over the first half of 2.6 s, the rooms fill with the accent, then it fades and starts again. */
-@keyframes blueprint-draw {
-  0% { stroke-dashoffset: 1; opacity: 1; }
-  45%, 88% { stroke-dashoffset: 0; opacity: 1; }
-  100% { stroke-dashoffset: 0; opacity: 0; }
+/* The dot loader: a neon glow in the accent color runs along the bar, lighting each dot in turn. */
+.dot-loader {
+  display: flex;
+  gap: 0.55rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 9999px;
+  border: 1px solid color-mix(in oklab, var(--primary) 30%, transparent);
+  background: color-mix(in oklab, var(--primary) 8%, transparent);
 }
 
-@keyframes blueprint-fill {
-  0%, 40% { opacity: 0; }
-  60%, 88% { opacity: 0.22; }
-  100% { opacity: 0; }
+.dot-loader > span {
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 9999px;
+  background: var(--primary);
+  animation: dot-glow 1.2s ease-in-out infinite;
+  animation-delay: calc(var(--n) * 0.11s - 1.2s);
 }
 
-.blueprint-line {
-  stroke-dasharray: 1;
-  animation: blueprint-draw 2.6s ease-in-out infinite;
-  animation-delay: calc(var(--n, 0) * 0.07s);
+@keyframes dot-glow {
+  0%, 75%, 100% { opacity: 0.2; transform: scale(0.75); box-shadow: 0 0 0 0 transparent; }
+  15% {
+    opacity: 1;
+    transform: scale(1.3);
+    box-shadow: 0 0 8px 2px var(--primary), 0 0 20px 7px color-mix(in oklab, var(--primary) 65%, transparent);
+  }
+  45% { opacity: 0.65; transform: scale(1); box-shadow: 0 0 6px 1px color-mix(in oklab, var(--primary) 60%, transparent); }
 }
-
-.blueprint-fill {
-  fill: var(--primary);
-  opacity: 0;
-  animation: blueprint-fill 2.6s ease-in-out infinite;
-}
-
-.blueprint-fill-b { animation-delay: 0.12s; }
-.blueprint-fill-c { animation-delay: 0.24s; }
 
 @media (prefers-reduced-motion: reduce) {
-  .blueprint-line, .blueprint-fill { animation: none; }
-  .blueprint-line { stroke-dashoffset: 0; }
-  .blueprint-fill { opacity: 0.22; }
+  .dot-loader > span { animation: none; opacity: calc(0.3 + var(--n) * 0.1); }
 }

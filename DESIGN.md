@@ -94,7 +94,8 @@ Every color, radius and shadow comes from a token. Never write a hex color or a 
   (`list-none`, `group-open:rotate-0`). No bare ▸ markers.
 - **Empty, loading, error:** `EmptyState` (`look="framed"` in a list's place, `"page"` for a whole page;
   `tone="error"` for failures, red icon tile and `role="alert"`, with a Try again or a way out). Loading: `Skeleton`
-  in the shape of what comes, `RoomLoader` for the AI's long waits, `SwatchFan` inside buttons. Error text is
+  in the shape of what comes, `RoomLoader` for the AI's long waits, `SwatchFan` inside buttons,
+  `DotLoader` (a neon glow along a bar of dots) for the app-wide busy card. Error text is
   `text-destructive`, never muted.
 - **Icons:** lucide only, `size-4` in text and buttons, `size-5` in tiles. No emoji.
 
