@@ -5,6 +5,7 @@ import { WandSparklesIcon } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { SwapIn } from "@/components/swap-in"
+import { usePlan } from "@/features/builder/api"
 import { PlanPreview } from "@/features/builder/views/plan-preview"
 import type { PhotoTake, Room } from "@/features/rooms/types"
 import { ROUTES } from "@/lib/constants"
@@ -17,6 +18,7 @@ import { RoomViewSwitch, type RoomView } from "./room-view-switch"
  * Edit (the photo page, to change or choose the photos), and the card's own buttons; then the room's
  * photo first, large, with arrows to switch, and all of them as small pictures. A switch shows the room in 3D instead,
  * as it was last saved, with a way into the room builder to change it, or its 360° photo to look around and save views of.
+ * A room the AI furnished (Automatic) has no 3D to show: its saved plan holds no objects.
  * @param props.room - The room.
  * @param props.takes - Its photos; at least one.
  * @param props.label - The room's name on the page, such as "Room 2".
@@ -41,7 +43,10 @@ export function RoomPhotos({
 }) {
   const [shownId, setShownId] = useState<string | null>(null)
   const [view, setView] = useState<RoomView>("photos")
-  const views: RoomView[] = ["photos", ...(room.planId ? (["3d"] as const) : []), ...(room.panorama ? (["360"] as const) : [])]
+  const plan = usePlan(room.planId ?? undefined)
+  // Only a plan with objects: an automatic room's furniture exists just in its photos.
+  const has3d = (plan.data?.items.length ?? 0) > 0
+  const views: RoomView[] = ["photos", ...(has3d ? (["3d"] as const) : []), ...(room.panorama ? (["360"] as const) : [])]
   const index = Math.max(0, takes.findIndex((t) => t.id === (shownId ?? room.chosenTakeId)))
   const show = (position: number) => {
     setShownId(takes[position]?.id ?? null)
