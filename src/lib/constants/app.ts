@@ -98,7 +98,6 @@ export const QUERY_KEYS = {
   library: ["library"] as const,
   palettes: ["palettes"] as const,
   plan: (id: string) => ["plans", id] as const,
-  plans: ["plans"] as const,
   catalog: (roomType: string) => ["catalog", roomType] as const,
   products: ["products"] as const,
 } as const
@@ -178,6 +177,9 @@ export const PRODUCT_PLACEMENTS = [
   { shape: ITEM_SHAPE.Cylinder, label: "On the floor, round" },
   { shape: ITEM_SHAPE.WallBox, label: "On a wall" },
 ] as const
+
+/** My designs: how many designs one page shows. */
+export const DESIGNS = { pageSize: 9 } as const
 
 /** Marking a product on a photo, and the limits of what is shared (Domain Constants.Products). */
 export const PRODUCTS = {
@@ -298,12 +300,6 @@ export const MESSAGES = {
   removeRoomText: "The room and its photos are deleted. The rest of the design stays.",
   deleteDesignTitle: (name: string) => `Delete “${name}”?`,
   deleteDesignText: (rooms: string) => `Its ${rooms}, their photos and colors are deleted for good.`,
-  deletePlanText: (photos: number) =>
-    photos === 0
-      ? "Its plan, walls and furniture are deleted for good."
-      : `Its plan, walls and furniture are deleted for good. Its ${photos === 1 ? "photo stays" : `${photos} photos stay`} in your designs, without the 3D view.`,
-  planDeleted: "Room deleted",
-  plansLoadFailed: "We couldn't load the rooms you're building",
   designSignIn: "Sign in to see this design",
   designsSignIn: "Sign in to see your designs",
   designsInAccount: "Designs are saved to your account.",

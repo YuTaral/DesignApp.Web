@@ -236,41 +236,41 @@ try {
 
   step('Deleting the design deletes its rooms', roomsGone.every((s) => s === 404), roomsGone.join(', '))
 
-  // 11b. Rooms built in 3D are listed under the designs, the last saved first, and deleted after asking.
-  const built = await page.evaluate(async () => {
-    const make = async (name) => {
-      const created = await fetch('/api/plans', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, roomType: 'Bedroom', width: 4, length: 4, height: 2.6, wallColor: '#E8E2D6', floorColor: '#B89B7A', furnish: true }),
-      })
-
-      return (await created.json()).id
+  // 11b. The designs come 9 to a page, the page is in the address, and rooms being built aren't listed.
+  await page.evaluate(async () => {
+    for (let i = 1; i <= 12; i++) {
+      const canvas = document.createElement('canvas')
+      canvas.width = 640
+      canvas.height = 480
+      const form = new FormData()
+      form.append('photo', await new Promise((resolve) => canvas.toBlob(resolve, 'image/png')), 'room.png')
+      const room = await (await fetch('/api/rooms', { method: 'POST', body: form })).json()
+      await fetch('/api/designs', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ roomId: room.id, name: `Paged ${i}` }) })
     }
-    const first = await make('Spare room')
-    const second = await make('Guest room')
-
-    return { first, second }
   })
-
   await page.goto(`${WEB}/designs`, { waitUntil: 'networkidle0' })
-  await page.waitForSelector('[data-plan-row]')
-  const listed = await page.$$eval('[data-plan-row]', (rows) => rows.map((row) => row.dataset.planRow))
+  await page.waitForSelector('[data-designs-pager]')
+  const cards = () => page.$$eval('[aria-label^="More for "]', (b) => b.length)
+  const first = await cards()
+  // Newest created first, so changing an older design doesn't move it up.
+  const newest = await page.$$eval('[aria-label^="More for "]', (b) => b.slice(0, 2).map((x) => x.getAttribute('aria-label').slice(9)))
+  await page.evaluate(async () => {
+    const older = (await (await fetch('/api/designs')).json()).find((d) => d.name === 'Paged 1')
 
-  await page.click(`[data-plan-row="${built.first}"] [data-plan-delete]`)
-  await page.waitForSelector('[role=dialog]')
-  const asked = await page.$eval('[role=dialog]', (d) => d.innerText)
+    await fetch(`/api/designs/${older.id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: older.name, description: 'edited' }) })
+  })
+  await page.reload({ waitUntil: 'networkidle0' })
+  await page.waitForSelector('[data-designs-pager]')
+  const afterEdit = await page.$$eval('[aria-label^="More for "]', (b) => b.slice(0, 2).map((x) => x.getAttribute('aria-label').slice(9)))
 
-  await clickText('[role=dialog] button', 'Delete room')
-  await noDialog()
-  await page.waitForFunction((id) => !document.querySelector(`[data-plan-row="${id}"]`), { timeout: 15000 }, built.first)
-  const gonePlan = await page.evaluate(async (id) => (await fetch(`/api/plans/${id}`)).status, built.first)
-  const left = await page.$$eval('[data-plan-row]', (rows) => rows.map((row) => row.dataset.planRow))
+  await page.click('::-p-text(Next)')
+  await until(page, () => location.search === '?page=2', { label: 'page 2' })
+  await sleep(500)
+  const second = await cards()
+  const buildingGone = !(await hasText('Rooms you’re building')) && !(await hasText("Rooms you're building"))
 
-  step('Rooms built in 3D are listed in My designs, the last saved first, and one is deleted after asking',
-    listed.slice(0, 2).join() === [built.second, built.first].join() && /Spare room/.test(asked) && gonePlan === 404
-      && !left.includes(built.first) && left.includes(built.second),
-    JSON.stringify({ listed, gonePlan, left }))
+  step('My designs shows 9 to a page, with the page in the address and no rooms being built', first === 9 && second === 3 && buildingGone && newest.join() === 'Paged 12,Paged 11' && afterEdit.join() === newest.join(),
+    `first ${first}, second ${second}, building hidden ${buildingGone}, newest ${newest}, after edit ${afterEdit}`)
 
   // 12. Sign out.
   await page.click('[aria-label=Account]')

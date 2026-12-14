@@ -384,18 +384,3 @@ export type NewDesign = { name: string; description: string }
 /** Which design a new room's photos go into: one of the user's, or a new one. */
 export type DesignChoice = { designId?: string; newDesign?: NewDesign }
 
-/** A built room in the list of the user's rooms (mirrors the API's PlanSummaryResponse). */
-export type PlanSummary = {
-  id: string
-  name: string
-  roomType: RoomType
-  /** In metres. */
-  width: number
-  length: number
-  /** How many objects are placed in it. */
-  items: number
-  /** How many rooms hold its photos. */
-  photos: number
-  designId: string | null
-  updatedAt: string
-}

@@ -57,6 +57,8 @@ Every color, radius and shadow comes from a token. Never write a hex color or a 
 - Title block: `<PageTitle eyebrow title description titleRef?>` (max `2xl` wide).
 - Exceptions: the builder (`/build/$planId`) and a room's photos fill the window; auth pages center one card
   (`max-w-sm`).
+- **My designs** shows 9 cards to a page (3 × 3 on a wide screen) (`?page=`), with Previous, "Page x of y" and Next centred under the grid
+  only when there is more than one page.
 - **Header** (`app-shell.tsx`): logo, the main pages (`NAV`: Home, Sample houses, Build a room, My designs; the
   active one highlighted), AI switch (development only), account, theme. On a phone the pages move into a menu
   (`PhoneMenu`, labeled items, the current one in `text-primary`).

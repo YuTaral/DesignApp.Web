@@ -25,7 +25,7 @@ export type Design = {
 }
 
 /**
- * Loads the account's designs, most recently changed first.
+ * Loads the account's designs, newest first.
  * @param enabled - False while no account is signed in (the API would answer 401).
  */
 export function useDesigns(enabled: boolean) {

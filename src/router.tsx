@@ -108,7 +108,18 @@ const routeTree = rootRoute.addChildren([
     },
   }),
   createRoute({ getParentRoute: () => rootRoute, path: ROUTES.photos, head: () => title("Photos"), component: PhotosPage }),
-  createRoute({ getParentRoute: () => rootRoute, path: ROUTES.designs, head: () => title("My designs"), component: DesignsPage }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: ROUTES.designs,
+    // ?page= is the page of designs shown, so Back from a design returns to it.
+    validateSearch: (search: Record<string, unknown>): { page?: number } => {
+      const page = Number(search.page)
+
+      return { page: Number.isInteger(page) && page > 1 ? page : undefined }
+    },
+    head: () => title("My designs"),
+    component: DesignsPage,
+  }),
   createRoute({ getParentRoute: () => rootRoute, path: ROUTES.design, head: () => title("Design"), component: DesignPage }),
   createRoute({
     getParentRoute: () => rootRoute,

@@ -1,38 +1,19 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useQuery } from "@tanstack/react-query"
 
 import { API, QUERY_KEYS, type AiMode, type PhotoLook, type PhotoStyle, type RoomType } from "@/lib/constants"
 import type { Room } from "@/features/rooms/types"
 import { getJson, retryUnlessMissing, sendForm, sendJson } from "@/lib/api"
-import type { CatalogObject, DesignChoice, ItemBox, NewPlan, OutlinePoint, PhotoPlan, Plan, PlanShot, PlanSummary } from "./types"
+import type { CatalogObject, DesignChoice, ItemBox, NewPlan, OutlinePoint, PhotoPlan, Plan, PlanShot } from "./types"
 
 /**
  * Loads the rooms the user builds, the most recently saved first.
  * @param enabled - Whether to load them (only for an account).
  */
-export function usePlans(enabled: boolean) {
-  return useQuery({ queryKey: QUERY_KEYS.plans, queryFn: ({ signal }) => getJson<PlanSummary[]>(API.plans, signal), enabled })
-}
-
 /** Fetch a measured layout for rendering only. Never put this snapshot in the editable plan cache. */
 export function automaticGuide(id: string, colors: readonly string[]): Promise<Plan> {
   const query = new URLSearchParams({ guidePalette: colors.join(",") })
 
   return getJson<Plan>(`${API.plan(id)}?${query}`, undefined, "no-store")
-}
-
-/** Deletes a room the user builds; its photos' rooms stay, without its 3D view. */
-export function useDeletePlan() {
-  const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: (id: string) => sendJson<void>("DELETE", API.plan(id)),
-    onSuccess: (_, id) => {
-      queryClient.removeQueries({ queryKey: QUERY_KEYS.plan(id), exact: true })
-      void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.plans, exact: true })
-      // Its photos' rooms no longer show its 3D view.
-      void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.rooms })
-    },
-  })
 }
 
 /**

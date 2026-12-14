@@ -1,6 +1,6 @@
 import { useRef, useState } from "react"
-import { Link } from "@tanstack/react-router"
-import { LayoutGridIcon, LogInIcon, MoreHorizontalIcon, PencilIcon, Trash2Icon, TriangleAlertIcon } from "lucide-react"
+import { Link, useSearch } from "@tanstack/react-router"
+import { ChevronLeftIcon, ChevronRightIcon, LayoutGridIcon, LogInIcon, MoreHorizontalIcon, PencilIcon, Trash2Icon, TriangleAlertIcon } from "lucide-react"
 
 import { EmptyState } from "@/components/empty-state"
 import { Page, PageTitle } from "@/components/page"
@@ -13,25 +13,27 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useAccount } from "@/features/account/api"
-import { PlanList } from "@/features/builder/views/plan-list"
 import { useDesigns, type Design } from "@/features/designs/api"
 import { DeleteDesignDialog, DesignCover, DesignDetailsDialog } from "@/features/designs/components"
 import { dateFormat, roomCount } from "@/features/designs/format"
 import { errorMessage } from "@/lib/api"
-import { MESSAGES, ROUTES } from "@/lib/constants"
+import { DESIGNS, MESSAGES, ROUTES } from "@/lib/constants"
 
-/** Route `/designs`: the account's designs, then the rooms it builds in 3D, or an invitation to sign in. */
+/** Route `/designs`: the account's designs, a page at a time (`?page=`), or an invitation to sign in. */
 export function DesignsPage() {
   const account = useAccount()
   const signedIn = account.data?.signedIn === true
   const designs = useDesigns(signedIn)
-  // Where the focus goes when the last built room is deleted.
-  const title = useRef<HTMLHeadingElement>(null)
+  const search = useSearch({ from: ROUTES.designs })
   const list = designs.data ?? []
+  const pages = Math.max(1, Math.ceil(list.length / DESIGNS.pageSize))
+  // A page past the end (its last design was deleted, or an old link) shows the last one.
+  const page = Math.min(search.page ?? 1, pages)
+  const shown = list.slice((page - 1) * DESIGNS.pageSize, page * DESIGNS.pageSize)
 
   return (
     <Page>
-      <PageTitle titleRef={title} title="My designs" description="Each design holds one or more rooms, each with its own colors." />
+      <PageTitle title="My designs" description="Each design holds one or more rooms, each with its own colors." />
 
       {account.isPending || (signedIn && designs.isPending) ? (
         <CardGrid>
@@ -78,14 +80,63 @@ export function DesignsPage() {
           }
         />
       ) : (
-        <CardGrid>
-          {list.map((design) => (
-            <DesignCard key={design.id} design={design} />
-          ))}
-        </CardGrid>
+        <>
+          <CardGrid>
+            {shown.map((design) => (
+              <DesignCard key={design.id} design={design} />
+            ))}
+          </CardGrid>
+          {pages > 1 && <Pager page={page} pages={pages} />}
+        </>
       )}
-      {signedIn && <PlanList afterLast={title} />}
     </Page>
+  )
+}
+
+/**
+ * The buttons to the previous and next page of designs, around where the list is.
+ * @param props.page - The page shown, from 1.
+ * @param props.pages - How many there are.
+ */
+function Pager({ page, pages }: { page: number; pages: number }) {
+  return (
+    <nav aria-label="Pages of designs" className="mt-8 flex items-center justify-center gap-3" data-designs-pager>
+      <PageLink to={page - 1} disabled={page === 1}>
+        <ChevronLeftIcon data-icon="inline-start" />
+        Previous
+      </PageLink>
+      <p className="text-sm text-muted-foreground tabular-nums" aria-live="polite">
+        Page {page} of {pages}
+      </p>
+      <PageLink to={page + 1} disabled={page === pages}>
+        Next
+        <ChevronRightIcon data-icon="inline-end" />
+      </PageLink>
+    </nav>
+  )
+}
+
+/**
+ * A button that opens a page of designs; the first page has a clean address.
+ * @param props.to - The page, from 1.
+ * @param props.disabled - Whether there is no such page.
+ * @param props.children - The label.
+ */
+function PageLink({ to, disabled, children }: { to: number; disabled: boolean; children: React.ReactNode }) {
+  if (disabled) {
+    return (
+      <Button variant="outline" disabled>
+        {children}
+      </Button>
+    )
+  }
+
+  return (
+    <Button variant="outline" asChild>
+      <Link to={ROUTES.designs} search={{ page: to > 1 ? to : undefined }}>
+        {children}
+      </Link>
+    </Button>
   )
 }
 

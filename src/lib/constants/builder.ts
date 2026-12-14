@@ -539,8 +539,6 @@ export const BUILDER = {
   trackHeadSpacing: 50,
   /** A ceiling light's mark on the plan, in cm: its bulbs' and spots' size, and its colors (a warm yellow). */
   lightMark: { bulb: 7, spot: 5, dot: 1.6, fill: "#FFE6A3", stroke: "#B7791F" },
-  /** How many built rooms My designs lists before Show all. */
-  plansShown: 8,
   /** How many steps the room builder can undo. */
   undoSteps: 100,
   /**
