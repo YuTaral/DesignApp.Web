@@ -23,7 +23,7 @@ import { drawViewPictures } from "../scene/scene-3d"
 import { ViewPicker } from "../views/view-picker"
 
 /**
- * Automatic designs use an empty room and a shared style and palette. Manual and suggested rooms
+ * Automatic photos share a measured temporary layout, style and palette. Manual and suggested rooms
  * save the captured 3D pixels directly. Only automatic views use a generated image as a reference.
  * @param props.open - Whether it is shown.
  * @param props.automatic - Start the new room with photo styles visible.
@@ -347,7 +347,7 @@ export function GenerateDialog({
                   ? "Free · 1:1 3D render"
                   : real
                     ? `Uses the real AI: about ${cents === 1 ? "1 cent" : `${cents} cents`} and a few seconds each.`
-                    : "Test mode shows the empty shell. Choose Real AI to furnish it."}
+                    : "Test mode previews the layout. Choose Real AI for a styled photo."}
               </p>
               <div className="flex flex-wrap justify-center gap-2">
                 <Button variant="outline" onClick={close} data-generate-cancel>

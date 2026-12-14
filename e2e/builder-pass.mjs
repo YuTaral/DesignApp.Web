@@ -1,5 +1,5 @@
 // The room builder, in the browser: the walls step and the floor step (a new room is furnished for its type and size
-// unless the user unticks it), then the floor plan: an object dropped from the
+// unless the user chooses Empty), then the floor plan: an object dropped from the
 // catalog lands where it is let go; dragging moves it, its corner handle resizes it, the edit dialog sizes and colors it;
 // overlapping objects are outlined; "Describe an object" (the fake AI) adds one; the plan is saved and comes back after
 // a reload; the catalog's sections collapse, and a click opens a dialog to choose an object's type, color and size;
@@ -106,18 +106,21 @@ try {
   //    windows and doors and the room's common objects.
   await page.setViewport({ width: 1440, height: 900 })
   await page.goto(`${WEB}/build`, { waitUntil: 'networkidle0' })
-  await page.click('[data-build-choice=walls]')
-  await page.waitForSelector('form[data-build-step=walls]')
+  await page.click('[data-build-choice=design]')
+  await page.waitForSelector('form[data-build-step=design]')
   // The step is in the address, so the browser's Back goes back to the two ways to start.
-  const wallsStep = new URL(page.url()).search
+  const designStep = new URL(page.url()).search
 
   await page.goBack()
-  await page.waitForSelector('[data-build-choice=walls]')
+  await page.waitForSelector('[data-build-choice=design]')
   const backToStart = new URL(page.url()).pathname + new URL(page.url()).search
 
-  await page.click('[data-build-choice=walls]')
+  await page.click('[data-build-choice=design]')
+  await page.waitForSelector('form[data-build-step=design]')
+  await page.click('label:has([data-layout=empty])')
+  await page.click('form[aria-label="New room"] button[type=submit]')
   await page.waitForSelector('form[data-build-step=walls]')
-  step('Build a room’s steps are in the address, so Back goes back a step', wallsStep === '?step=walls' && backToStart === '/build', `${wallsStep} then ${backToStart}`)
+  step('Build a room’s steps are in the address, so Back goes back a step', designStep === '?step=design' && backToStart === '/build', `${designStep} then ${backToStart}`)
   await page.select('select[aria-label="Room type"]', await page.$eval('select[aria-label="Room type"] option:nth-child(2)', (o) => o.value)) // Bedroom
   await page.select('select[aria-label="Room type"]', await page.$eval('select[aria-label="Room type"] option:nth-child(1)', (o) => o.value)) // back to Living room
   const outline = await page.$eval('[data-room-size]', (e) => e.textContent.trim())
@@ -128,9 +131,6 @@ try {
   // A tiled floor's shape is chosen with it.
   await page.waitForSelector('[data-build-floor-tiles] select')
   await page.select('[data-build-floor-tiles] select', 'Hexagon')
-  await page.click('form[aria-label="New room"] button[type=submit]')
-  await page.waitForSelector('form[data-build-step=design]')
-  await page.click('label:has([data-layout=empty])')
   await page.click('form[aria-label="New room"] button[type=submit]')
   await until(page, () => /^\/build\/[0-9a-f-]{36}$/.test(location.pathname), { label: 'plan page' })
   await page.waitForSelector('[data-plan-canvas]')

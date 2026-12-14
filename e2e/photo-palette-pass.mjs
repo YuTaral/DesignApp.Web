@@ -66,8 +66,17 @@ try {
       const send = window.fetch
       window.paletteRequests = []
       window.cameraRequests = []
+      window.guideRequests = []
       window.fetch = (input, init) => {
         const body = init?.body
+        const url = new URL(String(input), location.href)
+        if (url.searchParams.has('guidePalette')) {
+          return send(input, init).then(async response => {
+            const scene = await response.clone().json()
+            window.guideRequests.push({ palette: url.searchParams.get('guidePalette'), items: scene.items })
+            return response
+          })
+        }
         if (body instanceof FormData && /\/(generate|panorama)$/.test(String(input))) {
           if (body.get('look') !== 'Render' && body.get('ai') !== 'Fake') throw Error('Only Fake is allowed')
           window.cameraRequests.push(['view', 'corner', 'referenceView', 'referenceCorner'].map(key => body.get(key)))
@@ -82,6 +91,15 @@ try {
     assert.deepEqual(requests, automatic
       ? ['generate', 'generate', 'panorama'].map(kind => [kind, 'Automatic', 'Japandi', '#624632,#486154,#AABBCC,#B49356', 'Fake', false, 0])
       : ['panorama', 'generate', 'generate'].map(kind => [kind, 'Render', 'AsBuilt', null, null, false, 0]))
+    const guides = await page.evaluate(() => window.guideRequests)
+    if (automatic) {
+      assert.ok(guides.length > 0)
+      for (const guide of guides) {
+        assert.equal(guide.palette, '#624632,#486154,#AABBCC,#B49356')
+        assert.ok(guide.items.some(i => i.shape === 'Sofa' && i.color === '#624632'))
+        assert.deepEqual(guide.items, guides[0].items)
+      }
+    } else assert.equal(guides.length, 0)
     const cameras = await page.evaluate(() => window.cameraRequests)
     if (automatic) {
       assert.deepEqual(cameras[0].slice(2), [null, null])

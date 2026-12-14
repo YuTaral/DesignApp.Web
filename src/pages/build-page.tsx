@@ -30,20 +30,20 @@ import { starterRoom, type RoomMeasurements } from "@/features/builder/room/star
 import { BUILD_MOTION, BUILD_STEP, BUILDER, FLOOR_TYPE, LAYOUT, MESSAGES, QUERY_KEYS, ROOM_TYPE, ROOM_TYPE_NAMES, ROUTES, TILE_PATTERN, type BuildStep, type FloorType, type LayoutMode, type RoomType, type TilePattern } from "@/lib/constants"
 import { SwatchFan } from "@/components/swatch-fan"
 
-/** The steps before the floor plan: how to start, then the walls and the floor, or the photo. */
+/** The steps before the floor plan: how to start, then the design and room details, or the photo. */
 type Step = "start" | BuildStep
 
 /** Where each step comes in Build a room, to tell going forward from going back. */
-const STEP_ORDER: Record<Step, number> = { start: 0, [BUILD_STEP.Walls]: 1, [BUILD_STEP.Photo]: 1, [BUILD_STEP.Floor]: 2, [BUILD_STEP.Design]: 3 }
+const STEP_ORDER: Record<Step, number> = { start: 0, [BUILD_STEP.Design]: 1, [BUILD_STEP.Photo]: 1, [BUILD_STEP.Walls]: 2, [BUILD_STEP.Floor]: 3 }
 
 /** The two ways to start, each with what it does. */
 const STARTS = [
   {
-    step: BUILD_STEP.Walls,
+    step: BUILD_STEP.Design,
     icon: BoxIcon,
-    title: "Design in 3D, then make a photo",
-    text: "Set the walls and floor, place windows, doors and furniture on a plan, and the AI turns the 3D view into a realistic photo.",
-    action: "Start with the walls",
+    title: "Build from scratch",
+    text: "Start with an empty room, edit a suggested layout or let AI design the room from your measurements.",
+    action: "Choose a design",
   },
   {
     step: BUILD_STEP.Photo,
@@ -54,11 +54,7 @@ const STARTS = [
   },
 ] as const
 
-/**
- * Route `/build`: building a room. First the two ways to start: from scratch, or from a photo. From scratch, step 1,
- * the walls: the room type (which decides the common objects offered), the width, length and ceiling height in
- * metres, and the walls' color. Step 2, the floor: what it is made of and its color. Step 3 chooses a layout or opens photo styling. From a photo, the photo is read into a plan, which opens.
- */
+/** From scratch, the design determines whether the room needs finishes or just dimensions. */
 export function BuildPage() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -75,11 +71,13 @@ export function BuildPage() {
   const { walls, floor: defaultFloor } = starterRoom(roomType, measurements)
   const [wallColor, setWallColor] = useState<string>(BUILDER.start.wall)
   const [chosenFloor, setFloor] = useState<{ type: FloorType; color: string }>()
-  const floor = chosenFloor ?? defaultFloor
   // A tiled floor's pattern; the room default (a square grid) when not chosen.
   const [floorTiles, setFloorTiles] = useState<TilePattern | null>(null)
-  const [layout, setLayout] = useState<LayoutMode>(LAYOUT.Suggested)
+  const layout = search.layout ?? LAYOUT.Suggested
+  const setLayout = (layout: LayoutMode) => void navigate({ to: ROUTES.build, search: { ...search, layout }, replace: true, resetScroll: false })
   const automatic = layout === LAYOUT.Automatic
+  // Keep manual finishes when going Back, but never submit them for an automatic room.
+  const floor = automatic ? defaultFloor : chosenFloor ?? defaultFloor
   const [busy, setBusy] = useState(false)
 
   useBusyWhile(busy)
@@ -90,7 +88,8 @@ export function BuildPage() {
   const choice: DesignChoice = { designId: search.design, newDesign }
   // A signed-in user chooses the design first (guests have none: their rooms are kept when they sign up).
   const needsChoice = signedIn && !search.design && !newDesign
-  const step: Step = needsChoice ? "start" : (search.step ?? "start")
+  const requested = automatic && search.step === BUILD_STEP.Floor ? BUILD_STEP.Walls : search.step
+  const step: Step = needsChoice ? "start" : (requested ?? "start")
   const askingNew = asking || (signedIn && designs?.length === 0 && needsChoice && !dismissed)
 
   /** Goes back to the room type's own floor: a floor picked for another type, or for an earlier room, isn't kept. */
@@ -122,7 +121,11 @@ export function BuildPage() {
 
     try {
       const plan = await createPlan(
-        { name: name.trim(), roomType, ...walls, wallColor, floorColor: floor.color, floorType: floor.type, furnish: layout === LAYOUT.Suggested, ...choice, floorTiles: floor.type === FLOOR_TYPE.Tiles ? floorTiles : null },
+        {
+          name: name.trim(), roomType, ...walls, ...choice, furnish: layout === LAYOUT.Suggested,
+          wallColor: automatic ? BUILDER.start.wall : wallColor, floorColor: floor.color, floorType: floor.type,
+          floorTiles: !automatic && floor.type === FLOOR_TYPE.Tiles ? floorTiles : null,
+        },
         availability?.canChoose ? ai : undefined
       )
 
@@ -225,6 +228,12 @@ export function BuildPage() {
     )
   }
 
+  const design = step === BUILD_STEP.Design
+  const wallsStep = step === BUILD_STEP.Walls
+  const last = automatic ? wallsStep : step === BUILD_STEP.Floor
+  const nextLabel = automatic ? "Next: room size" : "Next: walls"
+  const finishLabel = automatic ? "Choose photo style" : "Open room"
+
   return (
     <Page>
       <form
@@ -234,21 +243,24 @@ export function BuildPage() {
         onSubmit={(event) => {
           event.preventDefault()
 
-          if (step === BUILD_STEP.Walls) {
-            setStep(BUILD_STEP.Floor)
-          } else if (step === BUILD_STEP.Floor) {
-            setStep(BUILD_STEP.Design)
-          } else if (!busy) {
+          if (busy) return
+          if (last) {
             void start()
+          } else {
+            setStep(design ? BUILD_STEP.Walls : BUILD_STEP.Floor)
           }
         }}
       >
-        <BuildProgress step={step === BUILD_STEP.Walls ? 1 : step === BUILD_STEP.Floor ? 2 : 3} />
-        {step === BUILD_STEP.Walls && <PageTitle title="Build a room" description="Set the room dimensions and wall color. Then choose the floor and how to furnish the room." />}
+        <BuildProgress step={design ? 1 : wallsStep ? 2 : 3} automatic={automatic} />
+        {design && <PageTitle title="Choose a design" description="How would you like to furnish your room?" />}
+        {wallsStep && <PageTitle title={automatic ? "Room size" : "Set the walls"} description={automatic
+          ? "Enter the floor dimensions and ceiling height. Choose your style and color palette next."
+          : "Set the room dimensions and wall color. Then choose the floor."} />}
         {step === BUILD_STEP.Floor && <PageTitle title="Choose the floor" description="Choose the floor material and color. You can change both later." />}
-        {step === BUILD_STEP.Design && <PageTitle title="Choose how to start" description={ROOM_TYPE_NAMES[roomType] + " · " + walls.width + " × " + walls.length + " m"} />}
 
-        {step === BUILD_STEP.Walls ? (
+        {design ? (
+          <LayoutChoice value={layout} onChange={setLayout} />
+        ) : wallsStep ? (
           <>
             <div className="grid gap-4 md:grid-cols-2">
               <div className="space-y-1.5">
@@ -268,9 +280,9 @@ export function BuildPage() {
               </div>
             </div>
 
-            <div className="grid items-start gap-5 md:grid-cols-2">
+            <div className={automatic ? "" : "grid items-start gap-5 md:grid-cols-2"}>
               <fieldset className="space-y-2">
-                <legend className="text-sm font-medium">Walls, in metres</legend>
+                <legend className="text-sm font-medium">{automatic ? "Room dimensions, in metres" : "Walls, in metres"}</legend>
                 <div className="grid grid-cols-3 gap-3">
                   <NumberField label="Width" step={0.1} value={walls.width} min={BUILDER.wall.min} max={BUILDER.wall.max} onCommit={(width) => setMeasurements({ ...measurements, width })} />
                   <NumberField label="Length" step={0.1} value={walls.length} min={BUILDER.wall.min} max={BUILDER.wall.max} onCommit={(length) => setMeasurements({ ...measurements, length })} />
@@ -281,54 +293,33 @@ export function BuildPage() {
                 </p>
               </fieldset>
 
-              <ColorChoice label="Walls" value={wallColor} colors={BUILDER.wallColors} onPick={setWallColor} />
-            </div>
-
-            <div className="flex flex-wrap gap-2">
-              {back("start")}
-              <Button type="submit" size="lg">
-                Next: the floor
-                <ArrowRightIcon data-icon="inline-end" />
-              </Button>
-            </div>
-          </>
-        ) : step === BUILD_STEP.Floor ? (
-          <>
-            <div className="grid items-start gap-5 md:grid-cols-2">
-              <div className="space-y-2">
-                <p className="text-sm font-medium">Floor type</p>
-                <FloorChoice value={floor.type} color={floor.color} onPick={(type) => setFloor({ ...floor, type })} />
-              </div>
-              <div className="space-y-4">
-                <FloorColorChoice type={floor.type} value={floor.color} onPick={(color) => setFloor({ ...floor, color })} />
-                {floor.type === FLOOR_TYPE.Tiles && (
-                  <div data-build-floor-tiles>
-                    <TileShapeChoice label="Tile shape" value={floorTiles} fallback={TILE_PATTERN.Grid} color={floor.color} onPick={setFloorTiles} roomDefault={false} />
-                  </div>
-                )}
-              </div>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {back(BUILD_STEP.Walls)}
-              <Button type="submit" size="lg">
-                Next: design
-                <ArrowRightIcon data-icon="inline-end" />
-              </Button>
+              {!automatic && <ColorChoice label="Walls" value={wallColor} colors={BUILDER.wallColors} onPick={setWallColor} />}
             </div>
           </>
         ) : (
-          <>
-            <LayoutChoice value={layout} onChange={setLayout} />
-            <div className="flex flex-wrap gap-2">
-              {back(BUILD_STEP.Floor)}
-              <Button type="submit" size="lg" once disabled={busy}>
-                {busy ? <SwatchFan icon="inline-start" /> : null}
-                {automatic ? "Choose photo style" : "Open room"}
-                <ArrowRightIcon data-icon="inline-end" />
-              </Button>
+          <div className="grid items-start gap-5 md:grid-cols-2">
+            <div className="space-y-2">
+              <p className="text-sm font-medium">Floor type</p>
+              <FloorChoice value={floor.type} color={floor.color} onPick={(type) => setFloor({ ...floor, type })} />
             </div>
-          </>
+            <div className="space-y-4">
+              <FloorColorChoice type={floor.type} value={floor.color} onPick={(color) => setFloor({ ...floor, color })} />
+              {floor.type === FLOOR_TYPE.Tiles && (
+                <div data-build-floor-tiles>
+                  <TileShapeChoice label="Tile shape" value={floorTiles} fallback={TILE_PATTERN.Grid} color={floor.color} onPick={setFloorTiles} roomDefault={false} />
+                </div>
+              )}
+            </div>
+          </div>
         )}
+        <div className="flex flex-wrap gap-2">
+          {back(design ? "start" : wallsStep ? BUILD_STEP.Design : BUILD_STEP.Walls)}
+          <Button key={step} type="submit" size="lg" once disabled={busy}>
+            {busy && <SwatchFan icon="inline-start" />}
+            {design ? nextLabel : last ? finishLabel : "Next: floor"}
+            <ArrowRightIcon data-icon="inline-end" />
+          </Button>
+        </div>
       </form>
 
     </Page>

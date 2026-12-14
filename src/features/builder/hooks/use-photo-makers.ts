@@ -1,9 +1,18 @@
 import { type AiMode, PHOTO_LOOK, PHOTO_STYLE, type PhotoLook, type PhotoStyle } from "@/lib/constants"
 import { paletteGuide, type PhotoColors } from "../photo/photo-palettes"
-import { generatePanorama, generateRoom } from "../api"
+import { automaticGuide, generatePanorama, generateRoom } from "../api"
 import type { Plan, PlanShot, RunPhoto } from "../types"
 import { panoramaSpot, panoramaStartYaw } from "../scene/panorama-spot"
 import { objectBoxes, renderGuide, renderMaskPng, renderPanorama } from "../scene/scene-3d"
+
+/** Resolve after flushing dimensions. Only automatic views receive temporary furniture. */
+async function photoScene(plan: Plan, look: PhotoLook, palette?: PhotoColors) {
+  if (look === PHOTO_LOOK.Automatic && palette) {
+    return automaticGuide(plan.id, palette)
+  }
+
+  return paletteGuide(plan, look === PHOTO_LOOK.Render ? undefined : palette)
+}
 
 /**
  * Makes the 360° view for Generate photo: saves the plan, draws the room's 360° 3D view from its clearest spot, and has
@@ -19,8 +28,6 @@ import { objectBoxes, renderGuide, renderMaskPng, renderPanorama } from "../scen
 export function usePanoramaMaker(plan: Plan, flush: () => Promise<void>, ai?: AiMode, replaces?: string) {
   return async (style: PhotoStyle, instructions: string, look: PhotoLook, into?: { roomId: string; reference: PlanShot }, palette?: PhotoColors) => {
     const automatic = look === PHOTO_LOOK.Automatic
-    const spot = panoramaSpot(plan)
-    const startYaw = panoramaStartYaw(plan, spot)
     const realistic = look === PHOTO_LOOK.Realistic
     const direct = look === PHOTO_LOOK.Render
     const run = {
@@ -33,7 +40,11 @@ export function usePanoramaMaker(plan: Plan, flush: () => Promise<void>, ai?: Ai
     }
 
     await flush()
-    const { guide, masks, boxes } = await renderPanorama(automatic ? plan : paletteGuide(plan, direct ? undefined : palette), spot, realistic, !direct && !automatic)
+    // Pick a clear camera position after placement, so a temporary island or bed cannot surround the lens.
+    const scene = await photoScene(plan, look, palette)
+    const spot = panoramaSpot(scene)
+    const startYaw = panoramaStartYaw(scene, spot)
+    const { guide, masks, boxes } = await renderPanorama(scene, spot, realistic || automatic, !direct && !automatic)
 
     return generatePanorama(plan.id, guide, boxes, spot, startYaw, direct ? PHOTO_STYLE.AsBuilt : style, direct ? "" : instructions, run, masks)
   }
@@ -55,7 +66,6 @@ export function usePhotoMaker(plan: Plan, flush: () => Promise<void>, ai?: AiMod
     const realistic = photos.look === PHOTO_LOOK.Realistic
     const direct = photos.look === PHOTO_LOOK.Render
     const automatic = photos.look === PHOTO_LOOK.Automatic
-    const seen = { ...paletteGuide(plan, direct || automatic ? undefined : palette), ...shot }
     // Only a run's first photo makes the room, which replaces the old one.
     const run = {
       roomId: photos.roomId,
@@ -69,13 +79,14 @@ export function usePhotoMaker(plan: Plan, flush: () => Promise<void>, ai?: AiMod
     }
 
     await flush()
-    const guide = await renderGuide(seen, realistic, direct)
+    const seen = { ...await photoScene(plan, photos.look, palette), ...shot }
+    const guide = await renderGuide(seen, realistic || automatic, direct)
 
     if (direct) {
       return generateRoom(plan.id, guide, PHOTO_STYLE.AsBuilt, "", undefined, undefined, shot, run)
     }
 
-    // An automatic design uses the shell for scale and framing. Furniture positions are unconstrained.
+    // The automatic layout exists only in the guide. It has no matching item IDs in the saved plan.
     if (automatic) {
       return generateRoom(plan.id, guide, style, instructions, photos.seed, undefined, shot, run)
     }

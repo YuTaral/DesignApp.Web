@@ -84,14 +84,14 @@ export type ItemShape = (typeof ITEM_SHAPE)[keyof typeof ITEM_SHAPE]
  * chair may be a swivel office chair: a five-star base on wheels, a gas column, a tall back and armrests.
  */
 /**
- * The steps of Build a room after its two ways to start, in the address (`/build?step=walls`) so the browser's Back
- * goes back a step: the walls, the floor, the design, or a photo to read. None is the start, choosing a way.
+ * The steps of Build a room after its two ways to start, in the address (`/build?step=design`) so the browser's Back
+ * goes back a step: the design, walls, floor, or a photo to read. None is the start, choosing a way.
  */
-export const BUILD_STEP = { Walls: "walls", Floor: "floor", Design: "design", Photo: "photo" } as const
+export const BUILD_STEP = { Design: "design", Walls: "walls", Floor: "floor", Photo: "photo" } as const
 
 export type BuildStep = (typeof BUILD_STEP)[keyof typeof BUILD_STEP]
 
-/** Automatic starts from the suggested layout and opens the photo style picker. */
+/** Automatic starts with room dimensions and opens the photo style picker. */
 export const LAYOUT = { Empty: "empty", Suggested: "suggested", Automatic: "automatic" } as const
 export type LayoutMode = (typeof LAYOUT)[keyof typeof LAYOUT]
 

@@ -13,6 +13,13 @@ export function usePlans(enabled: boolean) {
   return useQuery({ queryKey: QUERY_KEYS.plans, queryFn: ({ signal }) => getJson<PlanSummary[]>(API.plans, signal), enabled })
 }
 
+/** Fetch a measured layout for rendering only. Never put this snapshot in the editable plan cache. */
+export function automaticGuide(id: string, colors: readonly string[]): Promise<Plan> {
+  const query = new URLSearchParams({ guidePalette: colors.join(",") })
+
+  return getJson<Plan>(`${API.plan(id)}?${query}`, undefined, "no-store")
+}
+
 /** Deletes a room the user builds; its photos' rooms stay, without its 3D view. */
 export function useDeletePlan() {
   const queryClient = useQueryClient()

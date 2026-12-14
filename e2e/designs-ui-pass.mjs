@@ -144,14 +144,14 @@ try {
   await until(page, `location.pathname === '/build' && document.querySelector('[data-design-select]')?.value === '${design}'`, { label: 'design chosen' })
   const buildBanner = await page.$eval('[data-design-select]', (e) => e.selectedOptions[0].textContent.startsWith('Flat, final'))
 
-  await page.click('[data-build-choice=walls]')
+  await page.click('[data-build-choice=design]')
+  await page.waitForSelector('form[data-build-step=design]')
+  await page.click('form[aria-label="New room"] button[type=submit]')
   await page.waitForSelector('form[data-build-step=walls]')
   const stepsBanner = !(await hasText('will be added to'))
 
   await page.click('form[aria-label="New room"] button[type=submit]')
   await page.waitForSelector('form[data-build-step=floor]')
-  await page.click('form[aria-label="New room"] button[type=submit]')
-  await page.waitForSelector('form[data-build-step=design]')
   await page.click('form[aria-label="New room"] button[type=submit]')
   await until(page, () => /^\/build\/[0-9a-f-]{36}$/.test(location.pathname), { timeout: 20000, label: 'builder' })
   const builtPlan = await page.evaluate(async () => (await fetch(`/api/plans/${location.pathname.split('/').at(-1)}`)).json())

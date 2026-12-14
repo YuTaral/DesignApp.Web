@@ -1,17 +1,12 @@
 import { cn } from "cn"
 
-/** Build a room's three steps, as the progress bar names them. */
-const STEPS = ["Walls", "Floor", "Design"] as const
+/** Automatic rooms skip finishes and go straight from dimensions to photo styling. */
+export function BuildProgress({ step, automatic }: { step: 1 | 2 | 3; automatic: boolean }) {
+  const steps = automatic ? ["Design", "Room size"] : ["Design", "Walls", "Floor"]
 
-/**
- * Build a room's progress: three bars, filled up to the current step, with their names. Each fill is its own view
- * transition part (index.css), so on the next step it grows rather than just appearing.
- * @param props.step - The current step: 1 the walls, 2 the floor, 3 the design.
- */
-export function BuildProgress({ step }: { step: 1 | 2 | 3 }) {
   return (
-    <ol className="grid max-w-md grid-cols-3 gap-2" aria-label={`Step ${step} of ${STEPS.length}`} data-build-progress>
-      {STEPS.map((name, index) => {
+    <ol className={cn("grid max-w-md gap-2", automatic ? "grid-cols-2" : "grid-cols-3")} aria-label={`Step ${step} of ${steps.length}`} data-build-progress>
+      {steps.map((name, index) => {
         const done = index < step
         const current = index === step - 1
 
