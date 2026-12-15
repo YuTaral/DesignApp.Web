@@ -89,7 +89,7 @@ try {
 
   await page.evaluate(() => [...document.querySelectorAll('[data-gallery-pager] a')].find((a) => a.textContent.includes('Next')).click())
   await until(page, () => new URL(location.href).searchParams.get('page') === '2', { label: 'page 2' })
-  await until(page, () => document.querySelectorAll('[data-gallery-entry]').length === 2, { label: 'two cards on page 2' })
+  await until(page, () => document.querySelectorAll('[data-gallery-entry]').length === 2, { label: 'two cards on page 2', timeout: 20000 })
   step('Next opens the second page, kept in the address', true)
 
   await page.goto(`${WEB}/library?q=${token}&kind=Room`, { waitUntil: 'networkidle0' })

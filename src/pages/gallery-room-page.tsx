@@ -2,11 +2,11 @@ import { Link, useParams } from "@tanstack/react-router"
 
 import { Breadcrumbs } from "@/components/breadcrumbs"
 import { Page } from "@/components/page"
-import { Badge } from "@/components/ui/badge"
+import { RoomTypeBadge } from "@/components/room-type-badge"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useGalleryRoom } from "@/features/gallery/api"
 import { PhotoGrid } from "@/features/gallery/photo-grid"
-import { ROOM_TYPE_NAMES, ROUTES } from "@/lib/constants"
+import { ROUTES } from "@/lib/constants"
 import { NotShared } from "./gallery-design-page"
 
 /** Route `/library/rooms/$roomId`: one room's public photos, for anyone to view. */
@@ -38,7 +38,7 @@ export function GalleryRoomPage() {
       </Breadcrumbs>
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <h1 className="text-3xl font-semibold tracking-tight break-words sm:text-4xl">{data.title}</h1>
-        {data.roomType && <Badge variant="outline">{ROOM_TYPE_NAMES[data.roomType]}</Badge>}
+        {data.roomType && <RoomTypeBadge type={data.roomType} />}
       </div>
       <p className="mt-2 text-xs text-muted-foreground">
         {data.photos.length} {data.photos.length === 1 ? "photo" : "photos"}

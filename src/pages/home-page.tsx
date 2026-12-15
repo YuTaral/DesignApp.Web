@@ -72,7 +72,7 @@ export function HomePage() {
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4, ease: "easeOut" }}
-        className="grid items-center gap-8 rounded-3xl border bg-gradient-to-br from-accent/70 via-card to-card p-3 shadow-soft sm:p-6 lg:grid-cols-[2fr_3fr] lg:gap-8"
+        className="grid items-center gap-8 rounded-3xl border bg-gradient-to-br from-accent/70 via-card to-teal-soft/50 p-3 shadow-soft sm:p-6 lg:grid-cols-[2fr_3fr] lg:gap-8"
         aria-labelledby="build-heading"
         data-build-hero
       >
@@ -117,7 +117,7 @@ export function HomePage() {
             transition={{ duration: 0.4, delay: 0.12 + index * 0.06, ease: "easeOut" }}
             className="rounded-2xl border bg-card p-6 shadow-soft"
           >
-            <div className="mb-4 flex size-11 items-center justify-center rounded-xl bg-accent text-accent-foreground">
+            <div className={"mb-4 flex size-11 items-center justify-center rounded-xl " + (index === 1 ? "bg-teal-soft text-teal-soft-foreground" : "bg-accent text-accent-foreground")}>
               <Icon className="size-5" />
             </div>
             <h2 className="text-lg font-semibold tracking-tight">
@@ -137,7 +137,7 @@ export function HomePage() {
       {!target && (
         <section
           aria-labelledby="closing-heading"
-          className="relative overflow-hidden rounded-3xl border bg-accent px-6 py-12 text-center shadow-soft sm:px-12"
+          className="relative overflow-hidden rounded-3xl border bg-gradient-to-br from-accent via-accent to-teal-soft px-6 py-12 text-center shadow-soft sm:px-12"
           data-closing-call
         >
           <h2 id="closing-heading" className="text-3xl font-semibold tracking-tight text-balance text-accent-foreground sm:text-4xl">

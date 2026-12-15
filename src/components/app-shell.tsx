@@ -1,7 +1,8 @@
 import { HeadContent, Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router"
-import { LayoutGridIcon, LogInIcon, LogOutIcon, MenuIcon, UserRoundIcon, RulerIcon, ImagesIcon } from "lucide-react"
+import { CircleUserRoundIcon, LayoutGridIcon, LogOutIcon, MenuIcon, RulerIcon, ImagesIcon } from "lucide-react"
 import { toast } from "sonner"
 
+import { Avatar } from "@/components/avatar"
 import { BusyOverlay } from "@/components/busy-overlay"
 import { Logo } from "@/components/logo"
 import { ScrollTopButton } from "@/components/scroll-top-button"
@@ -29,7 +30,7 @@ const NAV = [
 
 /** Style of the header links; the active page's link is highlighted. */
 const navLinkClass =
-  "rounded-lg px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground data-[status=active]:bg-muted data-[status=active]:text-foreground"
+  "group flex items-center gap-1.5 rounded-full px-3.5 py-1 text-sm text-muted-foreground transition-all hover:text-foreground data-[status=active]:bg-card data-[status=active]:font-medium data-[status=active]:text-foreground data-[status=active]:shadow-soft"
 
 /** How far (px) the page scrolls before the header gets its shadow. */
 const HEADER_SHADOW_AFTER = 8
@@ -50,16 +51,19 @@ export function AppShell() {
       <header
         data-site-header
         data-scrolled={scrolled}
-        className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur-md transition-shadow duration-300 supports-[backdrop-filter]:bg-background/60 data-[scrolled=true]:shadow-soft"
+        className="sticky top-0 z-40 border-b bg-gradient-to-b from-card/90 to-background/80 backdrop-blur-md transition-shadow duration-300 supports-[backdrop-filter]:from-card/70 supports-[backdrop-filter]:to-background/60 data-[scrolled=true]:shadow-soft"
       >
+        {/* A fine line in the two accents along the header's lower edge (it sits on the border, so the height is unchanged). */}
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 -bottom-px h-px bg-gradient-to-r from-primary/0 via-primary/45 to-teal/45" />
         <div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-2 px-4 sm:px-6">
           {/* A flex box rather than an inline link, so the logo sits on the same middle line as the page links. */}
           <Link to={ROUTES.home} className="mr-2 flex items-center rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
             <Logo />
           </Link>
-          <nav className="hidden items-center gap-1 md:flex" aria-label="Main">
-            {NAV.map(({ to, label, exact }) => (
+          <nav className="hidden items-center gap-0.5 rounded-full border bg-muted/40 p-0.5 md:flex" aria-label="Main">
+            {NAV.map(({ to, label, icon: Icon, exact }) => (
               <Link key={to} to={to} search={{}} className={navLinkClass} activeOptions={{ exact, includeSearch: false }}>
+                <Icon className="size-4 transition-colors group-data-[status=active]:text-primary" aria-hidden />
                 {label}
               </Link>
             ))}
@@ -148,9 +152,9 @@ function AccountMenu() {
 
     return (
       // On a phone only its icon, so the header stays short.
-      <Button variant="ghost" size="sm" asChild>
+      <Button variant="outline" size="sm" className="rounded-full" asChild>
         <Link to={ROUTES.signIn} search={onAuthPage ? {} : { redirect: here }} aria-label="Sign in">
-          <LogInIcon data-icon="inline-start" />
+          <CircleUserRoundIcon data-icon="inline-start" />
           <span className="hidden sm:inline">Sign in</span>
         </Link>
       </Button>
@@ -160,14 +164,19 @@ function AccountMenu() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label="Account">
-          <UserRoundIcon />
+        <Button variant="ghost" size="icon" className="rounded-full hover:bg-transparent" aria-label="Account">
+          <Avatar name={account.email ?? ""} className="transition-transform group-hover/button:scale-105" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-52">
         <DropdownMenuLabel className="font-normal">
-          <span className="block text-xs text-muted-foreground">Signed in as</span>
-          <span className="block truncate font-medium">{account.email}</span>
+          <span className="flex items-center gap-2.5">
+            <Avatar name={account.email ?? ""} className="size-9" />
+            <span className="min-w-0">
+              <span className="block text-xs text-muted-foreground">Signed in as</span>
+              <span className="block truncate font-medium">{account.email}</span>
+            </span>
+          </span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>

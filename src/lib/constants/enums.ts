@@ -37,6 +37,12 @@ export const ROOM_TYPE_NAMES: Record<RoomType, string> = {
   Laundry: "Laundry room", WalkInCloset: "Walk-in closet",
 }
 
+/** Each room type's colour, as an OKLCH hue in degrees: its labels and dots in the gallery, the lists and the floor. */
+export const ROOM_TYPE_HUE: Record<RoomType, number> = {
+  LivingRoom: 65, Bedroom: 295, Kitchen: 25, Bathroom: 235, DiningRoom: 150,
+  HomeOffice: 265, KidsRoom: 350, Hallway: 100, Laundry: 185, WalkInCloset: 320,
+}
+
 /**
  * How a built room's object is drawn in 3D (Domain Constants.ItemShape). Windows and doors are in a wall; a Picture
  * (paintings, mirrors, a wall TV) and a WallBox (upper cabinets, shelves, a hood) hang on one. A FloorZone and a

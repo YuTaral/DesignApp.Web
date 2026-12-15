@@ -7,6 +7,7 @@ import { EmptyState } from "@/components/empty-state"
 import { Page, PageTitle } from "@/components/page"
 import { Pager } from "@/components/pager"
 import { PillTabs } from "@/components/pill-tabs"
+import { RoomTypeBadge } from "@/components/room-type-badge"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -292,8 +293,8 @@ function EntryCard({ entry, index }: { entry: GalleryEntry; index: number }) {
       </div>
       <div className="p-4">
         <div className="flex items-center gap-2">
-          <Badge variant="secondary">{isDesign ? "Design" : "Room"}</Badge>
-          {entry.roomType && <Badge variant="outline">{ROOM_TYPE_NAMES[entry.roomType]}</Badge>}
+          <Badge variant={isDesign ? "teal" : "secondary"}>{isDesign ? "Design" : "Room"}</Badge>
+          {entry.roomType && <RoomTypeBadge type={entry.roomType} />}
         </div>
         {/* The link covers the card, so the whole card is one target. */}
         <Link {...link} className="mt-2 block truncate font-medium outline-none after:absolute after:inset-0 after:content-[''] focus-visible:after:ring-3 focus-visible:after:ring-ring/50 focus-visible:after:rounded-2xl">

@@ -1,7 +1,7 @@
 # DesignApp design guide
 
 How the web app looks, and the rules that keep every page and dialog consistent. Read this before changing any UI;
-follow it for new pages, dialogs and controls. The look: warm stone neutrals, one terracotta accent, a display serif
+follow it for new pages, dialogs and controls. The look: warm stone neutrals, a terracotta accent with a deep-teal second accent, a display serif
 for titles, soft cards. Calm and premium, like an interior-design magazine, never busy.
 
 ## 1. Tokens (`src/index.css`)
@@ -15,11 +15,15 @@ Every color, radius and shadow comes from a token. Never write a hex color or a 
 | `card`, `popover` | cards; dialogs and menus |
 | `primary` / `primary-foreground` | terracotta accent: main buttons, step numbers, links in cards, selected borders |
 | `accent` / `accent-foreground` | soft accent fill: icon tiles, selected chips and cards, the home page's closing section |
+| `teal` / `teal-foreground`, `teal-soft` / `teal-soft-foreground` | the second accent, for secondary highlights only: the "Design" kind badge, small eyebrow labels, the middle step tile, a wash in the home hero and closing section. Never on main buttons or selected states (those stay terracotta) |
 | `muted` / `muted-foreground` | quiet fills; secondary text, hints, captions |
 | `destructive` | errors and delete |
 | `warning`, `info` | notices (something in front of the camera); the builder's blue "i" (hue 250–269: an e2e check reads it) |
 | `border`, `input`, `ring` | lines, field borders, focus rings |
 
+- **Room-type colours:** each room type has a hue (`ROOM_TYPE_HUE` in `constants/enums.ts`). Label one with
+  `RoomTypeBadge` (a soft `room-tone` label) or mark a list row with `RoomTypeDot`; never write a room-type colour by hand.
+  Use them where a room type is named (gallery badges, the floor's room list, the home strip), not as page colour.
 - Light and dark are both defined (`:root` and `.dark`); a new token needs both.
 - **Contrast:** text pairs meet WCAG AA (4.5:1) in both themes. The light terracotta is `oklch(0.55 0.15 42)` for
   that (about 5:1 for white on it and for it on the page); don't lighten it. Check a new color pair before using it.
@@ -59,9 +63,13 @@ Every color, radius and shadow comes from a token. Never write a hex color or a 
   (`max-w-sm`).
 - **My designs** shows 9 cards to a page (3 × 3 on a wide screen) (`?page=`), with Previous, "Page x of y" and Next centred under the grid
   only when there is more than one page.
-- **Header** (`app-shell.tsx`): logo, the main pages (`NAV`: Home, Sample houses, Builder, My designs; the
-  active one highlighted), AI switch (development only), account, theme. On a phone the pages move into a menu
-  (`PhoneMenu`, labeled items, the current one in `text-primary`).
+- **Header** (`app-shell.tsx`, 3.5 rem tall: other layouts count on it): the logo (a gradient tile and a serif
+  "Design**App**" with the "App" in the accent), the main pages (`NAV`: Gallery, Builder, My designs) as an icon pill
+  group where the active page is a raised card pill with a terracotta icon, account and theme as round ghost buttons. The account is an `Avatar` (the email's first letter on a terracotta-to-teal
+  gradient; a guest gets an outline "Sign in" pill); the theme button shows the chosen theme (sun, moon with a star, or
+  sun-and-moon for System, each in its own colour), and its menu rows carry the same icon in a small tinted tile. A fine terracotta-to-teal line runs along its
+  lower edge and its fill is a light card-to-page gradient. On a phone the pages move into a menu (`PhoneMenu`,
+  labeled items, the current one in `text-primary`).
 - **Footer:** on every page except the window-filling ones: logo and one line, the `NAV` links, the year.
 
 ## 4. Components

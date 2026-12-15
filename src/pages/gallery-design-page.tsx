@@ -4,14 +4,14 @@ import { ImagesIcon } from "lucide-react"
 import { Breadcrumbs } from "@/components/breadcrumbs"
 import { EmptyState } from "@/components/empty-state"
 import { Page } from "@/components/page"
-import { Badge } from "@/components/ui/badge"
+import { RoomTypeBadge } from "@/components/room-type-badge"
 import { Button } from "@/components/ui/button"
 import { Reveal } from "@/components/reveal"
 import { Skeleton } from "@/components/ui/skeleton"
 import { dateFormat, roomCount } from "@/features/designs/format"
 import { useGalleryDesign } from "@/features/gallery/api"
 import { PhotoGrid } from "@/features/gallery/photo-grid"
-import { MESSAGES, ROOM_TYPE_NAMES, ROUTES } from "@/lib/constants"
+import { MESSAGES, ROUTES } from "@/lib/constants"
 
 /** Route `/library/designs/$designId`: a public design with the photos of each of its rooms, for anyone to view. */
 export function GalleryDesignPage() {
@@ -52,7 +52,7 @@ export function GalleryDesignPage() {
             <section aria-label={room.title} data-gallery-room>
             <div className="mb-3 flex flex-wrap items-center gap-2">
               <h2 className="text-lg font-semibold">{room.title}</h2>
-              {room.roomType && <Badge variant="outline">{ROOM_TYPE_NAMES[room.roomType]}</Badge>}
+              {room.roomType && <RoomTypeBadge type={room.roomType} />}
             </div>
             <PhotoGrid photos={room.photos} title={`${data.name}, ${room.title}`} columns="two" />
             </section>

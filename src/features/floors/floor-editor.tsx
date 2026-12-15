@@ -6,6 +6,7 @@ import { ModeToggle } from "@/components/mode-toggle"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import type { OrbitPose } from "@/features/builder/scene/room-orbit"
+import { RoomTypeDot } from "@/components/room-type-badge"
 import { OrbitView } from "@/features/builder/views/orbit-view"
 import { BUILD_KIND, LIMITS, ROOM_TYPE_NAMES, ROUTES } from "@/lib/constants"
 import { AddBuiltRoomDialog } from "./add-built-room-dialog"
@@ -126,7 +127,10 @@ export function FloorEditor({ floor, floors, onOpen }: { floor: Floor; floors: F
                   data-floor-list-room={plan.id}
                   onClick={() => setChosen(chosen === plan.id ? null : plan.id)}
                 >
-                  {plan.name || ROOM_TYPE_NAMES[plan.roomType]}
+                  <span className="flex items-center gap-2">
+                    <RoomTypeDot type={plan.roomType} />
+                    <span className="truncate">{plan.name || ROOM_TYPE_NAMES[plan.roomType]}</span>
+                  </span>
                 </button>
               </li>
             ))}

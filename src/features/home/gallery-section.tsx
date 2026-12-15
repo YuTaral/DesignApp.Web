@@ -43,7 +43,7 @@ export function GallerySection() {
       <section aria-labelledby="gallery-heading" className="space-y-5" data-home-gallery>
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-sm font-medium text-primary">Gallery</p>
+            <p className="text-sm font-medium text-teal">Gallery</p>
             <h2 id="gallery-heading" className="mt-1 text-2xl font-semibold tracking-tight text-balance sm:text-3xl">
               Rooms people made and shared
             </h2>
@@ -116,7 +116,7 @@ function Tile({ entry, big, index }: { entry: GalleryEntry; big: boolean; index:
         className="absolute inset-0 size-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.07] motion-reduce:transition-none"
       />
       <div aria-hidden className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/70 via-black/25 to-transparent transition-opacity duration-300 group-hover:from-black/80" />
-      <span className="absolute top-3 left-3 rounded-full bg-background px-2.5 py-1 text-[11px] font-medium tracking-wide text-primary uppercase shadow-soft">
+      <span className={"absolute top-3 left-3 rounded-full px-2.5 py-1 text-[11px] font-medium tracking-wide uppercase shadow-soft " + (isDesign ? "bg-teal-soft text-teal-soft-foreground" : "bg-background text-primary")}>
         {isDesign ? "Design" : "Room"}
       </span>
       <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 p-4 text-white">
