@@ -8,6 +8,7 @@ import { Progress } from "@/components/ui/progress"
 import { LIMITS, MESSAGES, MIME } from "@/lib/constants"
 import { isPhotoFile } from "@/lib/photo-file"
 import { SwatchFan } from "@/components/swatch-fan"
+import { t } from "@/lib/i18n"
 
 /**
  * Checks a file before uploading.
@@ -95,16 +96,16 @@ export function PhotoDropzone({ onSelect, progress = null, onCancel }: PhotoDrop
             <ImageUpIcon className="size-6" />
           </div>
           <div className="space-y-1">
-            <p className="text-base font-medium">Drop a photo of your room</p>
-            <p className="text-sm text-muted-foreground">JPG, PNG or WebP, up to 15 MB</p>
+            <p className="text-base font-medium">{t("home.dropAPhotoOf")}</p>
+            <p className="text-sm text-muted-foreground">{t("home.jpgPngOrWebp", { mb: LIMITS.photoMegabytes })}</p>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-2">
             <Button size="lg" onClick={() => fileInput.current?.click()}>
-              Choose photo
+              {t("home.choosePhoto")}
             </Button>
             <Button size="lg" variant="outline" className="sm:hidden" onClick={() => cameraInput.current?.click()}>
               <CameraIcon data-icon="inline-start" />
-              Take photo
+              {t("home.takePhoto")}
             </Button>
           </div>
         </>
@@ -152,13 +153,13 @@ function UploadStatus({ progress, onCancel }: { progress: number; onCancel?: () 
         <SwatchFan className="size-7" />
       </div>
       <div className="w-full max-w-xs space-y-3" role="status">
-        <p className="text-base font-medium">{sent ? "Preparing your photo…" : "Uploading your photo…"}</p>
-        <Progress value={percent} aria-label="Upload progress" />
-        <p className="text-sm text-muted-foreground tabular-nums">{sent ? "Almost there" : `${percent}%`}</p>
+        <p className="text-base font-medium">{sent ? t("home.preparingPhoto") : t("home.uploadingPhoto")}</p>
+        <Progress value={percent} aria-label={t("home.uploadProgress")} />
+        <p className="text-sm text-muted-foreground tabular-nums">{sent ? t("home.almostThere") : `${percent}%`}</p>
       </div>
       {onCancel && !sent && (
         <Button variant="ghost" onClick={onCancel}>
-          Cancel
+          {t("home.cancel")}
         </Button>
       )}
     </>

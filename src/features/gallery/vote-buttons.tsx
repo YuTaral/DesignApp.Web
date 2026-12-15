@@ -8,6 +8,7 @@ import { useAccount } from "@/features/account/api"
 import { errorMessage } from "@/lib/api"
 import { MESSAGES, ROUTES, VOTE, type GalleryKind, type Vote } from "@/lib/constants"
 import { useVoteGallery, type GalleryVotes } from "./api"
+import { t } from "@/lib/i18n"
 
 /**
  * Like and dislike buttons with their counts. A guest who presses one is asked to sign in; a signed-in user's pick
@@ -27,7 +28,7 @@ export function VoteButtons({ kind, id, votes, className }: { kind: GalleryKind;
     if (!signedIn) {
       toast(MESSAGES.galleryVoteSignIn, {
         action: {
-          label: "Sign in",
+          label: t("account.signIn"),
           onClick: () => {
             void navigate({ to: ROUTES.signIn, search: { redirect: here } })
           },
@@ -41,9 +42,9 @@ export function VoteButtons({ kind, id, votes, className }: { kind: GalleryKind;
   }
 
   return (
-    <div role="group" aria-label="Like or dislike" className={cn("relative z-10 flex items-center gap-1.5", className)} data-vote-buttons>
-      <VoteButton label="Like" icon={ThumbsUpIcon} count={votes.likes} pressed={votes.mine === VOTE.Like} tone="like" disabled={vote.isPending} onPress={() => pick(VOTE.Like)} />
-      <VoteButton label="Dislike" icon={ThumbsDownIcon} count={votes.dislikes} pressed={votes.mine === VOTE.Dislike} tone="dislike" disabled={vote.isPending} onPress={() => pick(VOTE.Dislike)} />
+    <div role="group" aria-label={t("gallery.likeOrDislike")} className={cn("relative z-10 flex items-center gap-1.5", className)} data-vote-buttons>
+      <VoteButton label={t("gallery.like")} icon={ThumbsUpIcon} count={votes.likes} pressed={votes.mine === VOTE.Like} tone="like" disabled={vote.isPending} onPress={() => pick(VOTE.Like)} />
+      <VoteButton label={t("gallery.dislike")} icon={ThumbsDownIcon} count={votes.dislikes} pressed={votes.mine === VOTE.Dislike} tone="dislike" disabled={vote.isPending} onPress={() => pick(VOTE.Dislike)} />
     </div>
   )
 }

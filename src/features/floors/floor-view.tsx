@@ -16,6 +16,7 @@ import { errorMessage } from "@/lib/api"
 import { BUILD_KIND, MESSAGES, PATHS, ROUTES } from "@/lib/constants"
 import { useFloors } from "./api"
 import { FloorSection } from "./floor-section"
+import { t } from "@/lib/i18n"
 
 /**
  * The Builder's floors: choose a design, then one of its floors, to arrange its rooms on the plan view and add rooms to
@@ -48,8 +49,8 @@ export function FloorView({ designId, floorId }: { designId?: string; floorId?: 
     <NewDesignDialog
       open={naming}
       onOpenChange={setNaming}
-      text="Its floors and rooms are kept together."
-      action="Create design"
+      text={t("designs.floorsKeptTogether")}
+      action={t("designs.createDesign")}
       onSave={(details) => {
         createDesign.mutate(details, {
           onSuccess: (made) => {
@@ -65,23 +66,23 @@ export function FloorView({ designId, floorId }: { designId?: string; floorId?: 
   return (
     <Page className="space-y-6" data-build-step="floor-plan">
       <Breadcrumbs>
-        <Link to={ROUTES.build}>Builder</Link>
+        <Link to={ROUTES.build}>{t("photos.builder")}</Link>
         {design && (
           <Link to={ROUTES.design} params={{ designId: design.id }} data-floor-design>
             {design.name}
           </Link>
         )}
       </Breadcrumbs>
-      <PageTitle title="Floor plan" description="Add rooms to a design's floor and drag them next to each other." />
+      <PageTitle title={t("photos.floorPlan")} description={t("photos.addRoomsToA")} />
       {account.data && !signedIn ? (
         <EmptyState
           icon={LayoutGridIcon}
-          title="Sign in to build floors"
-          text="Floors belong to your designs. Without an account you can still build rooms."
+          title={t("photos.signInToBuild")}
+          text={t("photos.floorsBelongToYour")}
           action={
             <Button size="lg" asChild>
               <Link to={ROUTES.signIn} search={{ redirect: PATHS.floors }} data-floor-sign-in>
-                Sign in
+                {t("photos.signIn")}
               </Link>
             </Button>
           }
@@ -91,7 +92,7 @@ export function FloorView({ designId, floorId }: { designId?: string; floorId?: 
           tone="error"
           icon={AlertTriangleIcon}
           title={MESSAGES.floorsLoadFailed}
-          text="Check your connection and try again."
+          text={t("photos.checkYourConnectionAnd")}
           action={
             <Button
               onClick={() => {
@@ -99,7 +100,7 @@ export function FloorView({ designId, floorId }: { designId?: string; floorId?: 
                 void designs.refetch()
               }}
             >
-              Try again
+              {t("photos.tryAgain")}
             </Button>
           }
         />
@@ -108,12 +109,12 @@ export function FloorView({ designId, floorId }: { designId?: string; floorId?: 
       ) : !design ? (
         <EmptyState
           icon={LayoutGridIcon}
-          title="No design yet"
-          text="A design holds your floors and their rooms."
+          title={t("photos.noDesignYet")}
+          text={t("photos.aDesignHoldsYour")}
           action={
             <Button size="lg" onClick={() => setNaming(true)} data-floor-new-design>
               <PlusIcon data-icon="inline-start" />
-              New design
+              {t("photos.newDesign")}
             </Button>
           }
         />

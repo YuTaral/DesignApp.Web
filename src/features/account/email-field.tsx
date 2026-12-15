@@ -2,6 +2,7 @@ import { useId } from "react"
 
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { t } from "@/lib/i18n"
 
 /**
  * The account pages' email field, focused when the page opens.
@@ -14,7 +15,7 @@ export function EmailField({ value, onChange, invalid }: { value: string; onChan
 
   return (
     <div className="space-y-2">
-      <Label htmlFor={id}>Email</Label>
+      <Label htmlFor={id}>{t("auth.email")}</Label>
       <Input
         id={id}
         type="email"

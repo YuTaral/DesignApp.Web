@@ -9,6 +9,7 @@ import { ConfirmDialog } from "@/features/designs/components"
 import { LIMITS, MESSAGES } from "@/lib/constants"
 import { useDeleteFloor, useSaveFloor } from "./api"
 import type { Floor } from "./types"
+import { t } from "@/lib/i18n"
 
 /** How the bar's buttons move: their icons on hover, without the buttons leaving the tabs' centre line. */
 const LIVELY = "group motion-safe:transition-colors motion-safe:duration-200"
@@ -54,14 +55,14 @@ export function FloorBar({
   return (
     <div className="flex flex-wrap items-center gap-2" data-floor-bar>
       <PillTabs
-        label="Floors"
+        label={t("photos.floors")}
         tabs={floors}
         value={floor.id}
         onPick={onShow}
         editing={
           name !== null && (
             <Input
-              aria-label="Floor name"
+              aria-label={t("photos.floorName")}
               className="h-7 w-44 motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-95"
               autoFocus
               value={name}
@@ -83,15 +84,15 @@ export function FloorBar({
       />
       <Button variant="ghost" size="sm" className={cn(LIVELY, "text-primary hover:bg-accent hover:text-primary")} once disabled={creating} onClick={onNew} data-new-floor>
         <PlusIcon data-icon="inline-start" className="motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:rotate-90" />
-        New floor
+        {t("photos.newFloor")}
       </Button>
       <Button variant="ghost" size="sm" className={cn(LIVELY, "hover:bg-accent hover:text-accent-foreground")} onClick={() => setName(floor.name)} data-rename-floor>
         <PencilIcon data-icon="inline-start" className="motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:-rotate-12" />
-        Rename
+        {t("photos.rename")}
       </Button>
       <Button variant="ghost" size="sm" className={cn(LIVELY, "text-destructive hover:bg-destructive/10 hover:text-destructive")} onClick={() => setDeleting(true)} data-delete-floor>
         <Trash2Icon data-icon="inline-start" className="motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:rotate-12 motion-safe:group-hover:scale-110" />
-        Delete floor
+        {t("photos.deleteFloor")}
       </Button>
 
       <ConfirmDialog
@@ -99,7 +100,7 @@ export function FloorBar({
         onOpenChange={setDeleting}
         title={MESSAGES.deleteFloorTitle(floor.name)}
         text={MESSAGES.deleteFloorText}
-        action="Delete floor"
+        action={t("photos.deleteFloor")}
         pending={remove.isPending}
         onConfirm={() => {
           remove.mutate(floor.id, {

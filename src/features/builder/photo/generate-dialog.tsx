@@ -22,6 +22,7 @@ import { PhotoStyleChoice } from "./photo-style-choice"
 import { cameraPlaces, cameraSpotOf, walls } from "../room/room-outline"
 import { drawViewPictures } from "../scene/renders-3d"
 import { ViewPicker } from "../views/view-picker"
+import { t } from "@/lib/i18n"
 
 /**
  * Automatic photos share a measured temporary layout, style and palette. Manual and suggested rooms
@@ -271,21 +272,21 @@ export function GenerateDialog({
           <>
             <DialogHeader>
               <DialogTitle>
-                {!making ? "The photos couldn't be made" : finishing ? "Your photos are ready" : total === 1 ? "Creating your photo" : "Creating your photos"}
+                {!making ? t("builder.genFailedTitle") : finishing ? t("builder.genReadyTitle") : t(total === 1 ? "builder.genCreatingOne" : "builder.genCreatingMany")}
               </DialogTitle>
               <DialogDescription>
                 {!making
-                  ? "Try again, or pick other views."
+                  ? t("builder.genTryAgain")
                   : finishing
-                    ? "Opening them now."
-                    : "Each one appears here as soon as it's ready. This window stays open until all are made."}
+                    ? t("builder.genOpening")
+                    : t("builder.genWaiting")}
               </DialogDescription>
             </DialogHeader>
             <div className="flex items-center gap-3">
               <div
                 className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted"
                 role="progressbar"
-                aria-label="Photos made"
+                aria-label={t("builder.photosMade")}
                 aria-valuemin={0}
                 aria-valuemax={total}
                 aria-valuenow={readyCount}
@@ -306,10 +307,10 @@ export function GenerateDialog({
                     setPanoramaState(null)
                   }}
                 >
-                  Back to the views
+                  {t("builder.backToTheViews")}
                 </Button>
                 <Button onClick={close}>
-                  Close
+                  {t("builder.close")}
                 </Button>
               </DialogFooter>
             )}
@@ -317,22 +318,22 @@ export function GenerateDialog({
         ) : (
           <>
             <DialogHeader>
-              <DialogTitle>Make photos of the room</DialogTitle>
+              <DialogTitle>{t("builder.makePhotosOfThe")}</DialogTitle>
               <DialogDescription>
-                {render ? "Save the views exactly as they appear in your 3D room. No AI or styling is applied."
-                  : !automatic ? "AI makes a realistic photo of each view of your room as you built it."
-                  : "AI chooses the furnishings and layout for your " + ROOM_TYPE_NAMES[plan.roomType].toLowerCase() + ". The previews show the empty room and camera angles."}
+                {render ? t("builder.genRenderText")
+                  : !automatic ? t("builder.genRealisticText")
+                  : t("builder.genAutomaticText", { room: ROOM_TYPE_NAMES[plan.roomType].toLowerCase() })}
               </DialogDescription>
             </DialogHeader>
             {automatic && (
               <>
-                <section aria-label="Style" className="space-y-2">
-                  <StepHeading number={1}>Style</StepHeading>
+                <section aria-label={t("builder.style")} className="space-y-2">
+                  <StepHeading number={1}>{t("builder.style")}</StepHeading>
                   <PhotoStyleChoice value={style} onPick={setStyle} />
                 </section>
-                <section className="space-y-3 border-t pt-5" aria-label="Color palette">
-                  <StepHeading number={2}>Color palette</StepHeading>
-                  <p className="text-sm text-muted-foreground">Choose a palette for the furniture. Walls and floors keep their colors.</p>
+                <section className="space-y-3 border-t pt-5" aria-label={t("builder.colorPalette")}>
+                  <StepHeading number={2}>{t("builder.colorPalette")}</StepHeading>
+                  <p className="text-sm text-muted-foreground">{t("builder.chooseAPaletteFor")}</p>
                   <PhotoPaletteChoice value={palette} onPick={setPalette} />
                   <AiSwitch value={ai} onChange={onAi} variant="row" />
                 </section>
@@ -348,7 +349,7 @@ export function GenerateDialog({
                 failed={failed}
                 chosen={chosen}
                 onChoose={setChosen}
-                heading={<StepHeading number={automatic ? 3 : 1}>Pick the views</StepHeading>}
+                heading={<StepHeading number={automatic ? 3 : 1}>{t("builder.pickTheViews")}</StepHeading>}
               />
               <button
                 type="button"
@@ -363,26 +364,26 @@ export function GenerateDialog({
               >
                 <Rotate3dIcon className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />
                 <span className="space-y-0.5">
-                  <span className="block text-sm font-medium">Add a 360° view</span>
+                  <span className="block text-sm font-medium">{t("builder.addA360View")}</span>
                   <span className="block text-xs text-muted-foreground">
-                    One photo of the whole room from its clearest spot. Look around it and save any view as a photo: every view shows exactly the same room.
+                    {t("builder.onePhotoOfThe")}
                   </span>
                 </span>
               </button>
             </section>
             {automatic && (
-              <section className="space-y-3 border-t pt-5" aria-label="Details">
-                <StepHeading number={4} hint="optional">
-                  Fine-tune
+              <section className="space-y-3 border-t pt-5" aria-label={t("builder.details")}>
+                <StepHeading number={4} hint={t("builder.optional")}>
+                  {t("builder.fineTune")}
                 </StepHeading>
                 <div className="space-y-1.5">
-                  <Label htmlFor="photo-instructions">Anything else for the AI</Label>
+                  <Label htmlFor="photo-instructions">{t("builder.anythingElseForThe")}</Label>
                   <Textarea
                     id="photo-instructions"
                     rows={2}
                     value={instructions}
                     maxLength={BUILDER.instructionsLength}
-                    placeholder="Such as: warm evening light, a view of the sea through the window"
+                    placeholder={t("builder.suchAsWarmEvening")}
                     onChange={(event) => setInstructions(event.target.value)}
                   />
                 </div>
@@ -392,19 +393,19 @@ export function GenerateDialog({
             <DialogFooter pinned className="items-center sm:justify-between">
               <p className="text-xs text-muted-foreground" data-photo-cost>
                 {render
-                  ? "Free · 1:1 3D render"
+                  ? t("builder.genFree")
                   : real
-                    ? `Uses the real AI: about ${cents === 1 ? "1 cent" : `${cents} cents`} and a few seconds each.`
-                    : "Test mode previews the layout. Choose Real AI for a styled photo."}
-                {replacing && <span className="block font-medium text-foreground" data-photo-replaces>These replace the room’s current photos.</span>}
+                    ? t("builder.genCost", { count: cents })
+                    : t("builder.genTest")}
+                {replacing && <span className="block font-medium text-foreground" data-photo-replaces>{t("builder.theseReplaceTheRoom")}</span>}
               </p>
               <div className="flex flex-wrap justify-center gap-2">
                 <Button variant="outline" onClick={close} data-generate-cancel>
-                  Cancel
+                  {t("builder.cancel")}
                 </Button>
                 <Button once disabled={count === 0 || !drawn || failed} onClick={() => void start()} data-generate-confirm>
                   <ImageIcon data-icon="inline-start" />
-                  {count <= 1 ? "Generate photo" : `Generate ${count} photos`}
+                  {count <= 1 ? t("builder.generatePhoto") : t("builder.generateN", { count })}
                 </Button>
               </div>
             </DialogFooter>

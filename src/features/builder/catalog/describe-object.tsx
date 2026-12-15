@@ -11,6 +11,7 @@ import { describeObject } from "../api"
 import type { Plan } from "../types"
 import { useBuilderStore } from "../room/builder-store"
 import { SwatchFan } from "@/components/swatch-fan"
+import { t } from "@/lib/i18n"
 
 /**
  * "Describe an object": the user's words go to the AI, which answers with an object (its name, shape, size and color)
@@ -42,9 +43,9 @@ export function DescribeObject({ plan, disabled, onAdded }: { plan: Plan; disabl
   }
 
   return (
-    <section className="space-y-2" aria-label="Describe an object">
+    <section className="space-y-2" aria-label={t("builder.describeAnObject")}>
       <Label htmlFor="describe-object" className="font-medium">
-        Describe an object
+        {t("builder.describeAnObject")}
       </Label>
       <Textarea
         id="describe-object"
@@ -52,15 +53,15 @@ export function DescribeObject({ plan, disabled, onAdded }: { plan: Plan; disabl
         rows={2}
         maxLength={BUILDER.descriptionLength}
         disabled={busy || disabled}
-        placeholder="Such as: a round oak coffee table, about 90 cm"
+        placeholder={t("builder.suchAsARound")}
         onChange={(event) => setText(event.target.value)}
       />
       <Button variant="outline" className="w-full" once disabled={busy || disabled || text.trim().length === 0} onClick={() => void describe()}>
         {busy ? <SwatchFan icon="inline-start" /> : <SparklesIcon data-icon="inline-start" />}
-        Add it
+        {t("builder.addIt")}
       </Button>
       <p className="text-xs text-muted-foreground">
-        {plan.aiMode === AI_MODE.Real ? "Uses the real AI (Claude Haiku): a fraction of a cent." : null}
+        {plan.aiMode === AI_MODE.Real ? t("builder.realAiNote") : null}
       </p>
       {disabled && (
         <p className="flex items-center gap-1.5 text-xs text-muted-foreground">

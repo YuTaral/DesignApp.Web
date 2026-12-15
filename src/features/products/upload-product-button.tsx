@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button"
 import { LIMITS, MESSAGES } from "@/lib/constants"
 import { isPhotoFile } from "@/lib/photo-file"
 import { useProductSession } from "./product-session"
+import { t } from "@/lib/i18n"
 
 /**
  * "Upload": picks a photo and opens the Upload screen to mark the products in it. Signed-out visitors are asked to sign in.
@@ -55,7 +56,7 @@ export function UploadProductButton({ className, onPicked }: { className?: strin
     <>
       <Button variant="outline" className={cn("border-primary dark:border-primary", className)} onClick={choose} data-upload-product>
         <CameraIcon data-icon="inline-start" />
-        Upload
+        {t("builder.upload")}
       </Button>
       <input ref={input} type="file" accept="image/*" className="hidden" onChange={(e) => picked(e.target.files)} data-upload-product-input />
     </>

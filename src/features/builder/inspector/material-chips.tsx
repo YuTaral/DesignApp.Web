@@ -1,5 +1,6 @@
 import { BUILDER } from "@/lib/constants"
 import { ChoiceChips } from "./choice-chips"
+import { t } from "@/lib/i18n"
 
 /**
  * What an object is made of, as chips: the materials offered, then "None" (its color alone says). Hidden when there
@@ -17,7 +18,7 @@ export function MaterialChips({ materials, value, onPick }: { materials: string[
 
   return (
     <ChoiceChips
-      label="Material"
+      label={t("builder.material")}
       chips={chips}
       value={value || BUILDER.none}
       onPick={(material) => onPick(material === BUILDER.none ? "" : material)}

@@ -12,6 +12,7 @@ import { PasswordField } from "@/features/account/password-field"
 import { errorMessage } from "@/lib/api"
 import { safeRedirect } from "@/lib/redirect"
 import { ROUTES } from "@/lib/constants"
+import { t } from "@/lib/i18n"
 
 /** The routes' search parameters (`?redirect=`). */
 const signInRoute = getRouteApi("/sign-in")
@@ -43,14 +44,14 @@ function AuthPage({ mode, redirect }: { mode: "sign-in" | "sign-up"; redirect?: 
     return (
       <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center px-4 py-12">
         <div className="rounded-2xl border bg-card p-6 text-center shadow-soft sm:p-8">
-          <h1 className="text-2xl font-semibold tracking-tight">You're signed in</h1>
-          <p className="mt-1 truncate text-sm text-muted-foreground">as {account.email}</p>
+          <h1 className="text-2xl font-semibold tracking-tight">{t("auth.signedIn")}</h1>
+          <p className="mt-1 truncate text-sm text-muted-foreground">{t("auth.signedInAs", { email: account.email ?? "" })}</p>
           <div className="mt-6 grid gap-2">
             <Button size="lg" asChild>
-              <Link to={safeRedirect(redirect)}>Continue</Link>
+              <Link to={safeRedirect(redirect)}>{t("auth.continue")}</Link>
             </Button>
             <Button variant="ghost" once disabled={signOut.isPending} onClick={() => signOut.mutate()}>
-              Use another account
+              {t("auth.useAnotherAccount")}
             </Button>
           </div>
         </div>
@@ -64,22 +65,22 @@ function AuthPage({ mode, redirect }: { mode: "sign-in" | "sign-up"; redirect?: 
 /** The texts of each mode. */
 const copy = {
   "sign-in": {
-    title: "Welcome back",
-    text: "Sign in to see your saved designs on any device.",
-    submit: "Sign in",
-    busy: "Signing in…",
-    done: "Signed in",
-    switchText: "New to DesignApp?",
-    switchLink: "Create an account",
+    title: "auth.welcomeBack",
+    text: "auth.welcomeText",
+    submit: "account.signIn",
+    busy: "auth.signingIn",
+    done: "auth.signedInDone",
+    switchText: "auth.newToApp",
+    switchLink: "title.signUp",
   },
   "sign-up": {
-    title: "Create your account",
-    text: "Save your designs and open them on any device. Rooms you're editing in this browser come with you.",
-    submit: "Create account",
-    busy: "Creating your account…",
-    done: "Account created",
-    switchText: "Already have an account?",
-    switchLink: "Sign in",
+    title: "auth.createYourAccount",
+    text: "auth.createText",
+    submit: "auth.createAccount",
+    busy: "auth.creatingAccount",
+    done: "auth.accountCreated",
+    switchText: "auth.haveAccount",
+    switchLink: "account.signIn",
   },
 } as const
 
@@ -107,7 +108,7 @@ function AuthForm({ mode, redirect, onSubmitted }: { mode: "sign-in" | "sign-up"
       { email: email.trim(), password },
       {
         onSuccess: () => {
-          toast.success(text.done)
+          toast.success(t(text.done))
           router.history.push(safeRedirect(redirect))
         },
       },
@@ -115,30 +116,30 @@ function AuthForm({ mode, redirect, onSubmitted }: { mode: "sign-in" | "sign-up"
   }
 
   return (
-    <AuthCard title={text.title} text={text.text}>
+    <AuthCard title={t(text.title)} text={t(text.text)}>
       <form className="mt-6 space-y-4" onSubmit={onSubmit} noValidate>
         <EmailField value={email} onChange={setEmail} invalid={error !== null} />
-        <PasswordField label="Password" value={password} onChange={setPassword} isNew={mode === "sign-up"} invalid={error !== null} />
+        <PasswordField label={t("auth.password")} value={password} onChange={setPassword} isNew={mode === "sign-up"} invalid={error !== null} />
         {mode === "sign-in" && (
           <p className="-mt-2 text-right text-sm">
             <Link to={ROUTES.forgotPassword} className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
-              Forgot password?
+              {t("auth.forgotPassword")}
             </Link>
           </p>
         )}
-        <FormEnd error={error} pending={submit.isPending} label={text.submit} busy={text.busy} />
+        <FormEnd error={error} pending={submit.isPending} label={t(text.submit)} busy={t(text.busy)} />
       </form>
 
-      <GoogleButton redirect={redirect} done={text.done} onSubmitted={onSubmitted} />
+      <GoogleButton redirect={redirect} done={t(text.done)} onSubmitted={onSubmitted} />
 
       <p className="mt-6 text-center text-sm text-muted-foreground">
-        {text.switchText}{" "}
+        {t(text.switchText)}{" "}
         <Link
           to={mode === "sign-in" ? "/sign-up" : "/sign-in"}
           search={redirect ? { redirect } : {}}
           className="font-medium text-foreground underline-offset-4 hover:underline"
         >
-          {text.switchLink}
+          {t(text.switchLink)}
         </Link>
       </p>
     </AuthCard>

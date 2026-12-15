@@ -31,6 +31,7 @@ import { ViewArea } from "@/features/builder/views/view-area"
 import { AI_MODE, MESSAGES, ROUTES } from "@/lib/constants"
 import { useFloors } from "@/features/floors/api"
 import { LoaderCard } from "@/components/loader-card"
+import { t } from "@/lib/i18n"
 
 
 /**
@@ -61,7 +62,7 @@ export function PlanPage() {
         text={MESSAGES.planMaybeDeleted}
         action={
           <Button size="lg" asChild>
-            <Link to={ROUTES.designs}>My designs</Link>
+            <Link to={ROUTES.designs}>{t("photos.myDesigns")}</Link>
           </Button>
         }
       />
@@ -71,7 +72,7 @@ export function PlanPage() {
   if (!plan || plan.id !== planId) {
     return (
       <div className="grid flex-1 place-items-center">
-        <LoaderCard label="Opening the room" />
+        <LoaderCard label={t("photos.openingTheRoom")} />
       </div>
     )
   }
@@ -127,7 +128,7 @@ function Builder({ plan }: { plan: Plan }) {
       onOpenChange={(open) => !open && leaving.stay()}
       title={MESSAGES.discardRoomTitle}
       text={MESSAGES.discardRoomText}
-      action="Discard room"
+      action={t("photos.discardRoom")}
       pending={false}
       onConfirm={() => {
         void leaving.discard()
@@ -136,7 +137,7 @@ function Builder({ plan }: { plan: Plan }) {
     <ProductNav />
     <div inert={onUploadPage} className={cn("flex w-full flex-1 flex-col gap-4 px-3 py-4 transition-[transform,opacity,filter] duration-500 ease-out motion-reduce:transition-opacity lg:gap-3 lg:px-2 lg:flex-none lg:flex-row lg:overflow-hidden", onUploadPage && "pointer-events-none -translate-x-10 scale-[0.98] opacity-0 blur-sm", covered && "invisible", uploading ? "lg:h-[calc(100dvh-3.5rem-2.5rem-2px)]" : "lg:h-[calc(100dvh-3.5rem-1px)]")}>
       {/* On phones keep selections and wall and ceiling settings next to the view, ahead of the long catalog. */}
-      <aside aria-label="Objects" className="order-2 rounded-2xl border bg-card p-4 shadow-soft lg:order-none lg:w-60 lg:p-3 lg:shrink-0 lg:overflow-y-auto lg:[scrollbar-gutter:stable]">
+      <aside aria-label={t("photos.objects")} className="order-2 rounded-2xl border bg-card p-4 shadow-soft lg:order-none lg:w-60 lg:p-3 lg:shrink-0 lg:overflow-y-auto lg:[scrollbar-gutter:stable]">
         <CatalogPanel plan={plan} wall={view === "wall" ? wall : null} roomObjects={view === "plan" || view === "wall"} />
       </aside>
 
@@ -156,9 +157,9 @@ function Builder({ plan }: { plan: Plan }) {
         {/* The 3D view needs room for its 4:3 picture and the choices under it, which wrap on a phone. */}
         <ViewArea plan={plan} view={view} wall={wall} shaping={shaping} onWall={showWall} onOpen={open} />
         <p className="text-xs text-muted-foreground">
-          {autoDesign ? "Automatic design adds furniture to the photos. Place an object to use your own 3D layout instead."
-            : plan.items.length === 0 ? "Add furniture to save a view of the room."
-            : photoAi.sent === AI_MODE.Real ? "Photograph the selected 3D views with the real AI." : "Save the selected 3D views for free."}
+          {autoDesign ? t("photos.hintAuto")
+            : plan.items.length === 0 ? t("photos.hintNoItems")
+            : photoAi.sent === AI_MODE.Real ? t("photos.hintReal") : t("photos.hintFree")}
         </p>
       </section>
 
@@ -184,7 +185,7 @@ function Builder({ plan }: { plan: Plan }) {
         }}
       />
 
-      <aside aria-label="Inspector" className={cn("rounded-2xl border bg-card p-4 shadow-soft lg:order-none lg:w-72 lg:p-3 lg:shrink-0 lg:overflow-y-auto lg:[scrollbar-gutter:stable]",
+      <aside aria-label={t("photos.inspector")} className={cn("rounded-2xl border bg-card p-4 shadow-soft lg:order-none lg:w-72 lg:p-3 lg:shrink-0 lg:overflow-y-auto lg:[scrollbar-gutter:stable]",
         opening || view === "wall" || view === "ceiling" ? "order-1" : "order-3")}>
         <Inspector plan={plan} focus={view === "plan" && shaping ? "shape" : view} shownWall={view === "wall" ? wall : null} onShowWall={showWall} onPlan={() => open("plan")} />
       </aside>

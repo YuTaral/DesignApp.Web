@@ -20,6 +20,7 @@ import { MESSAGES, ROUTES } from "@/lib/constants"
 import { isRepeatClick } from "@/lib/utils"
 import { DotLoader } from "@/components/dot-loader"
 import { LoaderCard } from "@/components/loader-card"
+import { t, tryT } from "@/lib/i18n"
 
 /** A room whose layouts are being chosen from. */
 type Choosing = { house: LibraryDesign; room: LibraryRoom }
@@ -72,15 +73,15 @@ export function SamplesPage() {
   return (
     <Page>
       <PageTitle
-        title="Sample houses"
-        description="No photo at hand? Pick a room here: the AI reads its photo into a 3D plan you can rearrange, refurnish and restyle."
+        title={t("photos.sampleHouses")}
+        description={t("photos.noPhotoAtHand")}
       />
 
       {target && <TargetBanner design={target} what="room" className="mt-6 max-w-2xl" />}
       {pendingLayout && (
         <p className="mt-6 flex max-w-2xl items-center gap-2 text-sm text-muted-foreground" role="status" data-reading-photo>
-          <DotLoader label="Reading the room" className="shrink-0" />
-          Reading the room: the AI is measuring it and placing what it sees on a plan…
+          <DotLoader label={t("photos.readingTheRoom")} className="shrink-0" />
+          {t("photos.readingTheRoomThe")}
         </p>
       )}
 
@@ -99,7 +100,7 @@ export function SamplesPage() {
           text={errorMessage(library.error)}
           action={
             <Button size="lg" onClick={() => void library.refetch()}>
-              Try again
+              {t("photos.tryAgain")}
             </Button>
           }
         />
@@ -109,7 +110,7 @@ export function SamplesPage() {
       )}
 
       {library.data && !opened && (
-        <ul className="mt-8 grid gap-5 md:grid-cols-2" aria-label="Sample houses">
+        <ul className="mt-8 grid gap-5 md:grid-cols-2" aria-label={t("photos.sampleHouses")}>
           {library.data.map((house) => (
             <li key={house.id}>
               <HouseCard house={house} designId={designId} />
@@ -123,7 +124,7 @@ export function SamplesPage() {
           <Button variant="ghost" size="sm" className="mt-6 -ml-2" asChild>
             <Link to={ROUTES.samples} search={{ design: designId }}>
               <ArrowLeftIcon data-icon="inline-start" />
-              All houses
+              {t("photos.allHouses")}
             </Link>
           </Button>
           <HouseSection
@@ -172,12 +173,12 @@ function HouseCard({ house, designId }: { house: LibraryDesign; designId: string
       </div>
       <div className="p-4 sm:p-5">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-lg font-semibold">{house.name}</h2>
-          <Badge variant="secondary">{house.style}</Badge>
+          <h2 className="text-lg font-semibold">{houseName(house)}</h2>
+          <Badge variant="secondary">{houseStyle(house)}</Badge>
         </div>
-        <p className="mt-1 text-sm text-pretty text-muted-foreground">{house.description}</p>
+        <p className="mt-1 text-sm text-pretty text-muted-foreground">{houseText(house)}</p>
         <p className="mt-3 flex items-center gap-1 text-sm font-medium text-primary">
-          {house.rooms.length} rooms · {layouts} layouts
+          {t("photos.roomsLayouts", { rooms: house.rooms.length, layouts })}
           <ArrowRightIcon className="size-4 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" aria-hidden />
         </p>
       </div>
@@ -210,11 +211,11 @@ function HouseSection({
           <div className="flex flex-wrap items-center gap-2">
             <HouseIcon className="size-5 text-primary" aria-hidden />
             <h2 id={`house-${house.id}`} className="text-xl font-semibold">
-              {house.name}
+              {houseName(house)}
             </h2>
-            <Badge variant="secondary">{house.style}</Badge>
+            <Badge variant="secondary">{houseStyle(house)}</Badge>
           </div>
-          <p className="mt-1 text-sm text-pretty text-muted-foreground">{house.description}</p>
+          <p className="mt-1 text-sm text-pretty text-muted-foreground">{houseText(house)}</p>
         </div>
       </div>
 
@@ -225,7 +226,7 @@ function HouseSection({
               type="button"
               onClick={(event) => !isRepeatClick(event) && onOpenRoom(room)}
               disabled={busy}
-              aria-label={`Try the ${room.title.toLowerCase()} of the ${house.name}`}
+              aria-label={t("photos.tryRoomOf", { room: roomTitle(room).toLowerCase(), house: houseName(house) })}
               data-room={room.id}
               className="group block w-full overflow-hidden rounded-2xl border bg-card text-left shadow-soft outline-none transition-all hover:-translate-y-0.5 hover:shadow-float focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-progress disabled:hover:translate-y-0"
             >
@@ -239,13 +240,13 @@ function HouseSection({
                 />
                 {pendingRoom === room.id && (
                   <div className="absolute inset-0 flex items-center justify-center bg-background/50">
-                    <LoaderCard label="Reading the room" className="gap-2 px-3 py-3" />
+                    <LoaderCard label={t("photos.readingTheRoom")} className="gap-2 px-3 py-3" />
                   </div>
                 )}
               </div>
               <div className="flex items-center gap-2 p-4">
-                <span className="min-w-0 flex-1 truncate font-medium">{room.title}</span>
-                {room.layouts.length > 1 && <span className="text-xs text-muted-foreground">{room.layouts.length} layouts</span>}
+                <span className="min-w-0 flex-1 truncate font-medium">{roomTitle(room)}</span>
+                {room.layouts.length > 1 && <span className="text-xs text-muted-foreground">{t("photos.layoutsCount", { count: room.layouts.length })}</span>}
               </div>
             </button>
           </li>
@@ -282,8 +283,8 @@ function LayoutDialog({
         {choosing && (
           <>
             <DialogHeader>
-              <DialogTitle>Choose a layout for the {choosing.room.title.toLowerCase()}</DialogTitle>
-              <DialogDescription>The AI reads the one you pick into a 3D plan, which opens in the builder.</DialogDescription>
+              <DialogTitle>{t("photos.chooseLayoutFor", { room: roomTitle(choosing.room).toLowerCase() })}</DialogTitle>
+              <DialogDescription>{t("photos.theAiReadsThe")}</DialogDescription>
             </DialogHeader>
             <ul className="grid max-h-[70dvh] gap-3 overflow-y-auto sm:grid-cols-3">
               {choosing.room.layouts.map((layout, i) => (
@@ -292,7 +293,7 @@ function LayoutDialog({
                     type="button"
                     onClick={(event) => !isRepeatClick(event) && onPick(layout)}
                     disabled={busy}
-                    aria-label={`Layout ${i + 1}`}
+                    aria-label={t("photos.layoutN", { n: i + 1 })}
                     data-layout={layout.id}
                     className="group block w-full overflow-hidden rounded-2xl border bg-card text-left shadow-soft outline-none transition-all hover:-translate-y-0.5 hover:shadow-float focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-progress disabled:hover:translate-y-0"
                   >
@@ -300,7 +301,7 @@ function LayoutDialog({
                       <img src={apiUrl(layout.thumbnailUrl)} alt="" loading="lazy" decoding="async" className="size-full object-cover" />
                       {pendingLayout === layout.id && (
                         <div className="absolute inset-0 flex items-center justify-center bg-background/50">
-                          <LoaderCard label="Reading the room" className="gap-2 px-3 py-3" />
+                          <LoaderCard label={t("photos.readingTheRoom")} className="gap-2 px-3 py-3" />
                         </div>
                       )}
                     </div>
@@ -316,4 +317,36 @@ function LayoutDialog({
       </DialogContent>
     </Dialog>
   )
+}
+
+/**
+ * A sample house's name in the language in use (the API's English name for a house the app has no translation of).
+ * @param house - The sample house.
+ */
+function houseName(house: { id: string; name: string }): string {
+  return tryT(`sample.house.${house.id}.name`, house.name)
+}
+
+/**
+ * A sample house's description in the language in use.
+ * @param house - The sample house.
+ */
+function houseText(house: { id: string; description: string }): string {
+  return tryT(`sample.house.${house.id}.description`, house.description)
+}
+
+/**
+ * A sample room's title in the language in use.
+ * @param room - The sample room.
+ */
+function roomTitle(room: { id: string; title: string }): string {
+  return tryT(`sample.room.${room.id}`, room.title)
+}
+
+/**
+ * A sample house's style in the language in use.
+ * @param house - The sample house.
+ */
+function houseStyle(house: { id: string; style: string }): string {
+  return tryT(`sample.house.${house.id}.style`, house.style)
 }

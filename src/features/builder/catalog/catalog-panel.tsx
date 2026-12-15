@@ -13,6 +13,7 @@ import { UploadProductButton } from "@/features/products/upload-product-button"
 import { ObjectList } from "../inspector/object-list"
 import { OtherObjects } from "./other-objects"
 import { PanelSection } from "../inspector/panel-section"
+import { t } from "@/lib/i18n"
 
 /**
  * The objects to add, found by the search at the top and listed A to Z by name, in sections the user can collapse (remembered in this browser):
@@ -38,39 +39,39 @@ export function CatalogPanel({ plan, wall, roomObjects = true }: { plan: Plan; w
     ? [
         roomObjects && {
           name: "objects",
-          title: `${ROOM_TYPE_NAMES[plan.roomType]} objects`,
-          noun: "objects",
+          title: t("builder.roomObjects", { room: ROOM_TYPE_NAMES[plan.roomType] }),
+          noun: t("builder.nounObjects"),
           objects: found.filter((o) => !isWallShape(o.shape) && !isCeilingLight(o.shape)),
-          hint: "Click one to choose its type, color and size, or drag it onto the plan.",
+          hint: t("builder.hintObjects"),
         },
         {
           name: "ceiling",
-          title: "On the ceiling",
-          noun: "ceiling lights",
+          title: t("builder.onTheCeiling"),
+          noun: t("builder.nounCeilingLights"),
           objects: found.filter((o) => isCeilingLight(o.shape)),
-          hint: "Pendants, spotlights, chandeliers and tracks. Click one to choose its type, or drag it onto the plan over what it lights.",
+          hint: t("builder.hintCeilingLights"),
         },
       ].filter((list) => list !== false)
     : [
         {
           name: "openings",
-          title: "Windows and doors",
-          noun: "windows or doors",
+          title: t("builder.windowsAndDoors"),
+          noun: t("builder.nounOpenings"),
           objects: found.filter((o) => isOpeningShape(o.shape)),
-          hint: "Click one to add it to this wall, or drag it onto the wall.",
+          hint: t("builder.hintOpenings"),
         },
         {
           name: "mounted",
-          title: "On the walls",
-          noun: "things to hang",
+          title: t("builder.onTheWalls"),
+          noun: t("builder.nounMounted"),
           objects: found.filter((o) => isMountedShape(o.shape)),
-          hint: "Paintings, mirrors, shelves and cabinets. Click one to add it to this wall, or drag it onto the wall.",
+          hint: t("builder.hintMounted"),
         },
       ]
 
   return (
     <div className="flex flex-col gap-5">
-      <SearchField value={query} onChange={setQuery} label="Search the objects" placeholder="Search the objects" attribute="catalog-search" />
+      <SearchField value={query} onChange={setQuery} label={t("builder.searchTheObjects")} placeholder={t("builder.searchTheObjects")} attribute="catalog-search" />
       {catalog.isError && <p className="text-sm text-destructive">{MESSAGES.catalogLoadFailed}</p>}
       {lists.map((list) => (
         <PanelSection key={list.name} name={list.name} title={list.title} hint={list.hint} attributes={{ "data-catalog-section": list.name }} tight defaultOpen>
@@ -80,7 +81,7 @@ export function CatalogPanel({ plan, wall, roomObjects = true }: { plan: Plan; w
               {query.trim() ? MESSAGES.searchNoMatch(list.noun, query.trim()) : MESSAGES.listNoMatch}
               {query.trim() && (
                 <Button variant="outline" size="xs" onClick={() => setQuery("")} data-clear-search>
-                  Clear search
+                  {t("builder.clearSearch")}
                 </Button>
               )}
             </p>

@@ -1,5 +1,8 @@
 /** The app's general values: API paths, routes, query and storage keys, limits, timings, the theme, products, swatches and the messages it shows. */
 
+import { localizedNames } from "@/lib/i18n/localized"
+import { t } from "@/lib/i18n/language"
+import { LANGUAGE_STORAGE_KEY } from "./languages"
 import { GALLERY_KIND, ITEM_SHAPE, type GalleryKind } from "./enums"
 
 /** API paths. The Vite dev server forwards /api to the API. */
@@ -132,6 +135,9 @@ export const QUERY_KEYS = {
   products: ["products"] as const,
 } as const
 
+/** Request headers the app sets. */
+export const HEADERS = { acceptLanguage: "Accept-Language" } as const
+
 /** Browser storage keys. The theme key is also read by the pre-paint script in index.html. */
 export const STORAGE_KEYS = {
   theme: "designapp-theme",
@@ -142,6 +148,8 @@ export const STORAGE_KEYS = {
   builderCollapsed: "designapp.builder.collapsed",
   /** The photo look the user last picked in Generate photo (`PHOTO_LOOK`). */
   photoLook: "designapp.photo-look",
+  /** The language the user picked (`LANGUAGE`); without one, the browser's language decides. */
+  language: LANGUAGE_STORAGE_KEY,
 } as const
 
 /** Limits. The API's own limits are named next to each. */
@@ -203,11 +211,14 @@ export const PRODUCT_CATEGORY = {
 
 export type ProductCategory = (typeof PRODUCT_CATEGORY)[keyof typeof PRODUCT_CATEGORY]
 
+/** The product categories' names in the language in use. */
+export const PRODUCT_CATEGORY_NAMES: Record<ProductCategory, string> = localizedNames("enum.PRODUCT_CATEGORY", Object.values(PRODUCT_CATEGORY))
+
 /** How an uploaded product is drawn in 3D, by where it goes (Domain Constants.Products allows only these shapes). */
 export const PRODUCT_PLACEMENTS = [
-  { shape: ITEM_SHAPE.Box, label: "On the floor, a block" },
-  { shape: ITEM_SHAPE.Cylinder, label: "On the floor, round" },
-  { shape: ITEM_SHAPE.WallBox, label: "On a wall" },
+  { shape: ITEM_SHAPE.Box, get label() { return t("product.placeBox") } },
+  { shape: ITEM_SHAPE.Cylinder, get label() { return t("product.placeCylinder") } },
+  { shape: ITEM_SHAPE.WallBox, get label() { return t("product.placeWall") } },
 ] as const
 
 /** My designs: how many designs one page shows. */
@@ -283,102 +294,284 @@ export const RAL_FAMILIES: Record<string, string> = {
 
 /** Messages shown to people: toasts, errors, empty states and confirm dialogs. */
 export const MESSAGES = {
-  passwordChanged: "Password changed. Sign in with the new one.",
-  googleWindowBlocked: "Your browser blocked Google's window. Allow pop-ups for this site and try again.",
-  googlePasswordRemoved: "Your old password was removed to keep the account safe. Use \"Forgot password?\" to set a new one.",
-  editObjectUnavailable: "This product changed while the editor was open. Reopen it to try again.",
-  network: "Can't reach DesignApp right now. Check your connection and try again.",
-  notFound: "We couldn't find that.",
-  tooLarge: `That photo is too large. Use one under ${LIMITS.photoMegabytes} MB.`,
-  tooManyRequests: "That's a lot of tries in a short time. Try again in a little while.",
-  serverError: "Something went wrong on our side. Try again in a moment.",
-  pageFailed: "This page didn't load",
-  pageFailedHint: "Reload to try again. If it keeps happening, check your connection.",
-  unknownError: "Something went wrong. Try again.",
-  uploadCancelled: "The upload was cancelled.",
-  wrongFileType: "Use a JPG, PNG or WebP photo.",
-  fileTooLarge: `That photo is over ${LIMITS.photoMegabytes} MB. Try a smaller one.`,
-  signedOut: "Signed out",
-  photoChanged: "The changed photo is ready.",
-  photoDescribed: "Description saved.",
+  get passwordChanged() {
+    return t("msg.passwordChanged")
+  },
+  get googleWindowBlocked() {
+    return t("msg.googleWindowBlocked")
+  },
+  get googlePasswordRemoved() {
+    return t("msg.googlePasswordRemoved")
+  },
+  get editObjectUnavailable() {
+    return t("msg.editObjectUnavailable")
+  },
+  get network() {
+    return t("msg.network")
+  },
+  get notFound() {
+    return t("msg.notFound")
+  },
+  get tooLarge() {
+    return t("msg.tooLarge", { mb: LIMITS.photoMegabytes })
+  },
+  get tooManyRequests() {
+    return t("msg.tooManyRequests")
+  },
+  get serverError() {
+    return t("msg.serverError")
+  },
+  get pageFailed() {
+    return t("msg.pageFailed")
+  },
+  get pageFailedHint() {
+    return t("msg.pageFailedHint")
+  },
+  get unknownError() {
+    return t("msg.unknownError")
+  },
+  get uploadCancelled() {
+    return t("msg.uploadCancelled")
+  },
+  get wrongFileType() {
+    return t("msg.wrongFileType")
+  },
+  get fileTooLarge() {
+    return t("msg.fileTooLarge", { mb: LIMITS.photoMegabytes })
+  },
+  get signedOut() {
+    return t("msg.signedOut")
+  },
+  get photoChanged() {
+    return t("msg.photoChanged")
+  },
+  get photoDescribed() {
+    return t("msg.photoDescribed")
+  },
   /** A photo of a room was deleted. */
-  photoDeleted: "The photo was deleted.",
+  get photoDeleted() {
+    return t("msg.photoDeleted")
+  },
   /** Asks before deleting one of a room's photos. */
-  deletePhotoText: "The photo is deleted for good. When it is the room's photo, the next one takes its place.",
-  photosFailed: (count: number, why: string) => `${count === 1 ? "One photo" : `${count} photos`} couldn't be made: ${why}`,
-  savedToPlanDesign: "Saved to the room's design.",
+  get deletePhotoText() {
+    return t("msg.deletePhotoText")
+  },
+  photosFailed(count: number, why: string) {
+    return t("msg.photosFailed", { count, why })
+  },
+  get savedToPlanDesign() {
+    return t("msg.savedToPlanDesign")
+  },
   /** A view of a room's 360° photo saved as one of its photos. */
-  panoramaViewSaved: "Saved as one of the room's photos.",
+  get panoramaViewSaved() {
+    return t("msg.panoramaViewSaved")
+  },
   /** A room's 360° photo that can't be shown. */
-  panoramaLoadFailed: "Couldn't show the 360° photo. Reload the page to try again.",
+  get panoramaLoadFailed() {
+    return t("msg.panoramaLoadFailed")
+  },
   /** A photo was made the room's photo. */
-  roomPhotoChosen: "This is now the room's photo.",
-  photoPlanLeftOut: (names: string[]) => `Left out, as they didn't fit the room: ${names.join(", ")}. Add them from the left if you want them.`,
-  planSaveFailed: "Couldn't save the room. It is tried again every few seconds; leave the page open until it says Saved.",
-  planGone: "This room was deleted, in another tab or on another device, so changes to it can't be saved.",
-  catalogLoadFailed: "Couldn't load the common objects. Reload the page.",
+  get roomPhotoChosen() {
+    return t("msg.roomPhotoChosen")
+  },
+  photoPlanLeftOut(names: string[]) {
+    return t("msg.photoPlanLeftOut", { names: names.join(", ") })
+  },
+  get planSaveFailed() {
+    return t("msg.planSaveFailed")
+  },
+  get planGone() {
+    return t("msg.planGone")
+  },
+  get catalogLoadFailed() {
+    return t("msg.catalogLoadFailed")
+  },
   /** A builder list the search leaves empty. */
-  searchNoMatch: (noun: string, query: string) => `No ${noun} match “${query}”.`,
+  searchNoMatch(noun: string, query: string) {
+    return t("msg.searchNoMatch", { noun, query })
+  },
   /** A builder list that is empty with nothing searched. */
-  listNoMatch: "None here; try Other below.",
-  guideFailed: "Couldn't draw the 3D view of the room.",
-  productSignIn: "Sign in to upload products: everyone can use them.",
-  productNeedsMark: (name: string) => `Draw a rectangle round ${name} in the photo.`,
-  productNeedsSize: (name: string) => `Give ${name} a width, depth and height between ${PRODUCTS.size.min} and ${PRODUCTS.size.max} cm.`,
-  productNeedsName: "Name each marked part.",
-  productAdded: (count: number) => (count === 1 ? "Added 1 product to the room. Everyone can use it now." : `Added ${count} products to the room. Everyone can use them now.`),
-  productSaved: "Product saved.",
-  productSaveFailed: "The product couldn't be saved.",
-  productSuggestNeedsMark: "Draw a rectangle round the product first: the AI reads that part of the photo.",
-  productSuggested: "Details filled in. Check them before you add the product.",
-  productPhotoFailed: "The product's photo couldn't be loaded.",
-  productShareFailed: (shared: number, error: string) => `${shared} shared before it stopped: ${error}`,
-  productRemoved: "Product removed.",
-  productsLoadFailed: "Couldn't load the uploaded products.",
-  productsPickCategory: "Choose a category to see its products.",
-  productsNoneInCategory: "Nobody shared a product in this category yet.",
-  objectDescribed: (label: string) => `Added the ${label}. Drag it where it belongs.`,
-  wallItemAdded: (label: string, wall: string) => `Added the ${label} to the ${wall.toLowerCase()}. Drag it into place.`,
-  designUpdated: "Design updated",
-  designDeleted: "Design deleted",
-  roomRemoved: "Room removed",
-  discardRoomTitle: "Leave without a photo?",
-  discardRoomText: "A room is kept only once it has a photo. Leave now and this room is deleted.",
-  lastRoom: "A design needs at least one room. Delete the design instead.",
-  removeRoomTitle: (label: string) => `Remove ${label.toLowerCase()}?`,
-  removeRoomText: "The room and its photos are deleted. The rest of the design stays.",
-  deleteDesignTitle: (name: string) => `Delete “${name}”?`,
-  deleteDesignText: (rooms: string) => `Its ${rooms}, their photos and colors are deleted for good.`,
-  designSignIn: "Sign in to see this design",
-  designsSignIn: "Sign in to see your designs",
-  designsInAccount: "Designs are saved to your account.",
-  designsAnyDevice: "Designs are saved to your account, so you can open them on any device.",
-  designNotFound: "We couldn't find that design",
-  designLoadFailed: "We couldn't load this design",
-  designMaybeDeleted: "It may have been deleted.",
-  designsLoadFailed: "We couldn't load your designs",
-  galleryLoadFailed: "Couldn't load the gallery",
-  galleryEmpty: "Nothing shared yet",
-  galleryEmptyHint: "Designs and rooms appear here when their makers make them public.",
-  galleryNoMatch: "Nothing matches",
-  galleryNoMatchHint: "Try another word, or clear the filters.",
-  galleryVoteSignIn: "Sign in to like or dislike",
-  galleryGone: "This isn't shared",
-  galleryGoneHint: "Its maker may have made it private again.",
-  noDesigns: "No designs yet",
-  noDesignsHint: "Build a room in the Builder, or start from a photo: its photos are saved to a design.",
-  roomNotFound: "We couldn't find that room",
-  roomMaybeRemoved: "It may have been removed. Build a room in the Builder to start a new design.",
-  libraryLoadFailed: "We couldn't load the sample houses",
-  noSampleHouses: "No sample houses yet",
-  noSampleHousesHint: "They appear here once the API has loaded them.",
-  planOpenFailed: "We couldn't open this room",
-  planMaybeDeleted: "It may have been deleted, or the link is wrong.",
-  palettesLoadFailed: "The paint colors couldn't be loaded.",
-  floorsLoadFailed: "We couldn't load your floors",
-  floorSaveFailed: (reason: string) => `The floor couldn't be saved. ${reason}`,
-  floorRoomNotAdded: (reason: string) => `The room was built, but it couldn't be added to the floor. ${reason}`,
-  floorDeleted: "Floor deleted. Its rooms are kept.",
-  deleteFloorTitle: (name: string) => `Delete “${name}”?`,
-  deleteFloorText: "Only the floor is deleted: its rooms are kept and can be added to another floor.",
+  get listNoMatch() {
+    return t("msg.listNoMatch")
+  },
+  get guideFailed() {
+    return t("msg.guideFailed")
+  },
+  get productSignIn() {
+    return t("msg.productSignIn")
+  },
+  productNeedsMark(name: string) {
+    return t("msg.productNeedsMark", { name })
+  },
+  productNeedsSize(name: string) {
+    return t("msg.productNeedsSize", { name, min: PRODUCTS.size.min, max: PRODUCTS.size.max })
+  },
+  get productNeedsName() {
+    return t("msg.productNeedsName")
+  },
+  productAdded(count: number) {
+    return t("msg.productAdded", { count })
+  },
+  get productSaved() {
+    return t("msg.productSaved")
+  },
+  get productSaveFailed() {
+    return t("msg.productSaveFailed")
+  },
+  get productSuggestNeedsMark() {
+    return t("msg.productSuggestNeedsMark")
+  },
+  get productSuggested() {
+    return t("msg.productSuggested")
+  },
+  get productPhotoFailed() {
+    return t("msg.productPhotoFailed")
+  },
+  productShareFailed(shared: number, error: string) {
+    return t("msg.productShareFailed", { shared, error })
+  },
+  get productRemoved() {
+    return t("msg.productRemoved")
+  },
+  get productsLoadFailed() {
+    return t("msg.productsLoadFailed")
+  },
+  get productsPickCategory() {
+    return t("msg.productsPickCategory")
+  },
+  get productsNoneInCategory() {
+    return t("msg.productsNoneInCategory")
+  },
+  objectDescribed(label: string) {
+    return t("msg.objectDescribed", { label })
+  },
+  wallItemAdded(label: string, wall: string) {
+    return t("msg.wallItemAdded", { label, wall: wall.toLowerCase() })
+  },
+  get designUpdated() {
+    return t("msg.designUpdated")
+  },
+  get designDeleted() {
+    return t("msg.designDeleted")
+  },
+  get roomRemoved() {
+    return t("msg.roomRemoved")
+  },
+  get discardRoomTitle() {
+    return t("msg.discardRoomTitle")
+  },
+  get discardRoomText() {
+    return t("msg.discardRoomText")
+  },
+  get lastRoom() {
+    return t("msg.lastRoom")
+  },
+  removeRoomTitle(label: string) {
+    return t("msg.removeRoomTitle", { label: label.toLowerCase() })
+  },
+  get removeRoomText() {
+    return t("msg.removeRoomText")
+  },
+  deleteDesignTitle(name: string) {
+    return t("msg.deleteDesignTitle", { name })
+  },
+  deleteDesignText(rooms: string) {
+    return t("msg.deleteDesignText", { rooms })
+  },
+  get designSignIn() {
+    return t("msg.designSignIn")
+  },
+  get designsSignIn() {
+    return t("msg.designsSignIn")
+  },
+  get designsInAccount() {
+    return t("msg.designsInAccount")
+  },
+  get designsAnyDevice() {
+    return t("msg.designsAnyDevice")
+  },
+  get designNotFound() {
+    return t("msg.designNotFound")
+  },
+  get designLoadFailed() {
+    return t("msg.designLoadFailed")
+  },
+  get designMaybeDeleted() {
+    return t("msg.designMaybeDeleted")
+  },
+  get designsLoadFailed() {
+    return t("msg.designsLoadFailed")
+  },
+  get galleryLoadFailed() {
+    return t("msg.galleryLoadFailed")
+  },
+  get galleryEmpty() {
+    return t("msg.galleryEmpty")
+  },
+  get galleryEmptyHint() {
+    return t("msg.galleryEmptyHint")
+  },
+  get galleryNoMatch() {
+    return t("msg.galleryNoMatch")
+  },
+  get galleryNoMatchHint() {
+    return t("msg.galleryNoMatchHint")
+  },
+  get galleryVoteSignIn() {
+    return t("msg.galleryVoteSignIn")
+  },
+  get galleryGone() {
+    return t("msg.galleryGone")
+  },
+  get galleryGoneHint() {
+    return t("msg.galleryGoneHint")
+  },
+  get noDesigns() {
+    return t("msg.noDesigns")
+  },
+  get noDesignsHint() {
+    return t("msg.noDesignsHint")
+  },
+  get roomNotFound() {
+    return t("msg.roomNotFound")
+  },
+  get roomMaybeRemoved() {
+    return t("msg.roomMaybeRemoved")
+  },
+  get libraryLoadFailed() {
+    return t("msg.libraryLoadFailed")
+  },
+  get noSampleHouses() {
+    return t("msg.noSampleHouses")
+  },
+  get noSampleHousesHint() {
+    return t("msg.noSampleHousesHint")
+  },
+  get planOpenFailed() {
+    return t("msg.planOpenFailed")
+  },
+  get planMaybeDeleted() {
+    return t("msg.planMaybeDeleted")
+  },
+  get palettesLoadFailed() {
+    return t("msg.palettesLoadFailed")
+  },
+  get floorsLoadFailed() {
+    return t("msg.floorsLoadFailed")
+  },
+  floorSaveFailed(reason: string) {
+    return t("msg.floorSaveFailed", { reason })
+  },
+  floorRoomNotAdded(reason: string) {
+    return t("msg.floorRoomNotAdded", { reason })
+  },
+  get floorDeleted() {
+    return t("msg.floorDeleted")
+  },
+  deleteFloorTitle(name: string) {
+    return t("msg.deleteFloorTitle", { name })
+  },
+  get deleteFloorText() {
+    return t("msg.deleteFloorText")
+  },
 } as const

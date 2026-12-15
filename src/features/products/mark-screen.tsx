@@ -12,11 +12,12 @@ import { Input } from "@/components/ui/input"
 import { NativeSelect } from "@/components/ui/native-select"
 import { Textarea } from "@/components/ui/textarea"
 import { errorMessage } from "@/lib/api"
-import { ITEM_SHAPE, MARK_COLORS, MESSAGES, PRODUCT_CATEGORY, PRODUCT_PLACEMENTS, PRODUCTS, type ItemShape, type ProductCategory } from "@/lib/constants"
+import { ITEM_SHAPE, MARK_COLORS, MESSAGES, PRODUCT_CATEGORY, PRODUCT_CATEGORY_NAMES, PRODUCT_PLACEMENTS, PRODUCTS, type ItemShape, type ProductCategory } from "@/lib/constants"
 import { useBuilderStore } from "@/features/builder/room/builder-store"
 import { setProductImages } from "@/features/builder/scene/product-texture"
 import { toCatalogObject, useShareProducts, useSuggestProduct, useUpdateProduct, type NewProduct, type UploadedProduct } from "./api"
 import { averageColor, cropRect, paintRects, rectBetween, wholePhoto, workingSize, type Rect } from "./marking"
+import { t } from "@/lib/i18n"
 
 /** What the user says about one marked part of the photo. */
 type Area = {
@@ -285,21 +286,21 @@ export function MarkScreen({ file, product, photoInstructions, onClose, onSaved 
 
   return (
     <ScreenLayout
-      title={product ? "Edit product" : "Upload products"}
-      description="Draw a rectangle round each product in your photo, then say what it is. It is added to your room, and everyone can add it to theirs."
+      title={product ? t("builder.editProduct") : t("builder.uploadProducts")}
+      description={t("builder.drawARectangleRound")}
       data-mark-screen
       actions={
         <>
-          <Button variant="outline" onClick={onClose} disabled={pending}>Cancel</Button>
+          <Button variant="outline" onClick={onClose} disabled={pending}>{t("builder.cancel")}</Button>
           <Button once disabled={!ready || pending} onClick={submit} data-share-products>
-            {pending ? "Saving…" : product ? "Save" : areas.length === 1 ? "Add" : `Add ${areas.length} products`}
+            {pending ? t("auth.saving") : product ? t("builder.save") : areas.length === 1 ? t("builder.add") : t("builder.addProducts", { count: areas.length })}
           </Button>
         </>
       }
     >
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:items-start">
         <section className="space-y-3 lg:sticky lg:top-4">
-          <p className="text-sm font-medium">Mark the products</p>
+          <p className="text-sm font-medium">{t("builder.markTheProducts")}</p>
           <div className="flex flex-wrap items-center gap-2">
             {areas.map((_, index) => (
               <button
@@ -311,13 +312,13 @@ export function MarkScreen({ file, product, photoInstructions, onClose, onSaved 
                 className={cn("flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-sm", active === index ? "border-primary bg-accent text-accent-foreground" : "hover:bg-muted")}
               >
                 <span className="size-3 rounded-full" style={{ backgroundColor: MARK_COLORS[index] }} />
-                {areas[index].name.trim() || `Product ${index + 1}`}
+                {areas[index].name.trim() || t("builder.productN", { n: index + 1 })}
               </button>
             ))}
             {!product && areas.length < PRODUCTS.maxAreas && (
               <Button variant="outline" size="sm" onClick={addArea} data-mark-add>
                 <PlusIcon data-icon="inline-start" />
-                Add another
+                {t("builder.addAnother")}
               </Button>
             )}
             <span className="ml-auto text-xs text-muted-foreground">Drag on the photo to mark {areas[active]?.name.trim() || `product ${active + 1}`}</span>
@@ -337,35 +338,35 @@ export function MarkScreen({ file, product, photoInstructions, onClose, onSaved 
               onPointerUp={finish}
               onPointerCancel={finish}
             />
-            {!ready && <div className="absolute inset-0 grid place-items-center text-sm text-muted-foreground">Loading the photo…</div>}
+            {!ready && <div className="absolute inset-0 grid place-items-center text-sm text-muted-foreground">{t("builder.loadingThePhoto")}</div>}
           </div>
         </section>
 
         {area && (
           <section className="space-y-3 border-t pt-5 lg:border-t-0 lg:pt-0" data-mark-fields>
-            <EditorSteps label="Upload settings" active={step} onStep={setStep} steps={[
+            <EditorSteps label={t("builder.uploadSettings")} active={step} onStep={setStep} steps={[
               { title: "Product", body: (
                 <>
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-sm font-medium">Product details</p>
+                    <p className="text-sm font-medium">{t("builder.productDetails")}</p>
                     <Button variant="outline" size="sm" onClick={suggest} disabled={!ready || pending || suggestProduct.isPending} data-suggest-details>
                       {suggestProduct.isPending ? <SwatchFan icon="inline-start" /> : <SparklesIcon data-icon="inline-start" />}
-                      Suggest details
+                      {t("builder.suggestDetails")}
                     </Button>
                   </div>
                   <div className="grid gap-3 sm:grid-cols-2">
                     <label className="grid gap-1 text-xs text-muted-foreground sm:col-span-2">
-                      Name
-                      <Input value={area.name} maxLength={PRODUCTS.name} placeholder="Walnut sideboard" onChange={(e) => update(active, { name: e.target.value })} data-product-name />
+                      {t("builder.name")}
+                      <Input value={area.name} maxLength={PRODUCTS.name} placeholder={t("builder.walnutSideboard")} onChange={(e) => update(active, { name: e.target.value })} data-product-name />
                     </label>
                     <label className="grid gap-1 text-xs text-muted-foreground">
-                      Category
+                      {t("builder.category")}
                       <NativeSelect value={area.category} onChange={(e) => update(active, { category: e.target.value as ProductCategory })} data-product-category>
-                        {Object.values(PRODUCT_CATEGORY).map((value) => <option key={value} value={value}>{value}</option>)}
+                        {Object.values(PRODUCT_CATEGORY).map((value) => <option key={value} value={value}>{PRODUCT_CATEGORY_NAMES[value]}</option>)}
                       </NativeSelect>
                     </label>
                     <label className="grid gap-1 text-xs text-muted-foreground">
-                      Where it goes
+                      {t("builder.whereItGoes")}
                       <NativeSelect value={area.shape} onChange={(e) => update(active, { shape: e.target.value as ItemShape })}>
                         {PRODUCT_PLACEMENTS.map((place) => <option key={place.shape} value={place.shape}>{place.label}</option>)}
                       </NativeSelect>
@@ -384,12 +385,12 @@ export function MarkScreen({ file, product, photoInstructions, onClose, onSaved 
               { title: "Finish", body: (
                 <div className="grid gap-3 sm:grid-cols-2">
                   <label className="grid gap-1 text-xs text-muted-foreground">
-                    Color
+                    {t("builder.color")}
                     <span className="flex items-center gap-2">
                       <input
                         type="color"
                         value={area.color.toLowerCase()}
-                        aria-label="Color"
+                        aria-label={t("builder.color")}
                         className="h-10 w-14 cursor-pointer rounded-lg border bg-background p-1"
                         onChange={(e) => { update(active, { color: e.target.value.toUpperCase() }); setTouched((all) => new Set(all).add(active)) }}
                       />
@@ -398,11 +399,11 @@ export function MarkScreen({ file, product, photoInstructions, onClose, onSaved 
                   </label>
                   <label className="grid gap-1 text-xs text-muted-foreground">
                     Material (optional)
-                    <Input value={area.material} maxLength={PRODUCTS.material} placeholder="Oak, linen…" onChange={(e) => update(active, { material: e.target.value })} />
+                    <Input value={area.material} maxLength={PRODUCTS.material} placeholder={t("builder.oakLinen")} onChange={(e) => update(active, { material: e.target.value })} />
                   </label>
                   <label className="grid gap-1 text-xs text-muted-foreground sm:col-span-2">
                     Public notes (optional)
-                    <Textarea value={area.notes} maxLength={PRODUCTS.notes} rows={2} className="min-h-16" placeholder="Brand, store, anything others should know" onChange={(e) => update(active, { notes: e.target.value })} />
+                    <Textarea value={area.notes} maxLength={PRODUCTS.notes} rows={2} className="min-h-16" placeholder={t("builder.brandStoreAnythingOthers")} onChange={(e) => update(active, { notes: e.target.value })} />
                   </label>
                 </div>
               ) },
@@ -411,7 +412,7 @@ export function MarkScreen({ file, product, photoInstructions, onClose, onSaved 
             {!product && areas.length > 1 && (
               <Button variant="ghost" size="sm" onClick={() => removeArea(active)} className="text-destructive" data-mark-remove>
                 <Trash2Icon data-icon="inline-start" />
-                Remove this product
+                {t("builder.removeThisProduct")}
               </Button>
             )}
           </section>

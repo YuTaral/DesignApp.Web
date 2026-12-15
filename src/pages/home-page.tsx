@@ -15,25 +15,26 @@ import { SampleStrip } from "@/features/library/sample-strip"
 import { useAiAvailability } from "@/features/rooms/api"
 import { useAiChoice } from "@/features/upload/use-ai-choice"
 import { ROOM_TYPE, ROUTES, type RoomType } from "@/lib/constants"
+import { t } from "@/lib/i18n"
 
 /** The room builder's steps, under the hero. */
 const steps = [
   {
     icon: RulerIcon,
-    title: "Draw your room",
-    text: "Pick the room type and its size, or shape the walls into an L or an alcove.",
+    title: "home.step1Title",
+    text: "home.step1Text",
   },
   {
     icon: SofaIcon,
-    title: "Furnish it",
-    text: "Drag in sofas, tables, windows and doors, and give each its size and color.",
+    title: "home.step2Title",
+    text: "home.step2Text",
   },
   {
     icon: SparklesIcon,
-    title: "Get real photos",
-    text: "The AI turns any view of it into a realistic photo, then you change or restyle it.",
+    title: "home.step3Title",
+    text: "home.step3Text",
   },
-]
+] as const
 
 /**
  * Landing page: building a room comes first (the app's main thing), with a photo of a finished room; then starting
@@ -52,10 +53,10 @@ export function HomePage() {
     <section aria-labelledby="upload-heading" className="mx-auto max-w-2xl space-y-5" data-upload-section>
       <div className="text-center">
         <h2 id="upload-heading" className="text-2xl font-semibold tracking-tight text-balance">
-          {target ? "Add a room from a photo" : "Or start from a photo of your room"}
+          {target ? t("home.addFromPhoto") : t("home.orStartFromPhoto")}
         </h2>
         <p className="mt-2 text-pretty text-muted-foreground">
-          Upload a photo: the AI reads it into a 3D plan you can rearrange, refurnish and restyle, then photograph again.
+          {t("home.uploadAPhotoThe")}
         </p>
       </div>
       {target && <TargetBanner design={target} what="photo" />}
@@ -79,26 +80,26 @@ export function HomePage() {
         <div className="pt-3 text-center lg:pt-0 lg:pl-3 lg:text-left">
           <p className="mb-4 inline-flex items-center gap-1.5 rounded-full border bg-card px-3 py-1 text-xs font-medium text-primary shadow-soft">
             <SparklesIcon className="size-3.5" aria-hidden />
-            AI room builder
+            {t("home.aiRoomBuilder")}
           </p>
           <h1 id="build-heading" className="text-4xl font-semibold tracking-tight text-balance sm:text-5xl lg:text-6xl">
-            Build your room, then see it as a <span className="text-primary italic">real photo</span>
+            {t("home.heroLead")} <span className="text-primary italic">{t("home.realPhoto")}</span>
           </h1>
           <p className="mt-4 text-lg text-pretty text-muted-foreground">
-            Draw the walls, place the furniture, and the AI turns it into a realistic photo you can change and restyle.
+            {t("home.drawTheWallsPlace")}
           </p>
           <div className="mt-7 flex flex-wrap justify-center gap-3 lg:justify-start">
             <Button size="lg" asChild>
               <Link to={ROUTES.build} search={{ roomType: room, design: designId }} data-start-building>
                 <RulerIcon data-icon="inline-start" />
-                Open Builder
+                {t("home.openBuilder")}
                 <ArrowRightIcon data-icon="inline-end" />
               </Link>
             </Button>
             <Button size="lg" variant="outline" asChild>
               <Link to={ROUTES.samples} search={{}}>
                 <LayoutGridIcon data-icon="inline-start" />
-                Try a sample house
+                {t("home.tryASampleHouse")}
               </Link>
             </Button>
           </div>
@@ -108,7 +109,7 @@ export function HomePage() {
 
       <Marquee />
 
-      <section aria-label="How the room builder works" className="grid gap-4 sm:grid-cols-3">
+      <section aria-label={t("home.howTheRoomBuilder")} className="grid gap-4 sm:grid-cols-3">
         {steps.map(({ icon: Icon, title, text }, index) => (
           <motion.div
             key={title}
@@ -121,9 +122,9 @@ export function HomePage() {
               <Icon className="size-5" />
             </div>
             <h2 className="text-lg font-semibold tracking-tight">
-              {index + 1}. {title}
+              {index + 1}. {t(title)}
             </h2>
-            <p className="mt-1 text-sm text-muted-foreground">{text}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{t(text)}</p>
           </motion.div>
         ))}
       </section>
@@ -141,15 +142,15 @@ export function HomePage() {
           data-closing-call
         >
           <h2 id="closing-heading" className="text-3xl font-semibold tracking-tight text-balance text-accent-foreground sm:text-4xl">
-            Your next room starts with a plan
+            {t("home.yourNextRoomStarts")}
           </h2>
           <p className="mx-auto mt-3 max-w-xl text-pretty text-accent-foreground/80">
-            Draw it in minutes, furnish it from the catalog, and see it as a photo before you buy a thing.
+            {t("home.drawItInMinutes")}
           </p>
           <Button size="lg" className="mt-7" asChild>
             <Link to={ROUTES.build} search={{ roomType: room }}>
               <RulerIcon data-icon="inline-start" />
-              Open Builder
+              {t("home.openBuilder")}
               <ArrowRightIcon data-icon="inline-end" />
             </Link>
           </Button>

@@ -13,6 +13,7 @@ import { SheenChips } from "./sheen-chips"
 import { WallChoice } from "./wall-choice"
 import { WorktopFields } from "./worktop-fields"
 import { backsplashTilePattern } from "../room/tile-pattern"
+import { t } from "@/lib/i18n"
 
 const LEG_SIDES = [
   { value: LEG_SIDE.Left, name: "Left" },
@@ -43,21 +44,21 @@ export function EditObjectFields({ plan, item, worktopSpot, onChange }: {
       <SheenChips value={item.sheen} onPick={(sheen) => onChange({ sheen })} />
       {parts && (
         <fieldset className="space-y-2" data-part-fields>
-          <legend className="text-sm font-medium">Parts (cm)</legend>
+          <legend className="text-sm font-medium">{t("builder.partsCm")}</legend>
           <ChoiceChips
-            label={isP ? "Corner leg and chaise on the" : "Corner leg on the"}
+            label={isP ? t("builder.legAndChaiseOn") : t("builder.legOn")}
             chips={LEG_SIDES}
             value={parts.legLeft ? LEG_SIDE.Left : LEG_SIDE.Right}
             onPick={(side) => setPart({ legLeft: side === LEG_SIDE.Left })}
             attribute="leg-side"
           />
           <div className="grid grid-cols-2 gap-2">
-            <NumberField label="Back run depth" value={parts.runDepth} min={min} max={Math.round(item.depth - min)} onCommit={(runDepth) => setPart({ runDepth })} />
-            <NumberField label="Corner leg width" value={parts.legWidth} min={min} max={Math.round(item.width - min)} onCommit={(legWidth) => setPart({ legWidth })} />
+            <NumberField label={t("builder.backRunDepth")} value={parts.runDepth} min={min} max={Math.round(item.depth - min)} onCommit={(runDepth) => setPart({ runDepth })} />
+            <NumberField label={t("builder.cornerLegWidth")} value={parts.legWidth} min={min} max={Math.round(item.width - min)} onCommit={(legWidth) => setPart({ legWidth })} />
             {isP && (
               <>
-                <NumberField label="Chaise width" value={parts.chaiseWidth} min={parts.legWidth} max={item.width} onCommit={(chaiseWidth) => setPart({ chaiseWidth })} />
-                <NumberField label="Chaise depth" value={parts.chaiseDepth} min={min} max={Math.round(item.depth - parts.runDepth)} onCommit={(chaiseDepth) => setPart({ chaiseDepth })} />
+                <NumberField label={t("builder.chaiseWidth")} value={parts.chaiseWidth} min={parts.legWidth} max={item.width} onCommit={(chaiseWidth) => setPart({ chaiseWidth })} />
+                <NumberField label={t("builder.chaiseDepth")} value={parts.chaiseDepth} min={min} max={Math.round(item.depth - parts.runDepth)} onCommit={(chaiseDepth) => setPart({ chaiseDepth })} />
               </>
             )}
           </div>
@@ -66,11 +67,11 @@ export function EditObjectFields({ plan, item, worktopSpot, onChange }: {
       {wall == null ? (
         <Button type="button" className="w-fit" variant="outline" onClick={() => onChange({ rotation: (item.rotation + BUILDER.rotationStep) % 360 })} data-edit-rotate>
           <RotateCwIcon data-icon="inline-start" />
-          Turn {item.rotation}°
+          {t("builder.turn", { degrees: item.rotation })}
         </Button>
       ) : (
-        <PanelSection name="settings-place" title="Place" defaultOpen>
-          <WallChoice plan={plan} value={wall} label="Wall" onPick={(next) => {
+        <PanelSection name="settings-place" title={t("builder.place")} defaultOpen>
+          <WallChoice plan={plan} value={wall} label={t("builder.wall")} onPick={(next) => {
             const width = Math.min(item.width, wallLength(plan, next))
             const x = Math.max(width / 2, Math.min(item.x, wallLength(plan, next) - width / 2))
 
@@ -78,7 +79,7 @@ export function EditObjectFields({ plan, item, worktopSpot, onChange }: {
           }} />
           <div className="grid grid-cols-2 gap-2">
             <NumberField
-              label="From left corner"
+              label={t("builder.fromLeftCorner")}
               value={Math.round(Math.max(0, item.x - item.width / 2))}
               min={0}
               max={Math.max(0, Math.round(wallLength(plan, wall) - item.width))}
@@ -86,7 +87,7 @@ export function EditObjectFields({ plan, item, worktopSpot, onChange }: {
             />
             {raised && (
               <NumberField
-                label="Above the floor"
+                label={t("builder.aboveTheFloor")}
                 value={item.elevation}
                 min={0}
                 max={Math.max(0, Math.round(plan.height * 100 - item.height))}

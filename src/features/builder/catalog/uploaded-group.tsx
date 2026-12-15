@@ -5,11 +5,12 @@ import { Button } from "@/components/ui/button"
 import { NativeSelect } from "@/components/ui/native-select"
 import { toCatalogObject, useProductPages, useRemoveProduct } from "@/features/products/api"
 import { errorMessage } from "@/lib/api"
-import { MESSAGES, PRODUCT_CATEGORY, type ProductCategory } from "@/lib/constants"
+import { MESSAGES, PRODUCT_CATEGORY, PRODUCT_CATEGORY_NAMES, type ProductCategory } from "@/lib/constants"
 import type { CatalogObject } from "../types"
 import { isWallShape } from "../room/builder-store"
 import { matchesSearch } from "./catalog-search"
 import { ObjectList } from "../inspector/object-list"
+import { t } from "@/lib/i18n"
 
 /**
  * The products users shared, in the Other dialog: pick a category and only that category's products load, a page at a
@@ -27,14 +28,14 @@ export function UploadedGroup({ category, onCategory, query, wall, onChoose }: {
 
   return (
     <div className="space-y-2 px-2" data-uploaded-group>
-      <NativeSelect value={category ?? ""} onChange={(e) => onCategory((e.target.value || null) as ProductCategory | null)} aria-label="Category of the uploaded products" data-uploaded-category>
-        <option value="">Choose a category…</option>
-        {Object.values(PRODUCT_CATEGORY).map((value) => <option key={value} value={value}>{value}</option>)}
+      <NativeSelect value={category ?? ""} onChange={(e) => onCategory((e.target.value || null) as ProductCategory | null)} aria-label={t("builder.categoryOfTheUploaded")} data-uploaded-category>
+        <option value="">{t("builder.chooseACategory")}</option>
+        {Object.values(PRODUCT_CATEGORY).map((value) => <option key={value} value={value}>{PRODUCT_CATEGORY_NAMES[value]}</option>)}
       </NativeSelect>
       {category === null && <p className="text-xs text-muted-foreground">{MESSAGES.productsPickCategory}</p>}
-      {pages.isPending && category !== null && <p className="text-sm text-muted-foreground">Loading the products…</p>}
+      {pages.isPending && category !== null && <p className="text-sm text-muted-foreground">{t("builder.loadingTheProducts")}</p>}
       {pages.isError && <p className="text-sm text-destructive">{MESSAGES.productsLoadFailed}</p>}
-      {pages.data && objects.length === 0 && <p className="text-sm text-muted-foreground">{query.trim() ? `Nothing matches “${query.trim()}” here.` : MESSAGES.productsNoneInCategory}</p>}
+      {pages.data && objects.length === 0 && <p className="text-sm text-muted-foreground">{query.trim() ? t("builder.noMatchHere", { query: query.trim() }) : MESSAGES.productsNoneInCategory}</p>}
       <div className="-mx-2">
         <ObjectList
           objects={objects}
@@ -46,7 +47,7 @@ export function UploadedGroup({ category, onCategory, query, wall, onChoose }: {
             <Button
               variant="ghost"
               size="icon-sm"
-              aria-label={`Remove ${o.label}`}
+              aria-label={t("designs.remove", { label: o.label })}
               data-remove-product={o.uploadedId}
               disabled={removeProduct.isPending}
               onClick={() => removeProduct.mutate(o.uploadedId!, {
@@ -61,7 +62,7 @@ export function UploadedGroup({ category, onCategory, query, wall, onChoose }: {
       </div>
       {pages.hasNextPage && (
         <Button variant="outline" size="sm" className="w-full" disabled={pages.isFetchingNextPage} onClick={() => pages.fetchNextPage()} data-uploaded-more>
-          {pages.isFetchingNextPage ? "Loading…" : "Show more"}
+          {pages.isFetchingNextPage ? t("builder.loadingDots") : t("builder.showMore")}
         </Button>
       )}
     </div>

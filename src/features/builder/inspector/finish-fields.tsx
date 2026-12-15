@@ -29,21 +29,23 @@ import { PanelSection } from "./panel-section"
 import { TrimFields } from "./trim-fields"
 import { wallName, walls } from "../room/room-outline"
 import { wallSurface } from "../scene/wall-texture"
+import { t } from "@/lib/i18n"
+import { lazyList } from "@/lib/i18n"
 
 /** The paint sheens as chips, for the painted walls (the whole room). */
-const PAINT_SHEEN_CHIPS = Object.values(PAINT_SHEEN).map((sheen) => ({ value: sheen, name: PAINT_SHEEN_NAMES[sheen] }))
+const PAINT_SHEEN_CHIPS = lazyList(() => Object.values(PAINT_SHEEN).map((sheen) => ({ value: sheen, name: PAINT_SHEEN_NAMES[sheen] })))
 
 /** The ceiling's shapes as chips, with what each looks like on hover. */
-const CEILING_CHIPS = Object.values(CEILING_STYLE).map((style) => ({ value: style, name: CEILING_STYLE_NAMES[style].name, title: CEILING_STYLE_NAMES[style].looks }))
+const CEILING_CHIPS = lazyList(() => Object.values(CEILING_STYLE).map((style) => ({ value: style, name: CEILING_STYLE_NAMES[style].name, title: CEILING_STYLE_NAMES[style].looks })))
 
 /** The light colors as chips, with what each looks like on hover. */
-const TONE_CHIPS = Object.values(LIGHT_TONE).map((tone) => ({ value: tone, name: LIGHT_TONE_NAMES[tone].name, title: LIGHT_TONE_NAMES[tone].looks }))
+const TONE_CHIPS = lazyList(() => Object.values(LIGHT_TONE).map((tone) => ({ value: tone, name: LIGHT_TONE_NAMES[tone].name, title: LIGHT_TONE_NAMES[tone].looks })))
 
 /** The sides of the plan as chips, for where north is. */
-const NORTH_CHIPS = Object.values(PLAN_SIDE).map((side) => ({ value: side, name: NORTH_NAMES[side] }))
+const NORTH_CHIPS = lazyList(() => Object.values(PLAN_SIDE).map((side) => ({ value: side, name: NORTH_NAMES[side] })))
 
 /** The times of day as chips, with what each looks like on hover. */
-const TIME_CHIPS = Object.values(TIME_OF_DAY).map((time) => ({ value: time, name: TIME_OF_DAY_NAMES[time].name, title: TIME_OF_DAY_NAMES[time].looks }))
+const TIME_CHIPS = lazyList(() => Object.values(TIME_OF_DAY).map((time) => ({ value: time, name: TIME_OF_DAY_NAMES[time].name, title: TIME_OF_DAY_NAMES[time].looks })))
 
 /**
  * Wall and ceiling editors use direct steps. Each choice shows
@@ -134,10 +136,10 @@ export function FinishFields({
   const lighting = (
     <div className="space-y-4" data-finish-section={showCeiling ? "light" : undefined}>
       {showCeiling && <CeilingLightList plan={plan} />}
-      <ChoiceChips label="Time of day" chips={TIME_CHIPS} value={finish.timeOfDay} onPick={(timeOfDay) => set({ timeOfDay })} attribute="time-of-day" />
-      <ChoiceChips label="Light color" chips={TONE_CHIPS} value={finish.tone} onPick={(tone) => set({ tone })} attribute="light-tone" />
-      <ChoiceChips label="North is at the plan's" chips={NORTH_CHIPS} value={finish.north} onPick={(north) => set({ north })} attribute="north" />
-      <p className="text-xs text-muted-foreground">North decides where the sun comes in from: the east in the morning, the south at midday, the west at golden hour.</p>
+      <ChoiceChips label={t("builder.timeOfDay")} chips={TIME_CHIPS} value={finish.timeOfDay} onPick={(timeOfDay) => set({ timeOfDay })} attribute="time-of-day" />
+      <ChoiceChips label={t("builder.lightColor")} chips={TONE_CHIPS} value={finish.tone} onPick={(tone) => set({ tone })} attribute="light-tone" />
+      <ChoiceChips label={t("builder.northIsAtThe")} chips={NORTH_CHIPS} value={finish.north} onPick={(north) => set({ north })} attribute="north" />
+      <p className="text-xs text-muted-foreground">{t("builder.northDecidesWhereThe")}</p>
     </div>
   )
 
@@ -145,21 +147,21 @@ export function FinishFields({
     const design = (
       <div className="space-y-4" data-finish-section="ceiling">
         <ChoiceChips
-          label="Style"
+          label={t("builder.style")}
           chips={CEILING_CHIPS}
           value={finish.details.ceiling}
           onPick={(ceiling) => set({ details: { ...finish.details, ceiling } })}
           attribute="ceiling-style"
         />
         {finish.details.ceiling === CEILING_STYLE.Beams && (
-          <ColorChoice label="Beams" value={finish.details.beamColor} colors={BUILDER.beamColors} onPick={(beamColor) => set({ details: { ...finish.details, beamColor } })} />
+          <ColorChoice label={t("builder.beams")} value={finish.details.beamColor} colors={BUILDER.beamColors} onPick={(beamColor) => set({ details: { ...finish.details, beamColor } })} />
         )}
-        <ColorChoice label="Ceiling" value={finish.ceilingColor} colors={BUILDER.ceilingColors} onPick={(ceilingColor) => set({ ceilingColor })} />
+        <ColorChoice label={t("builder.ceiling")} value={finish.ceilingColor} colors={BUILDER.ceilingColors} onPick={(ceilingColor) => set({ ceilingColor })} />
       </div>
     )
 
     return (
-      <EditorSteps label="Ceiling settings" active={step} onStep={setStep}
+      <EditorSteps label={t("builder.ceilingSettings")} active={step} onStep={setStep}
         steps={[{ title: "Design", body: design }, { title: "Lighting", body: lighting }]} />
     )
   }
@@ -167,7 +169,7 @@ export function FinishFields({
   const surface = (
     <div className="space-y-4" data-finish-section="walls">
       <ChoiceChips
-        label="Wall"
+        label={t("builder.wall")}
         chips={wallChips}
         value={target}
         onPick={choose}
@@ -176,7 +178,7 @@ export function FinishFields({
           shownWall !== null && (
             <Button variant="outline" size="sm" className="h-auto rounded-lg px-2.5 py-1 font-normal" onClick={() => addZone("wall", shownWall)} data-add-wall-zone>
               <PlusIcon data-icon="inline-start" />
-              Add a wall area
+              {t("builder.addAWallArea")}
             </Button>
           )
         }
@@ -186,15 +188,15 @@ export function FinishFields({
           A change here goes to every wall, also the {finish.ownWalls.length === 1 ? "one" : finish.ownWalls.length} in {finish.ownWalls.length === 1 ? "its" : "their"} own finish.
         </p>
       )}
-      <ChoiceChips label="Finish" chips={FINISH_CHIPS} value={look} onPick={(next) => pick({ finish: next })} attribute="wall-finish" />
+      <ChoiceChips label={t("builder.finish")} chips={FINISH_CHIPS} value={look} onPick={(next) => pick({ finish: next })} attribute="wall-finish" />
       {look === WALL_FINISH.Tiles && <WallTileShapeChoice plan={plan} color={color} />}
       <ColorChoice label={wall === null ? "Walls" : wallName(plan, wall)} value={color} colors={BUILDER.wallColors} onPick={(next) => pick({ color: next })} />
       {painted && (
-        <ChoiceChips label="Paint sheen" chips={PAINT_SHEEN_CHIPS} value={finish.wallSheen} onPick={(wallSheen) => set({ wallSheen })} attribute="paint-sheen" />
+        <ChoiceChips label={t("builder.paintSheen")} chips={PAINT_SHEEN_CHIPS} value={finish.wallSheen} onPick={(wallSheen) => set({ wallSheen })} attribute="paint-sheen" />
       )}
       {own && (
         <Button variant="ghost" size="sm" onClick={() => set({ ownWalls: finish.ownWalls.filter((w) => w.wall !== wall) })} data-match-walls>
-          Same as the other walls
+          {t("builder.sameAsTheOther")}
         </Button>
       )}
     </div>
@@ -203,13 +205,13 @@ export function FinishFields({
   return (
     <>
       {showWalls && (
-        <EditorSteps label="Wall settings" active={step} onStep={setStep}
+        <EditorSteps label={t("builder.wallSettings")} active={step} onStep={setStep}
           steps={[{ title: "Walls", body: surface }, { title: "Trim", body: <TrimFields finish={finish} onChange={set} /> }]} />
       )}
       {showLight && (
         <PanelSection
           name="settings-light"
-          title="Light & mood"
+          title={t("builder.lightMood")}
           summary={`${TIME_OF_DAY_NAMES[finish.timeOfDay].name}, ${LIGHT_TONE_NAMES[finish.tone].name.toLowerCase()} light`}
           attributes={{ "data-finish-section": "light" }}
           toggleAttributes={{ "data-finish-toggle": "light" }}

@@ -18,6 +18,7 @@ import { archedPath, archRadius } from "../room/trim"
 import { isCeilingLight } from "../room/lights"
 import { behindUnit, splashHeight } from "../room/worktop"
 import { backsplashTilePattern, wallTilePattern } from "../room/tile-pattern"
+import { t } from "@/lib/i18n"
 
 /** Room around the wall in the drawing, in centimetres (for the measurements and the handles). */
 const MARGIN = 60
@@ -181,7 +182,7 @@ export function WallView({ plan, wall, onWall }: { plan: Plan; wall: number; onW
           {Math.round(length)} × {Math.round(height)} cm
         </span>
         <div className="ml-auto flex flex-wrap items-center gap-2">
-          <WallChoice plan={plan} value={wall} label="Wall shown" onPick={onWall} />
+          <WallChoice plan={plan} value={wall} label={t("builder.wallShown")} onPick={onWall} />
         </div>
       </div>
       <div className="relative min-h-0 w-full flex-1">
@@ -378,10 +379,10 @@ export function WallView({ plan, wall, onWall }: { plan: Plan; wall: number; onW
 
           {chosen && <Measurements item={chosen} height={height} text={text} />}
         </svg>
-        <ZoomButtons zoom={zoom.scale} onStep={zoom.step} onFit={zoom.fit} fitLabel="Show the whole wall" />
+        <ZoomButtons zoom={zoom.scale} onStep={zoom.step} onFit={zoom.fit} fitLabel={t("zoom.fitWall")} />
       </div>
       {onThisWall.length === 0 && (
-        <p className="text-xs text-muted-foreground">Nothing on this wall yet. Click a window, door or wall object in the list on the left, or drag it onto the wall.</p>
+        <p className="text-xs text-muted-foreground">{t("builder.nothingOnThisWall")}</p>
       )}
     </div>
   )
@@ -455,13 +456,13 @@ function Measurements({ item, height, text }: { item: { x: number; width: number
     <g className="pointer-events-none" data-measurements>
       <line x1={0} y1={middle} x2={left} y2={middle} strokeWidth={2} strokeDasharray="6 4" className="stroke-primary" />
       <text x={left / 2} y={middle - 6} textAnchor="middle" fontSize={text} fill="black" style={style}>
-        {Math.round(left)} cm
+        {Math.round(left)} {t("unit.cm")}
       </text>
       {item.elevation > 0 && (
         <>
           <line x1={item.x} y1={height} x2={item.x} y2={height - item.elevation} strokeWidth={2} strokeDasharray="6 4" className="stroke-primary" />
           <text x={item.x + 8} y={height - item.elevation / 2 + text / 3} fontSize={text} fill="black" style={style}>
-            {Math.round(item.elevation)} cm
+            {Math.round(item.elevation)} {t("unit.cm")}
           </text>
         </>
       )}

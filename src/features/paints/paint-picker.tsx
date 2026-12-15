@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input"
 import { RAL_FAMILIES } from "@/lib/constants"
 import type { Paint } from "./api"
 import { matchesPaint } from "./paint-math"
+import { t } from "@/lib/i18n"
 
 /**
  * The real paints, searchable by code or name and grouped by RAL family (the code's first digit).
@@ -43,8 +44,8 @@ export function PaintPicker({
           type="search"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="Code or name, such as 9010"
-          aria-label={`Search RAL colors for ${label.toLowerCase()}`}
+          placeholder={t("builder.codeOrNameSuch")}
+          aria-label={t("builder.searchRal", { label: label.toLowerCase() })}
           className="pl-8"
         />
       </div>

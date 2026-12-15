@@ -1,3 +1,6 @@
+import { LANGUAGE } from "@/lib/constants/languages"
+import { getLanguage } from "@/lib/i18n/language"
+
 /** Joins class names and merges conflicting Tailwind classes. Re-exported for shadcn components. */
 export { cn } from "cn"
 
@@ -6,7 +9,7 @@ export { cn } from "cn"
  * @param name - The name, such as "accent lounge chair".
  */
 export function withArticle(name: string) {
-  return `${/^[aeiou]/i.test(name) ? "an" : "a"} ${name}`
+  return getLanguage() === LANGUAGE.en ? `${/^[aeiou]/i.test(name) ? "an" : "a"} ${name}` : name
 }
 
 /**

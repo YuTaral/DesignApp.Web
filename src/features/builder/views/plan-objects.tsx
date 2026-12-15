@@ -9,6 +9,7 @@ import { floorTileUrl } from "../scene/floor-texture"
 import { ResizeHandle } from "./resize-handle"
 import { wallOf, wallPoint } from "../room/room-outline"
 import type { Part } from "../hooks/use-plan-gestures"
+import { t } from "@/lib/i18n"
 
 /** Round or flat shapes that look the same from every side, so they get no front and back marks. */
 const SIDELESS = new Set<string>([
@@ -293,12 +294,12 @@ function PartHandles({ item, onStart }: { item: PlanItem; onStart: (event: React
   const [w, d] = [item.width, item.depth]
   const cd = item.form === ITEM_FORM.PShaped ? chaiseDepth : 0
   const handles: { part: Part; x: number; y: number; label: string }[] = [
-    { part: "run", x: -leg / 2, y: -d / 2 + run, label: "Back run depth" },
-    { part: "leg", x: w / 2 - leg, y: (-d / 2 + run + d / 2 - cd) / 2, label: "Corner leg width" },
+    { part: "run", x: -leg / 2, y: -d / 2 + run, label: t("builder.backRunDepth") },
+    { part: "leg", x: w / 2 - leg, y: (-d / 2 + run + d / 2 - cd) / 2, label: t("builder.cornerLegWidth") },
   ]
 
   if (item.form === ITEM_FORM.PShaped) {
-    handles.push({ part: "chaise", x: w / 2 - chaiseWidth, y: d / 2 - cd, label: "Chaise size" })
+    handles.push({ part: "chaise", x: w / 2 - chaiseWidth, y: d / 2 - cd, label: t("builder.chaiseSize") })
   }
 
   return (
@@ -315,7 +316,7 @@ function PartHandles({ item, onStart }: { item: PlanItem; onStart: (event: React
           aria-label={label}
           onPointerDown={(event) => onStart(event, part)}
         >
-          <title>{label}: drag to resize this part</title>
+          <title>{t("builder.dragResizePart", { label })}</title>
         </circle>
       ))}
     </g>

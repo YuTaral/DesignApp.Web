@@ -10,6 +10,7 @@ import { usePlanSummaries } from "./api"
 import { pickerRooms } from "./picker-rooms"
 import { RoomPreview } from "./room-preview"
 import type { Floor, PickerRoom } from "./types"
+import { t } from "@/lib/i18n"
 
 /** A row of the lists: a picture, two lines and a hover. */
 const ROW =
@@ -44,8 +45,8 @@ export function AddBuiltRoomDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90dvh] overflow-y-auto scroll-pb-20 sm:max-w-4xl" data-add-built-room-dialog>
         <DialogHeader>
-          <DialogTitle>Add a built room</DialogTitle>
-          <DialogDescription>Rooms with a photo: this design’s, and those in no design yet.</DialogDescription>
+          <DialogTitle>{t("photos.addABuiltRoom")}</DialogTitle>
+          <DialogDescription>{t("photos.roomsWithAPhoto")}</DialogDescription>
         </DialogHeader>
         {open && <RoomPicker designId={designId} floorId={floorId} floors={floors} onPick={onPick} />}
       </DialogContent>
@@ -85,11 +86,11 @@ function RoomPicker({ designId, floorId, floors, onPick }: { designId: string; f
   const blocked = !picked
     ? null
     : !picked.planId
-      ? "This room has no 3D plan, so it can't go on a floor."
+      ? t("photos.noPlanBlocked")
       : taken
         ? taken.id === floorId
-          ? "This room is on the floor already."
-          : `This room is on ${taken.name}. Take it off there first.`
+          ? t("photos.alreadyOnFloor")
+          : t("photos.onOtherFloor", { name: taken.name })
         : null
 
   /** A heading and the rows of some rooms; nothing for none. */
@@ -117,25 +118,25 @@ function RoomPicker({ designId, floorId, floors, onPick }: { designId: string; f
     <>
       <div className="relative">
         <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-        <Input aria-label="Search rooms" className="pl-9" placeholder="Search by name" value={words} onChange={(event) => setWords(event.target.value)} data-picker-search />
+        <Input aria-label={t("photos.searchRooms")} className="pl-9" placeholder={t("photos.searchByName")} value={words} onChange={(event) => setWords(event.target.value)} data-picker-search />
       </div>
 
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
         <div className="max-h-[22rem] min-h-40 space-y-4 overflow-y-auto p-1">
           {own.length + loose.length === 0 && (
             <p className="text-sm text-muted-foreground" data-picker-nothing>
-              {words.trim() ? "No room has that name." : "There is no room with a photo to add yet."}
+              {words.trim() ? t("photos.noRoomByName") : t("photos.noRoomWithPhoto")}
             </p>
           )}
           {list(design.name, own)}
-          {list("Not in a design", loose)}
+          {list(t("photos.notInDesign"), loose)}
         </div>
         <div className="order-first min-w-0 md:order-none">
           {picked ? (
             <RoomPreview key={picked.key} room={picked} />
           ) : (
             <p className="hidden min-h-40 place-items-center rounded-2xl border border-dashed p-6 text-center text-sm text-muted-foreground md:grid">
-              Choose a room to see it here.
+              {t("photos.chooseARoomTo")}
             </p>
           )}
         </div>
@@ -148,7 +149,7 @@ function RoomPicker({ designId, floorId, floors, onPick }: { designId: string; f
           </p>
         )}
         <Button once disabled={!picked?.planId || blocked !== null} onClick={() => onPick(picked!.planId!)} data-picker-add>
-          Add to floor
+          {t("photos.addToFloor")}
         </Button>
       </DialogFooter>
     </>

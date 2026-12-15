@@ -1,10 +1,11 @@
 import { cn } from "cn"
+import { t } from "@/lib/i18n"
 
 /** What a built room's card or photo page shows: its photos, the room in 3D, or its 360° photo. */
 export type RoomView = "photos" | "3d" | "360"
 
 /** Each view's name on the switch. */
-const LABELS: Record<RoomView, string> = { photos: "Photos", "3d": "3D", "360": "360°" }
+const LABELS = { photos: "photos.photos", "3d": "photos.view3d", "360": "photos.view360" } as const
 
 /**
  * Switches between a built room's photos, the room in 3D and its 360° photo.
@@ -14,7 +15,7 @@ const LABELS: Record<RoomView, string> = { photos: "Photos", "3d": "3D", "360": 
  */
 export function RoomViewSwitch({ value, options, onPick }: { value: RoomView; options: RoomView[]; onPick: (value: RoomView) => void }) {
   return (
-    <div role="radiogroup" aria-label="Show" className="inline-flex gap-1 self-start rounded-xl border bg-muted/40 p-1 text-sm" data-room-view-switch>
+    <div role="radiogroup" aria-label={t("photos.show")} className="inline-flex gap-1 self-start rounded-xl border bg-muted/40 p-1 text-sm" data-room-view-switch>
       {options.map((option) => (
         <button
           key={option}
@@ -28,7 +29,7 @@ export function RoomViewSwitch({ value, options, onPick }: { value: RoomView; op
             value === option ? "bg-card shadow-soft" : "text-muted-foreground hover:text-foreground"
           )}
         >
-          {LABELS[option]}
+          {t(LABELS[option])}
         </button>
       ))}
     </div>

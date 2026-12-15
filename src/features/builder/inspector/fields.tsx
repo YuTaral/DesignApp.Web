@@ -8,6 +8,7 @@ import { usePalettes } from "@/features/paints/api"
 import { closestPaint } from "@/features/paints/paint-math"
 import { PaintPicker } from "@/features/paints/paint-picker"
 import { MESSAGES } from "@/lib/constants"
+import { t, type MessageKey } from "@/lib/i18n"
 
 /**
  * A number field that takes the value once it is a number in range; until then the typing stays as typed, and leaving
@@ -103,8 +104,8 @@ export function SearchField({
       {value && (
         <button
           type="button"
-          aria-label="Clear the search"
-          title="Clear the search"
+          aria-label={t("builder.clearTheSearch")}
+          title={t("builder.clearTheSearch")}
           onClick={() => onChange("")}
           className="absolute inset-y-0 right-1.5 my-auto grid size-6 place-items-center rounded-md text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
           data-search-clear
@@ -156,7 +157,7 @@ export function ColorChoice({
       <div className={cn("flex items-center justify-between gap-2 text-sm", compact && "flex-wrap")}>
         <span className="font-medium">{label}</span>
         <div className="flex items-center gap-2">
-          <div role="tablist" aria-label={`${label}: swatches or RAL`} className="flex rounded-md border bg-muted/40 p-0.5 text-xs">
+          <div role="tablist" aria-label={t("builder.swatchesOrRal", { label })} className="flex rounded-md border bg-muted/40 p-0.5 text-xs">
             {COLOR_TABS.map(([key, name]) => (
               <button
                 key={key}
@@ -171,17 +172,17 @@ export function ColorChoice({
                   tab === key ? "bg-card shadow-soft" : "text-muted-foreground hover:text-foreground"
                 )}
               >
-                {name}
+                {t(name)}
               </button>
             ))}
           </div>
           <label className="flex items-center gap-2 text-xs text-muted-foreground">
-            <span className="font-mono">{mixed ? "Mixed" : value}</span>
+            <span className="font-mono">{mixed ? t("builder.mixed") : value}</span>
             <span className="relative size-6 overflow-hidden rounded-md border" style={{ backgroundColor: value }}>
               <input
                 type="color"
                 value={value.toLowerCase()}
-                aria-label={`Any ${label.toLowerCase()} color`}
+                aria-label={t("builder.anyColor", { label: label.toLowerCase() })}
                 className="absolute inset-0 size-full cursor-pointer opacity-0"
                 onChange={(event) => onPick(event.target.value.toUpperCase())}
               />
@@ -191,14 +192,14 @@ export function ColorChoice({
       </div>
       {tab === "swatches" ? (
         <div role="tabpanel" id={`${id}-panel-swatches`} aria-labelledby={`${id}-tab-swatches`}>
-          <div role="radiogroup" aria-label={`${label} color`} className={cn("grid grid-cols-8 gap-1.5", compact && "w-[calc(70%+0.7875rem)]")}>
+          <div role="radiogroup" aria-label={t("builder.labelColor", { label })} className={cn("grid grid-cols-8 gap-1.5", compact && "w-[calc(70%+0.7875rem)]")}>
             {colors.map((color) => (
               <button
                 key={color}
                 type="button"
                 role="radio"
                 aria-checked={!mixed && value.toUpperCase() === color.toUpperCase()}
-                aria-label={`Color ${color}`}
+                aria-label={t("builder.colorValue", { color })}
                 onClick={() => onPick(color)}
                 className={cn(
                   "aspect-square overflow-hidden rounded-md border shadow-soft outline-none transition-transform hover:scale-110 focus-visible:ring-3 focus-visible:ring-ring/50",
@@ -218,12 +219,12 @@ export function ColorChoice({
             <div className="flex items-center gap-2 rounded-lg bg-muted/50 p-1.5 text-xs" data-closest-paint>
               <span className="size-5 shrink-0 rounded border" style={{ backgroundColor: closest.color }} aria-hidden />
               <span className="min-w-0 flex-1 truncate">
-                {exact ? "" : "Closest: "}
+                {exact ? "" : t("builder.closest") + " "}
                 <span className="font-medium">{closest.code}</span> <span className="text-muted-foreground">{closest.name}</span>
               </span>
               {!exact && (
                 <Button size="xs" variant="outline" onClick={() => onPick(closest.color)}>
-                  Use it
+                  {t("builder.useIt")}
                 </Button>
               )}
             </div>
@@ -239,7 +240,7 @@ export function ColorChoice({
 type ColorTab = "swatches" | "ral"
 
 /** ColorChoice's tabs and their names. */
-const COLOR_TABS: readonly (readonly [ColorTab, string])[] = [
-  ["swatches", "Swatches"],
-  ["ral", "RAL"],
+const COLOR_TABS: readonly (readonly [ColorTab, MessageKey])[] = [
+  ["swatches", "builder.swatches"],
+  ["ral", "builder.ral"],
 ]

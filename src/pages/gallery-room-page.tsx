@@ -9,6 +9,7 @@ import { useGalleryRoom } from "@/features/gallery/api"
 import { PhotoGrid } from "@/features/gallery/photo-grid"
 import { GALLERY_KIND, ROUTES } from "@/lib/constants"
 import { NotShared } from "./gallery-design-page"
+import { t } from "@/lib/i18n"
 
 /** Route `/library/rooms/$roomId`: one room's public photos, for anyone to view. */
 export function GalleryRoomPage() {
@@ -34,7 +35,7 @@ export function GalleryRoomPage() {
     <Page className="sm:py-10">
       <Breadcrumbs>
         <Link to={ROUTES.library} search={{}}>
-          Gallery
+          {t("gallery.gallery")}
         </Link>
       </Breadcrumbs>
       <div className="mt-3 flex flex-wrap items-center gap-3">

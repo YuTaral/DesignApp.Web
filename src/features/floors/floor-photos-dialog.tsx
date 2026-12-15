@@ -11,6 +11,7 @@ import { PhotoViewer } from "@/features/photos/photo-viewer"
 import { RoomViewSwitch, type RoomView } from "@/features/photos/room-view-switch"
 import { ROOM_TYPE_NAMES, ROUTES } from "@/lib/constants"
 import { usePlanPhotos } from "./api"
+import { t } from "@/lib/i18n"
 
 /**
  * A room of a floor seen as its photos, and in 3D when its plan has objects (an automatic room's furniture exists only
@@ -45,7 +46,7 @@ function RoomLook({ plan }: { plan: Plan }) {
       <DialogHeader>
         <DialogTitle className="truncate pr-8">{plan.name || ROOM_TYPE_NAMES[plan.roomType]}</DialogTitle>
         <DialogDescription>
-          {plan.width} × {plan.length} m
+          {plan.width} × {plan.length} {t("unit.m")}
         </DialogDescription>
       </DialogHeader>
       {failed ? (
@@ -57,11 +58,11 @@ function RoomLook({ plan }: { plan: Plan }) {
       ) : !view ? (
         <div className="flex flex-col items-center gap-3 py-8 text-center">
           <p className="text-sm text-muted-foreground" data-floor-no-photos>
-            There are no photos of this room yet.
+            {t("photos.thereAreNoPhotos")}
           </p>
           <Button asChild>
             <Link to={ROUTES.plan} params={{ planId: plan.id }}>
-              Open room
+              {t("photos.openRoom")}
             </Link>
           </Button>
         </div>

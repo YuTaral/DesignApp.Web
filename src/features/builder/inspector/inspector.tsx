@@ -22,6 +22,7 @@ import { naturalColor } from "../room/materials"
 import { WallChoice } from "./wall-choice"
 import { FloorTileShapeChoice, WallTileShapeChoice } from "./tile-shape-choice"
 import { floorTilePattern } from "../room/tile-pattern"
+import { t } from "@/lib/i18n"
 
 /** What is in view beside the right column: the plan, the plan while its shape is edited, a wall, the ceiling, or the 3D view. */
 export type InspectorFocus = "plan" | "shape" | "wall" | "ceiling" | "3d"
@@ -75,7 +76,7 @@ function ZoneInspector({ plan, index }: { plan: Plan; index: number }) {
   const finish = (
     <>
       <div className="space-y-1.5">
-        <Label htmlFor="item-label">Name</Label>
+        <Label htmlFor="item-label">{t("builder.name")}</Label>
         <Input id="item-label" value={item.label} maxLength={BUILDER.labelLength} onChange={(event) => update(index, { label: event.target.value })} />
       </div>
       <ZoneLook plan={plan} index={index} />
@@ -84,23 +85,23 @@ function ZoneInspector({ plan, index }: { plan: Plan; index: number }) {
   const placement = (
     <>
       {wall != null && (
-        <PanelSection name="settings-place" title="Place" summary={wallName(plan, wall)} defaultOpen>
-          <WallChoice plan={plan} value={wall} label="Wall" onPick={(next) => update(index, { wall: next, x: Math.min(item.x, wallLength(plan, next) - item.width / 2) })} />
+        <PanelSection name="settings-place" title={t("builder.place")} summary={wallName(plan, wall)} defaultOpen>
+          <WallChoice plan={plan} value={wall} label={t("builder.wall")} onPick={(next) => update(index, { wall: next, x: Math.min(item.x, wallLength(plan, next) - item.width / 2) })} />
           <div className="grid grid-cols-2 gap-2">
-            <NumberField label="From left corner" value={Math.round(item.x - item.width / 2)} min={0} max={Math.max(0, length - item.width)}
+            <NumberField label={t("builder.fromLeftCorner")} value={Math.round(item.x - item.width / 2)} min={0} max={Math.max(0, length - item.width)}
               onCommit={(left) => update(index, { x: left + item.width / 2 })} />
-            <NumberField label="Above the floor" value={item.elevation} min={0} max={Math.max(0, ceiling - item.height)}
+            <NumberField label={t("builder.aboveTheFloor")} value={item.elevation} min={0} max={Math.max(0, ceiling - item.height)}
               onCommit={(elevation) => update(index, { elevation })} />
           </div>
-          <p className="text-xs text-muted-foreground">In cm, from the wall's left corner and up from the floor.</p>
+          <p className="text-xs text-muted-foreground">{t("builder.inCmFromThe")}</p>
         </PanelSection>
       )}
-      <PanelSection name="settings-size" title="Size" summary={Math.round(item.width) + " × " + Math.round(wall == null ? item.depth : item.height) + " cm"} defaultOpen>
+      <PanelSection name="settings-size" title={t("builder.size")} summary={Math.round(item.width) + " × " + Math.round(wall == null ? item.depth : item.height) + " cm"} defaultOpen>
         <div className="grid grid-cols-2 gap-2">
-          <NumberField label="Width" value={item.width} min={BUILDER.item.min} max={length} onCommit={(width) => update(index, { width })} />
+          <NumberField label={t("builder.width")} value={item.width} min={BUILDER.item.min} max={length} onCommit={(width) => update(index, { width })} />
           {wall == null
-            ? <NumberField label="Depth" value={item.depth} min={BUILDER.item.min} max={BUILDER.item.max} onCommit={(depth) => update(index, { depth })} />
-            : <NumberField label="Height" value={item.height} min={BUILDER.item.min} max={ceiling} onCommit={(height) => update(index, { height })} />}
+            ? <NumberField label={t("builder.depth")} value={item.depth} min={BUILDER.item.min} max={BUILDER.item.max} onCommit={(depth) => update(index, { depth })} />
+            : <NumberField label={t("builder.height")} value={item.height} min={BUILDER.item.min} max={ceiling} onCommit={(height) => update(index, { height })} />}
         </div>
       </PanelSection>
     </>
@@ -108,25 +109,25 @@ function ZoneInspector({ plan, index }: { plan: Plan; index: number }) {
 
   return (
     <div className="space-y-5" data-inspector-item={index} data-inspector-opening={wall != null ? "" : undefined}>
-      <EditorSteps label="Area settings" active={step} onStep={setStep} steps={[
-        { title: "Finish", body: finish },
-        { title: wall == null ? "Size" : "Size & place", body: placement },
+      <EditorSteps label={t("builder.areaSettings")} active={step} onStep={setStep} steps={[
+        { title: t("builder.finish"), body: finish },
+        { title: wall == null ? t("builder.size") : t("builder.sizeAndPlace"), body: placement },
       ]} />
       <div className="grid grid-cols-2 gap-2">
         {wall == null ? (
           <Button variant="outline" onClick={() => rotate(index)}>
             <RotateCwIcon data-icon="inline-start" />
-            Turn {item.rotation}°
+            {t("builder.turn", { degrees: item.rotation })}
           </Button>
         ) : (
           <Button variant="outline" onClick={() => addZone("wall", wall)} data-add-wall-zone>
             <PlusIcon data-icon="inline-start" />
-            Add a wall area
+            {t("builder.addAWallArea")}
           </Button>
         )}
         <Button variant="outline" onClick={() => remove(index)}>
           <Trash2Icon data-icon="inline-start" />
-          Delete
+          {t("builder.delete")}
         </Button>
       </div>
     </div>
@@ -146,7 +147,7 @@ function ZoneLook({ plan, index }: { plan: Plan; index: number }) {
   if (item.shape === ITEM_SHAPE.FloorZone) {
     return (
       <div className="space-y-2" data-zone-look="floor">
-        <p className="text-sm font-medium">Material</p>
+        <p className="text-sm font-medium">{t("builder.material")}</p>
         <FloorChoice value={item.material as FloorType} color={item.color} onPick={(material) => update(index, { material })} />
         {item.material === FLOOR_TYPE.Tiles && <FloorTileShapeChoice plan={plan} color={item.color} />}
         <FloorColorChoice type={item.material as FloorType} value={item.color} tiles={floorTilePattern(plan.finish.fittings)}
@@ -157,9 +158,9 @@ function ZoneLook({ plan, index }: { plan: Plan; index: number }) {
 
   return (
     <div className="space-y-3" data-zone-look="wall">
-      <ChoiceChips label="Finish" chips={FINISH_CHIPS} value={item.material as WallFinish} onPick={(material) => update(index, { material })} attribute="zone-finish" />
+      <ChoiceChips label={t("builder.finish")} chips={FINISH_CHIPS} value={item.material as WallFinish} onPick={(material) => update(index, { material })} attribute="zone-finish" />
       {item.material === WALL_FINISH.Tiles && <WallTileShapeChoice plan={plan} color={item.color} />}
-      <ColorChoice label="Color" value={item.color} colors={BUILDER.wallColors} onPick={(color) => update(index, { color })} />
+      <ColorChoice label={t("builder.color")} value={item.color} colors={BUILDER.wallColors} onPick={(color) => update(index, { color })} />
     </div>
   )
 }
@@ -197,33 +198,33 @@ function RoomInspector({
   return (
     <div className="space-y-5" data-inspector-room={focus}>
       {surfaceView && finishes}
-      <PanelSection name="settings-room" title="Room" summary={`${plan.width} × ${plan.length} m, ${plan.height} m high`} defaultOpen>
+      <PanelSection name="settings-room" title={t("builder.room")} summary={t("builder.roomSummary", { width: plan.width, length: plan.length, height: plan.height })} defaultOpen>
         {shows.name && (
           <div className="space-y-1.5">
-            <Label htmlFor="room-name">{ROOM_TYPE_NAMES[plan.roomType]} name</Label>
-            <Input id="room-name" value={plan.name} placeholder="Such as: our living room" onChange={(event) => setRoom({ name: event.target.value })} />
+            <Label htmlFor="room-name">{t("builder.roomNameLabel", { type: ROOM_TYPE_NAMES[plan.roomType] })}</Label>
+            <Input id="room-name" value={plan.name} placeholder={t("builder.suchAsOurLiving")} onChange={(event) => setRoom({ name: event.target.value })} />
           </div>
         )}
         <fieldset className="space-y-2">
-          <legend className="text-sm font-medium">Walls (m)</legend>
+          <legend className="text-sm font-medium">{t("builder.wallsM")}</legend>
           <div className="grid grid-cols-3 gap-2">
-            <NumberField label="Width" step={0.1} value={plan.width} min={BUILDER.wall.min} max={BUILDER.wall.max} onCommit={(width) => setRoom({ width })} />
-            <NumberField label="Length" step={0.1} value={plan.length} min={BUILDER.wall.min} max={BUILDER.wall.max} onCommit={(length) => setRoom({ length })} />
-            <NumberField label="Height" step={0.1} value={plan.height} min={BUILDER.ceiling.min} max={BUILDER.ceiling.max} onCommit={(height) => setRoom({ height })} />
+            <NumberField label={t("builder.width")} step={0.1} value={plan.width} min={BUILDER.wall.min} max={BUILDER.wall.max} onCommit={(width) => setRoom({ width })} />
+            <NumberField label={t("builder.length")} step={0.1} value={plan.length} min={BUILDER.wall.min} max={BUILDER.wall.max} onCommit={(length) => setRoom({ length })} />
+            <NumberField label={t("builder.height")} step={0.1} value={plan.height} min={BUILDER.ceiling.min} max={BUILDER.ceiling.max} onCommit={(height) => setRoom({ height })} />
           </div>
           {plan.outline.length > 4 && (
             <>
               <p className="text-xs text-muted-foreground">The room's overall size; its walls bend ({plan.outline.length} corners). Change them with Room shape above the plan.</p>
               <Button variant="outline" size="sm" className="w-full" onClick={resetShape} data-reset-shape>
                 <SquareIcon data-icon="inline-start" />
-                Reset to rectangle
+                {t("builder.resetToRectangle")}
               </Button>
             </>
           )}
         </fieldset>
       </PanelSection>
       {shows.floor && (
-        <PanelSection name="settings-floor" title="Floor" summary={FLOOR_TYPE_NAMES[plan.floorType]}>
+        <PanelSection name="settings-floor" title={t("builder.floor")} summary={FLOOR_TYPE_NAMES[plan.floorType]}>
           <FloorChoice
             value={plan.floorType}
             color={plan.floorColor}
@@ -252,9 +253,9 @@ function RoomInspector({
               data-add-floor-zone
             >
               <PlusIcon data-icon="inline-start" />
-              Add a floor area
+              {t("builder.addAFloorArea")}
             </Button>
-            <p className="text-xs text-muted-foreground">Part of the floor in another material and color, such as tiles by the kitchen units. Walls get theirs in the Wall tab.</p>
+            <p className="text-xs text-muted-foreground">{t("builder.partOfTheFloor")}</p>
           </div>
         </PanelSection>
       )}

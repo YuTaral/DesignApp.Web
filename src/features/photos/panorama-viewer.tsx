@@ -10,6 +10,7 @@ import { apiUrl, errorMessage } from "@/lib/api"
 import { MESSAGES, PANORAMA } from "@/lib/constants"
 import { maxTilt, yawLimit } from "./panorama-limits"
 import { SwatchFan } from "@/components/swatch-fan"
+import { t } from "@/lib/i18n"
 
 /** Which way the viewer looks: its turn and tilt, and its lens across its height, in degrees. */
 type Look = { yaw: number; pitch: number; fov: number }
@@ -184,7 +185,7 @@ export function PanoramaViewer({ roomId, panorama }: { roomId: string; panorama:
     <figure className="flex min-w-0 flex-col gap-2" data-panorama-viewer>
       <figcaption className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
         {/* At least this wide, so on a phone the buttons go under it rather than squeeze it. */}
-        <span className="min-w-60 flex-1">Drag or use the arrow keys to look around, scroll to zoom. Every view shows exactly the same room.</span>
+        <span className="min-w-60 flex-1">{t("photos.dragOrUseThe")}</span>
         <Button
           variant="ghost"
           size="sm"
@@ -195,11 +196,11 @@ export function PanoramaViewer({ roomId, panorama }: { roomId: string; panorama:
           data-panorama-reset
         >
           <LocateFixedIcon data-icon="inline-start" />
-          Face the room
+          {t("photos.faceTheRoom")}
         </Button>
         <Button size="sm" disabled={state !== "ready" || save.isPending} onClick={saveView} data-panorama-save>
           {save.isPending ? <SwatchFan icon="inline-start" /> : <CameraIcon data-icon="inline-start" />}
-          Save this view
+          {t("photos.saveThisView")}
         </Button>
       </figcaption>
       {/* Framed like the photos, as wide as the card allows and no taller than 60% of the screen, but always 4:3. */}
@@ -208,7 +209,7 @@ export function PanoramaViewer({ roomId, panorama }: { roomId: string; panorama:
           ref={canvasRef}
           tabIndex={0}
           role="img"
-          aria-label="The room in 360°. Drag or use the arrow keys to look around."
+          aria-label={t("photos.theRoomIn360")}
           className="mx-auto block aspect-[4/3] w-full max-w-[80dvh] cursor-grab touch-none outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:cursor-grabbing"
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
@@ -220,7 +221,7 @@ export function PanoramaViewer({ roomId, panorama }: { roomId: string; panorama:
         />
         {state !== "ready" && (
           <p className="absolute inset-0 grid place-items-center p-4 text-center text-sm text-muted-foreground">
-            {state === "loading" ? "Loading the 360° photo…" : MESSAGES.panoramaLoadFailed}
+            {state === "loading" ? t("photos.loading360") : MESSAGES.panoramaLoadFailed}
           </p>
         )}
       </div>

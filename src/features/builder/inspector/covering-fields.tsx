@@ -3,6 +3,8 @@ import type { WindowCovering } from "../types"
 import { ChoiceChips } from "./choice-chips"
 import { isCurtains } from "../room/covering"
 import { ColorChoice } from "./fields"
+import { t } from "@/lib/i18n"
+import { lazyList } from "@/lib/i18n"
 
 /** The window coverings as chips, after "None". */
 const KIND_CHIPS = [
@@ -11,10 +13,10 @@ const KIND_CHIPS = [
 ]
 
 /** The curtain headings as chips. */
-const STYLE_CHIPS = Object.values(CURTAIN_STYLE).map((style) => ({ value: style, name: CURTAIN_STYLE_NAMES[style] }))
+const STYLE_CHIPS = lazyList(() => Object.values(CURTAIN_STYLE).map((style) => ({ value: style, name: CURTAIN_STYLE_NAMES[style] })))
 
 /** The curtain lengths as chips. */
-const LENGTH_CHIPS = Object.values(CURTAIN_LENGTH).map((length) => ({ value: length, name: CURTAIN_LENGTH_NAMES[length] }))
+const LENGTH_CHIPS = lazyList(() => Object.values(CURTAIN_LENGTH).map((length) => ({ value: length, name: CURTAIN_LENGTH_NAMES[length] })))
 
 /**
  * A window's curtains or blinds: which (or none), what they are made of, how far curtains hang, and their color. A new
@@ -43,17 +45,17 @@ export function CoveringFields({ covering, onChange }: { covering: WindowCoverin
 
   return (
     <div className="space-y-3" data-covering-fields>
-      <ChoiceChips label="Kind" chips={KIND_CHIPS} value={covering?.kind ?? BUILDER.none} onPick={pickKind} attribute="covering" />
+      <ChoiceChips label={t("builder.kind")} chips={KIND_CHIPS} value={covering?.kind ?? BUILDER.none} onPick={pickKind} attribute="covering" />
       {covering && (
         <>
           {isCurtains(covering.kind) && (
-            <ChoiceChips label="Curtain style" chips={STYLE_CHIPS} value={covering.style ?? CURTAIN_STYLE.RodPocket}
+            <ChoiceChips label={t("builder.curtainStyle")} chips={STYLE_CHIPS} value={covering.style ?? CURTAIN_STYLE.RodPocket}
               onPick={(style) => onChange({ ...covering, style })} attribute="curtain-style" />
           )}
-          <ChoiceChips label="Made of" chips={fabricChips} value={covering.fabric} onPick={(fabric) => onChange({ ...covering, fabric })} attribute="covering-fabric" />
+          <ChoiceChips label={t("builder.madeOf")} chips={fabricChips} value={covering.fabric} onPick={(fabric) => onChange({ ...covering, fabric })} attribute="covering-fabric" />
           {isCurtains(covering.kind) && (
             <ChoiceChips
-              label="Length"
+              label={t("builder.length")}
               chips={LENGTH_CHIPS}
               value={covering.length}
               onPick={(length) => onChange({ ...covering, length: length as CurtainLength })}

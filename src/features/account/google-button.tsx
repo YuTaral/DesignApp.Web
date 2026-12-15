@@ -10,6 +10,7 @@ import { googleWindow, type GoogleWindow } from "@/features/account/google-scrip
 import { errorMessage } from "@/lib/api"
 import { MESSAGES } from "@/lib/constants"
 import { safeRedirect } from "@/lib/redirect"
+import { t } from "@/lib/i18n"
 
 /**
  * "Continue with Google" under an "or" line; it opens Google's window to pick an account. Nothing shows when the server
@@ -88,7 +89,7 @@ export function GoogleButton({ redirect, done, onSubmitted }: { redirect?: strin
         }}
       >
         {signIn.isPending ? <SwatchFan icon="inline-start" /> : <GoogleLogo />}
-        {signIn.isPending ? "Signing in…" : "Continue with Google"}
+        {signIn.isPending ? t("auth.signingIn") : t("auth.continueWithGoogle")}
       </Button>
       {error && (
         <p role="alert" className="text-sm text-destructive">

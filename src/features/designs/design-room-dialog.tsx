@@ -4,6 +4,7 @@ import { RoomPhotos } from "@/features/photos/room-photos"
 import { useRoom, useRoomTakes } from "@/features/rooms/api"
 import { apiUrl } from "@/lib/api"
 import type { DesignRoom } from "./api"
+import { t } from "@/lib/i18n"
 
 /**
  * A design's room up close: all its photos, in 3D and as a 360° photo, with the ways on to them.
@@ -17,7 +18,7 @@ export function DesignRoomDialog({ room, label, onClose }: { room: DesignRoom | 
       <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-4xl" data-design-room-dialog>
         <DialogHeader>
           <DialogTitle className="truncate pr-8">{label}</DialogTitle>
-          <DialogDescription className="sr-only">The room’s photos.</DialogDescription>
+          <DialogDescription className="sr-only">{t("designs.theRoomSPhotos")}</DialogDescription>
         </DialogHeader>
         {room && <RoomLook key={room.roomId} room={room} />}
       </DialogContent>
@@ -40,7 +41,7 @@ function RoomLook({ room }: { room: DesignRoom }) {
   return details.data && takes.data && takes.data.length > 0 ? (
     <div className="min-w-0 overflow-hidden rounded-xl border" data-design-room-photos>
       <RoomPhotos room={details.data} takes={takes.data} actions={null}>
-        <span className="sr-only">Photos</span>
+        <span className="sr-only">{t("designs.photos")}</span>
       </RoomPhotos>
     </div>
   ) : (

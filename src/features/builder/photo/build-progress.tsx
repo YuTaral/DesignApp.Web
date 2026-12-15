@@ -1,11 +1,12 @@
 import { cn } from "cn"
+import { t } from "@/lib/i18n"
 
 /** Automatic rooms skip finishes and go straight from dimensions to photo styling. */
 export function BuildProgress({ step, automatic }: { step: 1 | 2 | 3; automatic: boolean }) {
-  const steps = automatic ? ["Design", "Room size"] : ["Design", "Walls", "Floor"]
+  const steps = automatic ? [t("builder.design"), t("builder.stepRoomSize")] : [t("builder.design"), t("builder.walls"), t("builder.floor")]
 
   return (
-    <ol className={cn("grid max-w-md gap-2", automatic ? "grid-cols-2" : "grid-cols-3")} aria-label={`Step ${step} of ${steps.length}`} data-build-progress>
+    <ol className={cn("grid max-w-md gap-2", automatic ? "grid-cols-2" : "grid-cols-3")} aria-label={t("builder.stepOf", { step, total: steps.length })} data-build-progress>
       {steps.map((name, index) => {
         const done = index < step
         const current = index === step - 1

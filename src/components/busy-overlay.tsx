@@ -4,9 +4,7 @@ import { useRouterState } from "@tanstack/react-router"
 
 import { LoaderCard } from "@/components/loader-card"
 import { useBusyStore } from "@/stores/busy-store"
-
-/** What the indicator says, also for screen readers. */
-const LOADING = "Loading"
+import { t } from "@/lib/i18n"
 
 /** After this long (ms) a hold that never ends is let go, so the app can't stay stuck. */
 const GIVE_UP_AFTER = 20000
@@ -63,7 +61,7 @@ export function BusyOverlay() {
 
   return (
     <div className="busy-layer fixed inset-0 z-[100] flex cursor-progress items-center justify-center bg-background/50 backdrop-blur-[2px]" role="status" aria-live="polite" data-busy>
-      <LoaderCard label={LOADING} className="busy-card" />
+      <LoaderCard label={t("common.loading")} className="busy-card" />
     </div>
   )
 }

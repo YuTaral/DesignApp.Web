@@ -2,15 +2,17 @@ import { BUILDER, CASING, CASING_NAMES, MOULDING, MOULDING_NAMES, WAINSCOT, WAIN
 import type { RoomFinish } from "../types"
 import { ChoiceChips } from "./choice-chips"
 import { ColorChoice } from "./fields"
+import { t } from "@/lib/i18n"
+import { lazyList } from "@/lib/i18n"
 
 /** The mouldings as chips to switch on and off, with where each runs on hover. */
-const MOULDING_CHIPS = Object.values(MOULDING).map((moulding) => ({ value: moulding, name: MOULDING_NAMES[moulding].name, title: MOULDING_NAMES[moulding].looks }))
+const MOULDING_CHIPS = lazyList(() => Object.values(MOULDING).map((moulding) => ({ value: moulding, name: MOULDING_NAMES[moulding].name, title: MOULDING_NAMES[moulding].looks })))
 
 /** The wainscoting as chips, with what each looks like on hover. */
-const WAINSCOT_CHIPS = Object.values(WAINSCOT).map((wainscot) => ({ value: wainscot, name: WAINSCOT_NAMES[wainscot].name, title: WAINSCOT_NAMES[wainscot].looks }))
+const WAINSCOT_CHIPS = lazyList(() => Object.values(WAINSCOT).map((wainscot) => ({ value: wainscot, name: WAINSCOT_NAMES[wainscot].name, title: WAINSCOT_NAMES[wainscot].looks })))
 
 /** The casings as chips, with what each looks like on hover. */
-const CASING_CHIPS = Object.values(CASING).map((casing) => ({ value: casing, name: CASING_NAMES[casing].name, title: CASING_NAMES[casing].looks }))
+const CASING_CHIPS = lazyList(() => Object.values(CASING).map((casing) => ({ value: casing, name: CASING_NAMES[casing].name, title: CASING_NAMES[casing].looks })))
 
 /**
  * The room's trim, for every wall, in the Trim step: the mouldings along the walls (any of crown,
@@ -31,23 +33,23 @@ export function TrimFields({ finish, onChange }: { finish: RoomFinish; onChange:
 
   return (
     <div className="space-y-4" data-finish-section="trim">
-      <p className="text-sm text-muted-foreground">Trim applies to every wall in the room.</p>
-      <ChoiceChips label="Mouldings" chips={MOULDING_CHIPS} value={details.mouldings} onPick={switchMoulding} attribute="moulding" />
+      <p className="text-sm text-muted-foreground">{t("builder.trimAppliesToEvery")}</p>
+      <ChoiceChips label={t("builder.mouldings")} chips={MOULDING_CHIPS} value={details.mouldings} onPick={switchMoulding} attribute="moulding" />
       <ChoiceChips
-        label={`Wainscoting, up to ${BUILDER.wainscotHeight} cm`}
+        label={t("builder.wainscoting", { cm: BUILDER.wainscotHeight })}
         chips={WAINSCOT_CHIPS}
         value={details.wainscot}
         onPick={(wainscot) => onChange({ details: { ...details, wainscot } })}
         attribute="wainscot"
       />
       <ChoiceChips
-        label="Door and window casings"
+        label={t("builder.doorAndWindowCasings")}
         chips={CASING_CHIPS}
         value={details.casing}
         onPick={(casing) => onChange({ details: { ...details, casing } })}
         attribute="casing"
       />
-      <ColorChoice label="Trim color" value={finish.trimColor} colors={BUILDER.frameColors} onPick={(trimColor) => onChange({ trimColor })} />
+      <ColorChoice label={t("builder.trimColor")} value={finish.trimColor} colors={BUILDER.frameColors} onPick={(trimColor) => onChange({ trimColor })} />
     </div>
   )
 }

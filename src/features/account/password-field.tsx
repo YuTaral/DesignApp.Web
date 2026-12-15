@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { LIMITS } from "@/lib/constants"
+import { t } from "@/lib/i18n"
 
 /**
  * A password with a button to show it. A new password says how long it has to be.
@@ -48,7 +49,7 @@ export function PasswordField({ label, value, onChange, isNew, invalid, autoFocu
           variant="ghost"
           size="icon-sm"
           className="absolute top-1/2 right-1.5 -translate-y-1/2"
-          aria-label={shown ? "Hide password" : "Show password"}
+          aria-label={shown ? t("auth.hidePassword") : t("auth.showPassword")}
           aria-pressed={shown}
           onClick={() => setShown(!shown)}
         >
@@ -57,7 +58,7 @@ export function PasswordField({ label, value, onChange, isNew, invalid, autoFocu
       </div>
       {isNew && (
         <p id={`${id}-hint`} className="text-xs text-muted-foreground">
-          At least {LIMITS.minPasswordLength} characters.
+          {t("auth.passwordHint", { count: LIMITS.minPasswordLength })}
         </p>
       )}
     </div>

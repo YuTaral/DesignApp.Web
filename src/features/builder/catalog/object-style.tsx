@@ -3,6 +3,7 @@ import { ITEM_SHAPE, type ItemShape, type ObjectStyle } from "@/lib/constants"
 import { isCabinet } from "../room/fittings"
 import { catalogDesigns, objectStyleName } from "./catalog-designs"
 import { isCeilingLight } from "../room/lights"
+import { t } from "@/lib/i18n"
 
 /** Retail style families drawn from Wayfair’s furniture and bed style guides and IKEA’s Shop by Style catalog. */
 const families = {
@@ -52,9 +53,9 @@ export function ObjectStyleChoice({ shape, label, value, onPick }: { shape: Item
 
   return (
     <label className="grid gap-1 text-sm font-medium">
-      Style
-      <NativeSelect aria-label="Style" value={value ?? ""} onChange={(event) => onPick((event.target.value || null) as ObjectStyle | null)}>
-        <option value="">Catalog original</option>
+      {t("builder.style")}
+      <NativeSelect aria-label={t("builder.style")} value={value ?? ""} onChange={(event) => onPick((event.target.value || null) as ObjectStyle | null)}>
+        <option value="">{t("builder.catalogOriginal")}</option>
         {choices.map((style) => <option key={style} value={style}>{objectStyleName(label, style)}</option>)}
       </NativeSelect>
     </label>

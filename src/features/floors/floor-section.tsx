@@ -6,6 +6,7 @@ import { useCreateFloor } from "./api"
 import { FloorBar } from "./floor-bar"
 import { FloorEditor } from "./floor-editor"
 import type { Floor } from "./types"
+import { t } from "@/lib/i18n"
 
 /**
  * A design's floors, on its page and in the Builder: the tabs and the chosen floor, or a way to make the first one.
@@ -34,7 +35,7 @@ export function FloorSection({
 
   /** Creates the design's next floor and shows it. */
   const add = () => {
-    const name = floors.length === 0 ? "Ground floor" : `Floor ${floors.length + 1}`
+    const name = floors.length === 0 ? t("photos.groundFloor") : t("photos.floorN", { n: floors.length + 1 })
 
     create.mutate({ designId, name }, { onSuccess: (made) => onShow(made.id) })
   }
@@ -43,12 +44,12 @@ export function FloorSection({
     return (
       <EmptyState
         icon={LayoutGridIcon}
-        title="No floor yet"
-        text="A floor puts your rooms side by side on one plan."
+        title={t("photos.noFloorYet")}
+        text={t("photos.aFloorPutsYour")}
         action={
           <Button size="lg" once disabled={create.isPending} onClick={add} data-new-floor>
             <PlusIcon data-icon="inline-start" />
-            Create a floor
+            {t("photos.createAFloor")}
           </Button>
         }
       />

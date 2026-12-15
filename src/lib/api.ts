@@ -1,4 +1,5 @@
-import { HTTP_STATUS, LIMITS, MESSAGES, MIME } from "@/lib/constants"
+import { HEADERS, HTTP_STATUS, LIMITS, MESSAGES, MIME } from "@/lib/constants"
+import { getLanguage } from "@/lib/i18n"
 import { holdForRequest } from "@/stores/busy-store"
 
 /**
@@ -32,14 +33,22 @@ export class ApiError extends Error {
   }
 }
 
-/** Fallback messages per status, used when the API sent no usable `detail`. */
-const STATUS_MESSAGES: Record<number, string> = {
-  [HTTP_STATUS.notFound]: MESSAGES.notFound,
-  [HTTP_STATUS.tooLarge]: MESSAGES.tooLarge,
-  [HTTP_STATUS.tooManyRequests]: MESSAGES.tooManyRequests,
-  [HTTP_STATUS.badGateway]: MESSAGES.network,
-  [HTTP_STATUS.unavailable]: MESSAGES.network,
-  [HTTP_STATUS.gatewayTimeout]: MESSAGES.network,
+/**
+ * The fallback message for a status, used when the API sent no usable `detail`; read when needed, so it is in the
+ * language in use.
+ * @param status - The HTTP status.
+ */
+function statusMessage(status: number): string | undefined {
+  const messages: Record<number, string> = {
+    [HTTP_STATUS.notFound]: MESSAGES.notFound,
+    [HTTP_STATUS.tooLarge]: MESSAGES.tooLarge,
+    [HTTP_STATUS.tooManyRequests]: MESSAGES.tooManyRequests,
+    [HTTP_STATUS.badGateway]: MESSAGES.network,
+    [HTTP_STATUS.unavailable]: MESSAGES.network,
+    [HTTP_STATUS.gatewayTimeout]: MESSAGES.network,
+  }
+
+  return messages[status]
 }
 
 /**
@@ -55,7 +64,7 @@ export function toApiError(status: number, body: unknown): ApiError {
   const detail = isProblem(body) ? body.detail : undefined
   // The API writes `detail` for user mistakes (4xx). Server errors never expose internals.
   const message =
-    (status < HTTP_STATUS.serverError && detail) || STATUS_MESSAGES[status] || MESSAGES.serverError
+    (status < HTTP_STATUS.serverError && detail) || statusMessage(status) || MESSAGES.serverError
 
   return new ApiError(status, message)
 }
@@ -88,6 +97,10 @@ type RequestOptions = {
  */
 async function request<T>(path: string, { method = "GET", contentType, body, signal, cache }: RequestOptions): Promise<T> {
   const headers: Record<string, string> = contentType ? { Accept: MIME.json, "Content-Type": contentType } : { Accept: MIME.json }
+
+  // The API writes its messages in this language.
+  headers[HEADERS.acceptLanguage] = getLanguage()
+
   const release = holdForRequest(body)
   let response: Response
 

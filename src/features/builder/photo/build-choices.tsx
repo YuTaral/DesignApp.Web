@@ -1,22 +1,23 @@
 import { ArrowRightIcon, BoxIcon, ImageIcon, LayoutGridIcon, type LucideIcon } from "lucide-react"
 
 import { BUILD_KIND, BUILD_STEP } from "@/lib/constants"
+import { t, type MessageKey } from "@/lib/i18n"
 
 /** The two ways to start, each with what it does. */
 export const STARTS = [
   {
     step: BUILD_STEP.Design,
     icon: BoxIcon,
-    title: "Build from scratch",
-    text: "Start with an empty room, edit a suggested layout or let AI design the room from your measurements.",
-    action: "Choose a design",
+    title: "builder.startScratch",
+    text: "builder.startScratchText",
+    action: "builder.chooseADesign",
   },
   {
     step: BUILD_STEP.Photo,
     icon: ImageIcon,
-    title: "Start from a photo",
-    text: "Upload a photo of a room: the AI reads it into a 3D plan you can rearrange, refurnish and restyle, then photograph again.",
-    action: "Upload a photo",
+    title: "builder.startFromPhoto",
+    text: "photos.theAiReadsThe2",
+    action: "builder.uploadAPhoto",
   },
 ] as const
 
@@ -25,16 +26,16 @@ export const KINDS = [
   {
     kind: BUILD_KIND.Room,
     icon: BoxIcon,
-    title: "Room",
-    text: "Build one room in 3D, from scratch or from a photo, then photograph it.",
-    action: "Build a room",
+    title: "builder.room",
+    text: "builder.kindRoomText",
+    action: "builder.buildARoom",
   },
   {
     kind: BUILD_KIND.Floor,
     icon: LayoutGridIcon,
-    title: "Floor",
-    text: "Put your rooms side by side on one plan view, and add new ones to it.",
-    action: "Open the floor plan",
+    title: "builder.floor",
+    text: "builder.kindFloorText",
+    action: "builder.openFloorPlan",
   },
 ] as const
 
@@ -57,9 +58,9 @@ export function ChoiceCard({
   ...hooks
 }: {
   icon: LucideIcon
-  title: string
-  text: string
-  action: string
+  title: MessageKey
+  text: MessageKey
+  action: MessageKey
   disabled?: boolean
   onClick: () => void
 } & Record<`data-${string}`, string>) {
@@ -74,10 +75,10 @@ export function ChoiceCard({
       <span className="flex size-11 items-center justify-center rounded-xl bg-accent text-accent-foreground">
         <Icon className="size-5" aria-hidden />
       </span>
-      <span className="font-heading text-xl font-semibold tracking-tight">{title}</span>
-      <span className="text-sm text-pretty text-muted-foreground">{text}</span>
+      <span className="font-heading text-xl font-semibold tracking-tight">{t(title)}</span>
+      <span className="text-sm text-pretty text-muted-foreground">{t(text)}</span>
       <span className="mt-auto flex items-center gap-1.5 pt-2 text-sm font-medium text-primary">
-        {action}
+        {t(action)}
         <ArrowRightIcon className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden />
       </span>
     </button>

@@ -12,6 +12,7 @@ import { errorMessage } from "@/lib/api"
 import { AI_MODE, BUILDER, MESSAGES } from "@/lib/constants"
 import { isRepeatClick } from "@/lib/utils"
 import { SwatchFan } from "@/components/swatch-fan"
+import { t } from "@/lib/i18n"
 
 /**
  * One of the photo page's options: a large button with an icon, a title and a short description, and what it opens
@@ -103,32 +104,32 @@ export function ChangeOption({ room, take, onChanged }: { room: Room; take: Phot
   return (
     <OptionButton
       icon={WandSparklesIcon}
-      title="Change with AI"
-      text="Describe what to change; the AI makes a new version of this photo."
+      title={t("photos.changeWithAi")}
+      text={t("photos.describeWhatToChange")}
       open={open}
       busy={change.isPending}
       onClick={() => setOpen(!open)}
       name="change"
     >
       <div className="space-y-1.5">
-        <Label htmlFor="photo-change">What should change?</Label>
+        <Label htmlFor="photo-change">{t("photos.whatShouldChange")}</Label>
         <Textarea
           id="photo-change"
           rows={3}
           value={words}
           maxLength={BUILDER.instructionsLength}
-          placeholder="Such as: make the sofa green velvet, warm evening light"
+          placeholder={t("photos.suchAsMakeThe")}
           onChange={(event) => setWords(event.target.value)}
         />
       </div>
       <p className="text-xs text-muted-foreground">
         {room.aiMode === AI_MODE.Real
-          ? "Uses the real AI (FLUX 3 Image Klein on fal.ai): about 1 cent and a few seconds."
-          : "Uses the fake AI: the new version looks the same as this one."}
+          ? t("photos.changeReal")
+          : t("photos.changeFake")}
       </p>
       <Button className="w-full" once disabled={words.trim().length === 0 || change.isPending} onClick={submit} data-make-change>
         {change.isPending && <SwatchFan icon="inline-start" />}
-        {change.isPending ? "Making the change…" : "Make the change"}
+        {change.isPending ? t("photos.makingTheChange2") : t("photos.makeTheChange")}
       </Button>
     </OptionButton>
   )
@@ -148,8 +149,8 @@ export function ChooseOption({ room, take, busy, onChoose }: { room: Room; take:
   return (
     <OptionButton
       icon={chosen ? CheckIcon : ImageIcon}
-      title={chosen ? "This is the room's photo" : "Use as the room's photo"}
-      text={chosen ? "Its design and lists show this photo." : "Show this photo for the room in its design and lists."}
+      title={chosen ? t("photos.isRoomPhoto") : t("photos.useAsRoomPhoto")}
+      text={chosen ? t("photos.chosenText") : t("photos.chooseText")}
       busy={busy}
       disabled={chosen}
       onClick={onChoose}
@@ -171,8 +172,8 @@ export function DescribeOption({ room, take }: { room: Room; take: PhotoTake }) 
   return (
     <OptionButton
       icon={PencilLineIcon}
-      title="Describe this photo"
-      text={take.note ? "Change what people read under this photo." : "Add a few words people read under this photo."}
+      title={t("photos.describeThisPhoto")}
+      text={take.note ? t("photos.noteChange") : t("photos.noteAdd")}
       open={open}
       busy={describe.isPending}
       onClick={() => setOpen(!open)}
@@ -195,18 +196,18 @@ function DescribeForm({ take, pending, onSave }: { take: PhotoTake; pending: boo
   return (
     <>
       <div className="space-y-1.5">
-        <Label htmlFor="photo-describe">Description</Label>
+        <Label htmlFor="photo-describe">{t("photos.description")}</Label>
         <Textarea
           id="photo-describe"
           rows={3}
           value={words}
           maxLength={BUILDER.noteLength}
-          placeholder="Such as: morning light, green velvet sofa"
+          placeholder={t("photos.suchAsMorningLight")}
           onChange={(event) => setWords(event.target.value)}
         />
       </div>
       <Button className="w-full" once disabled={words.trim() === take.note || pending} onClick={() => onSave(words.trim())} data-save-description>
-        Save description
+        {t("photos.saveDescription")}
       </Button>
     </>
   )
@@ -223,8 +224,8 @@ export function DeleteOption({ only, busy, onDelete }: { only: boolean; busy: bo
   return (
     <OptionButton
       icon={Trash2Icon}
-      title="Delete this photo"
-      text={only ? "The room's only photo stays. Remove the room from its design instead." : "Remove it from the room's photos."}
+      title={t("photos.deleteThisPhoto2")}
+      text={only ? t("photos.onlyPhoto") : t("photos.removeFromPhotos")}
       busy={busy}
       disabled={only}
       onClick={onDelete}

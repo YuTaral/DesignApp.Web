@@ -10,6 +10,7 @@ import { AI_MODE, type AiMode } from "@/lib/constants"
 import { buildPlanFromRoom } from "../api"
 import type { DesignChoice } from "../types"
 import { useOpenPhotoPlan } from "../hooks/use-open-photo-plan"
+import { t } from "@/lib/i18n"
 
 /**
  * Building a room from a photo (the reverse of building one and photographing it): the photo is uploaded, the AI reads
@@ -51,9 +52,9 @@ export function PhotoStart({ ai, choice, floorId }: { ai?: AiMode; choice: Desig
   if (reading) {
     return (
       <div className="flex min-h-48 flex-col items-center justify-center gap-3 rounded-2xl border border-dashed p-8 text-center" role="status" data-reading-photo>
-        <DotLoader label="Reading the room" />
-        <p className="font-medium">Reading the room…</p>
-        <p className="text-sm text-muted-foreground">The AI is measuring the room and placing what it sees on a plan.</p>
+        <DotLoader label={t("home.readingTheRoom")} />
+        <p className="font-medium">{t("home.readingTheRoom2")}</p>
+        <p className="text-sm text-muted-foreground">{t("home.theAiIsMeasuring")}</p>
       </div>
     )
   }
@@ -61,10 +62,10 @@ export function PhotoStart({ ai, choice, floorId }: { ai?: AiMode; choice: Desig
   return (
     <div className="space-y-3" data-photo-start>
       <PhotoDropzone onSelect={(file) => build.mutate(file)} progress={progress} onCancel={() => abort.current?.abort()} />
-      {ai === AI_MODE.Real && <p className="text-sm text-muted-foreground">Uses the real AI: one Claude call, about 2 cents.</p>}
+      {ai === AI_MODE.Real && <p className="text-sm text-muted-foreground">{t("home.usesTheRealAi")}</p>}
       {ai === AI_MODE.Fake && (
         <p className="text-sm text-muted-foreground">
-          Uses the fake AI: whatever the photo, it gives the same sample living room. Switch to the real AI at the top to read your photo.
+          {t("home.usesTheFakeAi")}
         </p>
       )}
     </div>

@@ -3,16 +3,17 @@ import { BoxIcon, LampCeilingIcon, MapIcon, PanelTopIcon } from "lucide-react"
 import { cn } from "cn"
 
 import { useSlidingPill } from "@/components/use-sliding-pill"
+import { t } from "@/lib/i18n"
 
 /** The middle of the builder: the floor plan, one wall seen straight on, the ceiling, or the 3D view. */
 export type BuilderView = "plan" | "wall" | "ceiling" | "3d"
 
 /** The tabs, left to right: their order also gives the direction a new view slides in from. */
 const TABS = [
-  ["plan", "Plan", MapIcon],
-  ["wall", "Wall", PanelTopIcon],
-  ["ceiling", "Ceiling", LampCeilingIcon],
-  ["3d", "3D view", BoxIcon],
+  ["plan", "builder.tabPlan", MapIcon],
+  ["wall", "builder.tabWall", PanelTopIcon],
+  ["ceiling", "builder.tabCeiling", LampCeilingIcon],
+  ["3d", "builder.tab3d", BoxIcon],
 ] as const
 
 /** Where each view comes among the tabs. */
@@ -44,7 +45,7 @@ export function ViewTabs({ view, onOpen }: { view: BuilderView; onOpen: (view: B
   const { row, pill, sliding } = useSlidingPill(`[data-view-tab="${view}"]`, afterPaint)
 
   return (
-    <div ref={row} role="tablist" aria-label="View" className="relative flex w-full gap-1 rounded-xl border bg-muted/40 p-1 text-sm sm:w-auto">
+    <div ref={row} role="tablist" aria-label={t("builder.view")} className="relative flex w-full gap-1 rounded-xl border bg-muted/40 p-1 text-sm sm:w-auto">
       {pill && (
         <span
           aria-hidden
@@ -67,7 +68,7 @@ export function ViewTabs({ view, onOpen }: { view: BuilderView; onOpen: (view: B
           data-view-tab={value}
         >
           <Icon className="hidden size-4 min-[360px]:block" aria-hidden />
-          {label}
+          {t(label)}
         </button>
       ))}
     </div>

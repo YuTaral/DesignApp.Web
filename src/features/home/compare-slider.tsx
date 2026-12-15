@@ -3,6 +3,7 @@ import { ChevronsLeftRightIcon } from "lucide-react"
 import { animate, motion, useInView, useMotionValue, useMotionValueEvent, useReducedMotion, useTransform } from "motion/react"
 
 import { HOME } from "@/features/home/home-constants"
+import { t } from "@/lib/i18n"
 
 /**
  * A before/after picture: `before` fills the box and `after` is uncovered from the right by a draggable divider. It
@@ -104,7 +105,7 @@ export function CompareSlider({
         max={100}
         step={HOME.compare.step}
         defaultValue={HOME.compare.start}
-        aria-label={`Compare: ${beforeLabel} and ${afterLabel}`}
+        aria-label={t("home.compare", { before: beforeLabel, after: afterLabel })}
         data-compare-range
         className="absolute inset-0 size-full cursor-ew-resize touch-pan-y opacity-0"
         onFocus={() => {

@@ -3,9 +3,7 @@ import { useId, useState, type FormEvent } from "react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { DesignFields } from "./design-fields"
-
-/** What the dialog says by default: a design named while building a room is made with its first photo. */
-const ROOM_TEXT = "The room you build goes into it. It is saved with the room's first photo."
+import { t } from "@/lib/i18n"
 
 /**
  * Asks for a new design's name and description: for a room about to be built (the design is then made with the room's
@@ -19,8 +17,8 @@ export function NewDesignDialog({
   open,
   onOpenChange,
   initial,
-  text = ROOM_TEXT,
-  action = "Use this design",
+  text = t("designs.roomText"),
+  action = t("designs.useThisDesign"),
   onSave,
 }: {
   open: boolean
@@ -70,7 +68,7 @@ function NewDesignForm({
   return (
     <form onSubmit={submit} className="grid gap-4">
       <DialogHeader>
-        <DialogTitle>New design</DialogTitle>
+        <DialogTitle>{t("designs.newDesign")}</DialogTitle>
         <DialogDescription>{text}</DialogDescription>
       </DialogHeader>
       <DesignFields
@@ -80,12 +78,12 @@ function NewDesignForm({
         onName={setName}
         onDescription={setDescription}
         rows={3}
-        placeholders={{ name: "Sea view flat", description: "Blues and sand for the whole flat" }}
+        placeholders={{ name: t("designs.placeholderName"), description: t("designs.placeholderDescription") }}
         counted
       />
       <DialogFooter>
         <Button type="button" variant="ghost" onClick={onCancel}>
-          Cancel
+          {t("designs.cancel")}
         </Button>
         <Button type="submit" disabled={name.trim().length === 0} data-new-design-save>
           {action}

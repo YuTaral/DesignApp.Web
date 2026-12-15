@@ -5,6 +5,7 @@ import { usePlan } from "@/features/builder/api"
 import { PlanScenePicture } from "@/features/builder/views/plan-scene-picture"
 import { RoomViewSwitch, type RoomView } from "@/features/photos/room-view-switch"
 import type { PickerRoom } from "./types"
+import { t } from "@/lib/i18n"
 
 /**
  * A room as it would be picked: its photo or its 3D view, with a switch when it has both.
@@ -28,7 +29,7 @@ export function RoomPreview({ room }: { room: PickerRoom }) {
           <PlanScenePicture plan={plan} />
         ) : (
           <div className="overflow-hidden rounded-2xl border bg-muted">
-            <img src={room.photoUrl ?? ""} alt={`Photo of ${room.name}`} decoding="async" className="aspect-[4/3] w-full object-contain" />
+            <img src={room.photoUrl ?? ""} alt={t("photos.photoOf", { name: room.name })} decoding="async" className="aspect-[4/3] w-full object-contain" />
           </div>
         )}
       </SwapIn>

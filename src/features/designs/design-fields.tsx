@@ -2,6 +2,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { LIMITS } from "@/lib/constants"
+import { t } from "@/lib/i18n"
 
 /**
  * A design's name and optional description, within the API's limits.
@@ -39,7 +40,7 @@ export function DesignFields({
   return (
     <>
       <div className="space-y-2">
-        <Label htmlFor={`${id}-name`}>Name</Label>
+        <Label htmlFor={`${id}-name`}>{t("designs.name")}</Label>
         <Input
           id={`${id}-name`}
           value={name}
@@ -52,7 +53,7 @@ export function DesignFields({
       </div>
       <div className="space-y-2">
         <Label htmlFor={`${id}-description`}>
-          Description <span className="font-normal text-muted-foreground">(optional)</span>
+          {t("designs.description")} <span className="font-normal text-muted-foreground">{t("designs.optional")}</span>
         </Label>
         <Textarea
           id={`${id}-description`}

@@ -7,6 +7,7 @@ import { MESSAGES, VIEW_CORNER_NAMES } from "@/lib/constants"
 import type { Plan, PlanShot } from "../types"
 import { keyOf, viewName, type Picture } from "../scene/generate-views"
 import { wallName, walls } from "../room/room-outline"
+import { t } from "@/lib/i18n"
 
 /**
  * The Generate photo screen's views: a small picture of each, grouped by wall, to pick one or more of; a blocked view
@@ -54,21 +55,21 @@ export function ViewPicker({
   }
 
   return (
-    <section className="space-y-3" aria-label="Views">
+    <section className="space-y-3" aria-label={t("builder.views")}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         {heading}
         <div className="flex gap-1">
           <Button variant="ghost" size="xs" disabled={!drawn || failed} onClick={() => onChoose(new Set(pictures.filter((p) => !p.blocking).map((p) => keyOf(p.shot))))}>
-            All open views
+            {t("builder.allOpenViews")}
           </Button>
           <Button variant="ghost" size="xs" disabled={chosen.size === 0 || failed} onClick={() => onChoose(new Set())}>
-            None
+            {t("builder.none")}
           </Button>
         </div>
       </div>
       {failed && (
         <p className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive" role="alert" data-views-failed>
-          {MESSAGES.guideFailed} Photos can't be made in this browser.
+          {MESSAGES.guideFailed} {t("builder.noPhotosHere")}
         </p>
       )}
       <div className={cn("grid gap-x-4 gap-y-3 sm:grid-cols-2", failed && "hidden")}>
@@ -130,11 +131,11 @@ function ViewTile({ plan, picture, on, onToggle }: { plan: Plan; picture: Pictur
         {picture.blocking && (
           <span
             className="absolute inset-x-0 bottom-0 flex items-center gap-1 bg-black/65 px-1.5 py-0.5 text-[11px] leading-tight text-amber-300"
-            title={`The ${picture.blocking.label} stands in front of the camera`}
+            title={t("builder.blocking", { label: picture.blocking.label })}
             data-view-blocked-badge
           >
             <AlertTriangleIcon className="size-3 shrink-0" aria-hidden />
-            <span className="truncate">Blocked</span>
+            <span className="truncate">{t("builder.blocked")}</span>
           </span>
         )}
       </span>

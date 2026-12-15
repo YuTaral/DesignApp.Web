@@ -7,6 +7,7 @@ import type { Plan } from "../types"
 import { useBuilderStore } from "../room/builder-store"
 import { isCeilingLight } from "../room/lights"
 import { extent, fitInside } from "../room/room-outline"
+import { t } from "@/lib/i18n"
 
 /**
  * The room's ceiling lights in the Ceiling tab: each one by name (clicking it selects it, to change it here or drag it on
@@ -31,9 +32,9 @@ export function CeilingLightList({ plan, heading = true }: { plan: Plan; heading
 
   return (
     <div className="space-y-2" data-ceiling-lights>
-      {heading && <p className="text-sm font-medium">Ceiling lights</p>}
+      {heading && <p className="text-sm font-medium">{t("builder.ceilingLights")}</p>}
       {lights.length === 0 ? (
-        <p className="text-xs text-muted-foreground">No ceiling light yet. Add one: it starts in the middle, and you drag it on the plan over what it lights.</p>
+        <p className="text-xs text-muted-foreground">{t("builder.noCeilingLightYet")}</p>
       ) : (
         <div className="flex flex-wrap gap-1.5">
           {lights.map(({ item, index }) => (

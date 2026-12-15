@@ -20,6 +20,7 @@ import { dateFormat, roomCount } from "@/features/designs/format"
 import { latestPhotos } from "@/features/designs/rooms"
 import { errorMessage } from "@/lib/api"
 import { DESIGNS, MESSAGES, ROUTES } from "@/lib/constants"
+import { t } from "@/lib/i18n"
 
 /** Route `/designs`: the account's designs, a page at a time (`?page=`), or an invitation to sign in. */
 export function DesignsPage() {
@@ -35,7 +36,7 @@ export function DesignsPage() {
 
   return (
     <Page>
-      <PageTitle title="My designs" description="Each design holds one or more rooms, each with its own colors." />
+      <PageTitle title={t("designs.myDesigns")} description={t("designs.eachDesignHoldsOne")} />
 
       {account.isPending || (signedIn && designs.isPending) ? (
         <CardGrid>
@@ -51,7 +52,7 @@ export function DesignsPage() {
           action={
             <Button size="lg" asChild>
               <Link to={ROUTES.signIn} search={{ redirect: ROUTES.designs }}>
-                Sign in
+                {t("designs.signIn")}
               </Link>
             </Button>
           }
@@ -64,7 +65,7 @@ export function DesignsPage() {
           text={errorMessage(designs.error)}
           action={
             <Button size="lg" onClick={() => designs.refetch()}>
-              Try again
+              {t("designs.tryAgain")}
             </Button>
           }
         />
@@ -76,7 +77,7 @@ export function DesignsPage() {
           action={
             <Button size="lg" asChild>
               <Link to={ROUTES.build}>
-                Open Builder
+                {t("designs.openBuilder")}
               </Link>
             </Button>
           }
@@ -92,7 +93,7 @@ export function DesignsPage() {
             <Pager
               page={page}
               pages={pages}
-              label="Pages of designs"
+              label={t("designs.pagesOfDesigns")}
               link={(to, content) => (
                 <Link to={ROUTES.designs} search={{ page: to > 1 ? to : undefined }}>
                   {content}
@@ -147,12 +148,12 @@ function DesignCard({ design }: { design: Design }) {
           </Link>
           {design.description && <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{design.description}</p>}
           <p className="mt-1.5 text-xs text-muted-foreground">
-            {roomCount(latestPhotos(design).length)} · Saved {dateFormat.format(new Date(design.updatedAt))}
+            {roomCount(latestPhotos(design).length)} · {t("designs.saved", { date: dateFormat.format(new Date(design.updatedAt)) })}
           </p>
         </div>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button ref={menuButton} variant="ghost" size="icon-sm" aria-label={`More for ${design.name}`}>
+            <Button ref={menuButton} variant="ghost" size="icon-sm" aria-label={t("designs.moreFor", { name: design.name })}>
               <MoreHorizontalIcon />
             </Button>
           </DropdownMenuTrigger>
@@ -169,11 +170,11 @@ function DesignCard({ design }: { design: Design }) {
           >
             <DropdownMenuItem onSelect={() => open("edit")}>
               <PencilIcon />
-              Edit details
+              {t("designs.editDetails")}
             </DropdownMenuItem>
             <DropdownMenuItem variant="destructive" onSelect={() => open("delete")}>
               <Trash2Icon />
-              Delete
+              {t("designs.delete")}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

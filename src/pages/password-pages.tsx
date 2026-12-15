@@ -13,13 +13,14 @@ import { PasswordField } from "@/features/account/password-field"
 import { useResetCooldown } from "@/features/account/use-reset-cooldown"
 import { errorMessage } from "@/lib/api"
 import { MESSAGES, ROUTES } from "@/lib/constants"
+import { t } from "@/lib/i18n"
 
 /** The way back, under both pages. */
 function BackToSignIn() {
   return (
     <p className="mt-6 text-center text-sm">
       <Link to={ROUTES.signIn} search={{}} className="font-medium underline-offset-4 hover:underline">
-        Back to sign in
+        {t("auth.backToSignIn")}
       </Link>
     </p>
   )
@@ -54,12 +55,12 @@ export function ForgotPasswordPage() {
   if (sentTo) {
     return (
       <AuthCard
-        title="Check your email"
-        text={`If ${sentTo} has an account, we've sent it a link to choose a new password. The link works for an hour.`}
+        title={t("auth.checkYourEmail")}
+        text={t("auth.sentText", { email: sentTo })}
       >
         <p className="mt-4 flex gap-2 rounded-xl bg-accent p-3 text-sm text-accent-foreground">
           <InfoIcon className="mt-0.5 size-4 shrink-0" />
-          Can't find it? Check your spam or junk folder.
+          {t("auth.canTFindIt")}
         </p>
         {error && (
           <p role="alert" className="mt-4 text-sm text-destructive">
@@ -69,7 +70,7 @@ export function ForgotPasswordPage() {
         <div className="mt-4 grid gap-2">
           <Button size="lg" once disabled={waiting || send.isPending} onClick={() => request(sentTo)}>
             {send.isPending && <SwatchFan icon="inline-start" />}
-            {send.isPending ? "Sending…" : waiting ? `Send again in ${cooldown.left}s` : "Send again"}
+            {send.isPending ? t("auth.sending") : waiting ? t("auth.sendAgainIn", { seconds: cooldown.left }) : t("auth.sendAgain")}
           </Button>
           <Button
             variant="outline"
@@ -79,7 +80,7 @@ export function ForgotPasswordPage() {
               setSentTo(null)
             }}
           >
-            Use another email
+            {t("auth.useAnotherEmail")}
           </Button>
         </div>
         <BackToSignIn />
@@ -88,14 +89,14 @@ export function ForgotPasswordPage() {
   }
 
   return (
-    <AuthCard title="Forgot your password?" text="Enter your account's email and we'll send you a link to choose a new one.">
+    <AuthCard title={t("auth.forgotYourPassword")} text={t("auth.enterYourAccountS")}>
       <form className="mt-6 space-y-4" onSubmit={onSubmit} noValidate>
         <EmailField value={email} onChange={setEmail} invalid={error !== null} />
         <FormEnd
           error={error}
           pending={send.isPending}
-          label={waiting ? `Send again in ${cooldown.left}s` : "Send the link"}
-          busy="Sending…"
+          label={waiting ? t("auth.sendAgainIn", { seconds: cooldown.left }) : t("auth.sendTheLink")}
+          busy={t("auth.sending")}
           disabled={waiting}
         />
       </form>
@@ -112,7 +113,7 @@ export function ResetPasswordPage() {
 
   if (!email || !token) {
     return (
-      <AuthCard title="This link is incomplete" text="Open the link from the email again, or ask for a new one.">
+      <AuthCard title={t("auth.thisLinkIsIncomplete")} text={t("auth.openTheLinkFrom")}>
         <NewLink />
         <BackToSignIn />
       </AuthCard>
@@ -127,7 +128,7 @@ export function ResetPasswordPage() {
 function NewLink() {
   return (
     <Button size="lg" className="mt-6 w-full" asChild>
-      <Link to={ROUTES.forgotPassword}>Send a new link</Link>
+      <Link to={ROUTES.forgotPassword}>{t("auth.sendANewLink")}</Link>
     </Button>
   )
 }
@@ -157,17 +158,17 @@ function NewPassword({ email, token }: { email: string; token: string }) {
   }
 
   return (
-    <AuthCard title="Choose a new password" text={`For ${email}`}>
+    <AuthCard title={t("auth.chooseANewPassword")} text={t("auth.forEmail", { email })}>
       <form className="mt-6 space-y-4" onSubmit={onSubmit} noValidate>
         {/* Tells password managers which account the new password belongs to. */}
         <input type="email" autoComplete="username" value={email} readOnly hidden />
-        <PasswordField label="New password" value={password} onChange={setPassword} isNew invalid={error !== null} autoFocus />
-        <FormEnd error={error} pending={reset.isPending} label="Save the password" busy="Saving…" />
+        <PasswordField label={t("auth.newPassword")} value={password} onChange={setPassword} isNew invalid={error !== null} autoFocus />
+        <FormEnd error={error} pending={reset.isPending} label={t("auth.saveThePassword")} busy={t("auth.saving")} />
       </form>
       {error && (
         <p className="mt-4 text-center text-sm">
           <Link to={ROUTES.forgotPassword} className="font-medium underline-offset-4 hover:underline">
-            Send a new link
+            {t("auth.sendANewLink")}
           </Link>
         </p>
       )}

@@ -4,6 +4,7 @@ import type { Plan, PlanItem } from "../types"
 import { ChoiceChips } from "./choice-chips"
 import { PanelSection } from "./panel-section"
 import { givesLight, isLightOn } from "../room/lights"
+import { t } from "@/lib/i18n"
 
 /** The switch's two positions as chips. */
 const SWITCH_CHIPS = [
@@ -29,16 +30,16 @@ export function LightSwitch({ plan, item, onChange }: { plan: Plan; item: PlanIt
   }
 
   return (
-    <PanelSection name="settings-light-switch" title="Light" summary={on ? "on" : "off"}>
+    <PanelSection name="settings-light-switch" title={t("builder.light")} summary={on ? "on" : "off"}>
       <div className="space-y-1.5" data-light-switch={on ? "on" : "off"}>
-        <ChoiceChips label="Switch" chips={SWITCH_CHIPS} value={on ? "on" : "off"} onPick={(value) => onChange(value === "on")} attribute="light" />
+        <ChoiceChips label={t("builder.switch")} chips={SWITCH_CHIPS} value={on ? "on" : "off"} onPick={(value) => onChange(value === "on")} attribute="light" />
         {following ? (
           <p className="text-xs text-muted-foreground">
             As the time of day ({TIME_OF_DAY_NAMES[plan.finish.timeOfDay].name.toLowerCase()}): on in the evening, off by day, until you switch it.
           </p>
         ) : (
           <Button variant="ghost" size="xs" onClick={() => onChange(null)} data-light-follow>
-            Follow the time of day
+            {t("builder.followTheTimeOf")}
           </Button>
         )}
       </div>

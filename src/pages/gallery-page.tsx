@@ -19,12 +19,14 @@ import { useGallery, type GalleryEntry, type GalleryFilters } from "@/features/g
 import { dateFormat } from "@/features/designs/format"
 import { apiUrl, errorMessage } from "@/lib/api"
 import { GALLERY, GALLERY_KIND, GALLERY_SORT, GALLERY_SORT_NAMES, MESSAGES, ROOM_TYPE, ROOM_TYPE_NAMES, ROUTES, type GallerySort, type RoomType } from "@/lib/constants"
+import { t } from "@/lib/i18n"
 
 /** The kind tabs: everything, designs only, rooms only. */
-const KIND_TABS = [
-  { id: "all", name: "All" },
-  { id: GALLERY_KIND.Design, name: "Designs" },
-  { id: GALLERY_KIND.Room, name: "Rooms" },
+/** The kind tabs, named when asked, so they follow the language. */
+const kindTabs = () => [
+  { id: "all", name: t("gallery.kindAll") },
+  { id: GALLERY_KIND.Design, name: t("gallery.kindDesigns") },
+  { id: GALLERY_KIND.Room, name: t("gallery.kindRooms") },
 ]
 
 /**
@@ -58,22 +60,22 @@ export function GalleryPage() {
   return (
     <MotionConfig reducedMotion="user">
     <Page>
-      <PageTitle title="Gallery" description="Designs and room photos their makers chose to share. Browse them, or search by name." />
+      <PageTitle title={t("gallery.gallery")} description={t("gallery.designsAndRoomPhotos")} />
 
       <div className="mt-8 flex flex-col gap-3 lg:flex-row lg:items-center" data-gallery-filters>
         <SearchBox value={search.q ?? ""} onSearch={(q) => change({ q: q || undefined })} />
         <div className="w-fit shrink-0 [&>div]:flex-nowrap">
-          <PillTabs label="Show" tabs={KIND_TABS} value={search.kind ?? "all"} onPick={(id) => change({ kind: id === "all" ? undefined : (id as GalleryFilters["kind"]) })} />
+          <PillTabs label={t("gallery.show")} tabs={kindTabs()} value={search.kind ?? "all"} onPick={(id) => change({ kind: id === "all" ? undefined : (id as GalleryFilters["kind"]) })} />
         </div>
         <div className="flex gap-3 lg:ml-auto">
           <NativeSelect
-            aria-label="Room type"
+            aria-label={t("gallery.roomType")}
             className="sm:w-44"
             value={search.roomType ?? ""}
             onChange={(event) => change({ roomType: (event.target.value || undefined) as RoomType | undefined })}
             data-gallery-type
           >
-            <option value="">Any room type</option>
+            <option value="">{t("gallery.anyRoomType")}</option>
             {Object.values(ROOM_TYPE).map((type) => (
               <option key={type} value={type}>
                 {ROOM_TYPE_NAMES[type]}
@@ -81,7 +83,7 @@ export function GalleryPage() {
             ))}
           </NativeSelect>
           <NativeSelect
-            aria-label="Sort by"
+            aria-label={t("gallery.sortBy")}
             className="sm:w-44"
             value={search.sort ?? GALLERY_SORT.Newest}
             onChange={(event) => change({ sort: event.target.value === GALLERY_SORT.Newest ? undefined : (event.target.value as GallerySort) })}
@@ -99,7 +101,7 @@ export function GalleryPage() {
       <div ref={grid} className="scroll-mt-20" />
       {data && (
         <p className="mt-4 text-sm text-muted-foreground" aria-live="polite" data-gallery-count>
-          {data.total === 0 ? "No results" : <><TweenNumber value={data.total} /> {data.total === 1 ? "result" : "results"}</>}
+          {data.total === 0 ? t("gallery.noResults") : <><TweenNumber value={data.total} /> {t("gallery.resultsWord", { count: data.total })}</>}
         </p>
       )}
 
@@ -117,19 +119,19 @@ export function GalleryPage() {
           text={errorMessage(gallery.error)}
           action={
             <Button size="lg" onClick={() => gallery.refetch()}>
-              Try again
+              {t("gallery.tryAgain")}
             </Button>
           }
         />
       ) : gallery.data.items.length === 0 && gallery.data.total > 0 ? (
         <EmptyState
           icon={ImagesIcon}
-          title={`There is no page ${gallery.data.page}`}
-          text={`The gallery has ${gallery.data.totalPages} ${gallery.data.totalPages === 1 ? "page" : "pages"} for this search.`}
+          title={t("gallery.noSuchPage", { page: gallery.data.page })}
+          text={t("gallery.pagesForSearch", { count: gallery.data.totalPages })}
           action={
             <Button size="lg" asChild>
               <Link to={ROUTES.library} search={(previous: GalleryFilters) => ({ ...previous, page: undefined })}>
-                Go to the first page
+                {t("gallery.goToTheFirst")}
               </Link>
             </Button>
           }
@@ -142,11 +144,11 @@ export function GalleryPage() {
           action={
             filtered ? (
               <Button size="lg" variant="outline" onClick={() => change({ q: undefined, kind: undefined, roomType: undefined })}>
-                Clear filters
+                {t("gallery.clearFilters")}
               </Button>
             ) : (
               <Button size="lg" asChild>
-                <Link to={ROUTES.designs}>My designs</Link>
+                <Link to={ROUTES.designs}>{t("gallery.myDesigns")}</Link>
               </Button>
             )
           }
@@ -164,7 +166,7 @@ export function GalleryPage() {
             <Pager
               page={gallery.data.page}
               pages={gallery.data.totalPages}
-              label="Pages of the gallery"
+              label={t("gallery.pagesOfTheGallery")}
               link={(to, content) => (
                 <Link to={ROUTES.library} search={(previous: GalleryFilters) => ({ ...previous, page: to > 1 ? to : undefined })}>
                   {content}
@@ -220,8 +222,8 @@ function SearchBox({ value, onSearch }: { value: string; onSearch: (text: string
       <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
       <Input
         type="search"
-        aria-label="Search the gallery"
-        placeholder="Search by name"
+        aria-label={t("gallery.searchTheGallery")}
+        placeholder={t("gallery.searchByName")}
         maxLength={GALLERY.maxSearch}
         className="pr-10 pl-9 [&::-webkit-search-cancel-button]:hidden"
         value={text}
@@ -231,7 +233,7 @@ function SearchBox({ value, onSearch }: { value: string; onSearch: (text: string
       <AnimatePresence>
         {text && (
           <motion.span className="absolute top-1/2 right-1 -translate-y-1/2" initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.6 }} transition={{ duration: 0.15 }}>
-            <Button type="button" variant="ghost" size="icon-sm" aria-label="Clear the search" onClick={() => setText("")}>
+            <Button type="button" variant="ghost" size="icon-sm" aria-label={t("gallery.clearTheSearch")} onClick={() => setText("")}>
               <XIcon />
             </Button>
           </motion.span>
@@ -265,7 +267,7 @@ const MAX_STAGGER = 0.5
  */
 function EntryCard({ entry, index }: { entry: GalleryEntry; index: number }) {
   const isDesign = entry.kind === GALLERY_KIND.Design
-  const label = isDesign ? `${entry.count} ${entry.count === 1 ? "room" : "rooms"}` : `${entry.count} ${entry.count === 1 ? "photo" : "photos"}`
+  const label = isDesign ? t("home.roomCount", { count: entry.count }) : t("gallery.photoCount", { count: entry.count })
   const link = isDesign
     ? ({ to: ROUTES.libraryDesign, params: { designId: entry.id } } as const)
     : ({ to: ROUTES.libraryRoom, params: { roomId: entry.id } } as const)
@@ -288,13 +290,13 @@ function EntryCard({ entry, index }: { entry: GalleryEntry; index: number }) {
           aria-hidden
           className="absolute right-3 bottom-3 flex items-center gap-1 rounded-full bg-background/90 px-3 py-1 text-xs font-medium shadow-soft backdrop-blur-sm translate-y-3 opacity-0 transition-all duration-300 group-focus-within:translate-y-0 group-focus-within:opacity-100 group-hover:translate-y-0 group-hover:opacity-100 motion-reduce:transition-none"
         >
-          View
+          {t("gallery.view")}
           <ArrowUpRightIcon className="size-3.5" />
         </span>
       </div>
       <div className="p-4">
         <div className="flex items-center gap-2">
-          <Badge variant={isDesign ? "teal" : "secondary"}>{isDesign ? "Design" : "Room"}</Badge>
+          <Badge variant={isDesign ? "teal" : "secondary"}>{isDesign ? t("home.kindDesign") : t("home.kindRoom")}</Badge>
           {entry.roomType && <RoomTypeBadge type={entry.roomType} />}
         </div>
         {/* The link covers the card, so the whole card is one target. */}
@@ -304,7 +306,7 @@ function EntryCard({ entry, index }: { entry: GalleryEntry; index: number }) {
         {entry.description && <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{entry.description}</p>}
         <div className="mt-2 flex items-center justify-between gap-2">
           <p className="min-w-0 text-xs text-muted-foreground">
-            {label} · Shared {dateFormat.format(new Date(entry.publishedAt))}
+            {label} · {t("gallery.shared", { date: dateFormat.format(new Date(entry.publishedAt)) })}
           </p>
           <VoteButtons kind={entry.kind} id={entry.id} votes={entry.votes} />
         </div>

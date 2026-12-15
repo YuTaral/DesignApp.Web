@@ -14,6 +14,7 @@ import { ROUTES } from "@/lib/constants"
 import { PanoramaViewer } from "./panorama-viewer"
 import { PhotoViewer } from "./photo-viewer"
 import { RoomViewSwitch, type RoomView } from "./room-view-switch"
+import { t } from "@/lib/i18n"
 
 /**
  * All the photos of a room made in the room builder, shown in its card on a design's page: at the top the room's name,
@@ -62,7 +63,7 @@ export function RoomPhotos({
           <ShareToggle
             isPublic={room.isPublic}
             subject="room"
-            explains="Its photos will be shown."
+            explains={t("gallery.explainsRoom")}
             pending={setPublic.isPending}
             onChange={(isPublic) => setPublic.mutateAsync({ id: room.id, isPublic })}
             size="sm"
@@ -72,7 +73,7 @@ export function RoomPhotos({
           <Button variant="outline" size="sm" className="h-[2.125rem] rounded-xl px-3" asChild>
             <Link to={ROUTES.photos} params={{ roomId: room.id }} data-room-photos-page>
               <WandSparklesIcon data-icon="inline-start" />
-              Edit
+              {t("photos.edit")}
             </Link>
           </Button>
         </div>
@@ -84,7 +85,7 @@ export function RoomPhotos({
           <PanoramaViewer roomId={room.id} panorama={room.panorama} />
         ) : (
           <PhotoViewer takes={takes} shown={index} onShow={show} keys="focus" imageClassName="max-h-[60dvh]">
-            {takes[index].id === room.chosenTakeId && <Badge variant="secondary">Room&apos;s photo</Badge>}
+            {takes[index].id === room.chosenTakeId && <Badge variant="secondary">{t("photos.roomAposSPhoto")}</Badge>}
           </PhotoViewer>
         )}
       </SwapIn>

@@ -11,6 +11,7 @@ import { Opening, PlanObject } from "@/features/builder/views/plan-objects"
 import { FLOOR_TILE_CM, FLOOR_TYPE, ITEM_SHAPE, ROOM_TYPE_NAMES } from "@/lib/constants"
 import { boxOf, roomTransform } from "./floor-geometry"
 import type { FloorPlace } from "./types"
+import { t } from "@/lib/i18n"
 
 /** Nothing on the floor plan of several rooms is edited object by object. */
 const ignore = () => undefined
@@ -85,7 +86,7 @@ export function FloorRoom({
           {name}
         </text>
         <text x={box.x + box.width / 2} y={box.y + box.height / 2 + text * 1.2} fontSize={text * 0.8}>
-          {plan.width} × {plan.length} m
+          {plan.width} × {plan.length} {t("unit.m")}
         </text>
       </g>
     </g>

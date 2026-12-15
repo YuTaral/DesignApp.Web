@@ -2,6 +2,7 @@ import { Redo2Icon, Undo2Icon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { useBuilderStore } from "../room/builder-store"
+import { t } from "@/lib/i18n"
 
 /**
  * Undo and Redo for the room builder (also Ctrl+Z and Ctrl+Y), each greyed out when there is nothing to undo or redo. A
@@ -14,10 +15,10 @@ export function UndoButtons() {
 
   return (
     <div className="flex items-center gap-1">
-      <Button variant="ghost" size="icon" aria-label="Undo" title="Undo (Ctrl+Z)" disabled={!canUndo} onClick={undo} data-builder-undo>
+      <Button variant="ghost" size="icon" aria-label={t("builder.undo")} title={t("builder.undoCtrlZ")} disabled={!canUndo} onClick={undo} data-builder-undo>
         <Undo2Icon />
       </Button>
-      <Button variant="ghost" size="icon" aria-label="Redo" title="Redo (Ctrl+Y)" disabled={!canRedo} onClick={redo} data-builder-redo>
+      <Button variant="ghost" size="icon" aria-label={t("builder.redo")} title={t("builder.redoCtrlY")} disabled={!canRedo} onClick={redo} data-builder-redo>
         <Redo2Icon />
       </Button>
     </div>

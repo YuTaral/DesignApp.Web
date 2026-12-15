@@ -32,6 +32,7 @@ import { errorMessage } from "@/lib/api"
 import { starterRoom, type RoomMeasurements } from "@/features/builder/room/starter-room"
 import { BUILD_KIND, BUILD_MOTION, BUILD_STEP, BUILDER, FLOOR_TYPE, LAYOUT, MESSAGES, QUERY_KEYS, ROOM_TYPE, ROOM_TYPE_NAMES, ROUTES, TILE_PATTERN, type BuildStep, type FloorType, type LayoutMode, type RoomType, type TilePattern } from "@/lib/constants"
 import { SwatchFan } from "@/components/swatch-fan"
+import { t } from "@/lib/i18n"
 
 /** The steps before the floor plan: how to start, then the design and room details, or the photo. */
 type Step = "start" | BuildStep
@@ -148,14 +149,14 @@ export function BuildPage() {
   const back = (to: Step) => (
     <Button type="button" size="lg" variant="outline" disabled={busy} onClick={() => setStep(to)}>
       <ArrowLeftIcon data-icon="inline-start" />
-      Back
+      {t("builder.back")}
     </Button>
   )
 
   if (!kind) {
     return (
       <Page className="space-y-6" data-build-step="kind">
-        <PageTitle title="Builder" description="Build a single room, or lay rooms out together as a floor." />
+        <PageTitle title={t("builder.builder")} description={t("builder.buildASingleRoom")} />
         <div className="grid gap-5 sm:grid-cols-2">
           {KINDS.map(({ kind: next, ...card }) => (
             <ChoiceCard key={next} {...card} data-build-kind={next} onClick={() => void navigate({ to: ROUTES.build, search: { ...search, kind: next } })} />
@@ -176,21 +177,21 @@ export function BuildPage() {
           <Button variant="ghost" size="sm" className="-ml-2.5" asChild>
             <Link to={ROUTES.build} search={search.floor ? { kind: BUILD_KIND.Floor, floor: search.floor } : {}}>
               <ArrowLeftIcon data-icon="inline-start" />
-              <span className="max-w-64 truncate">{search.floor ? floorName ?? "Floor plan" : "Builder"}</span>
+              <span className="max-w-64 truncate">{search.floor ? floorName ?? t("photos.floorPlan") : t("nav.builder")}</span>
             </Link>
           </Button>
         )}
         <PageTitle
-          title={step === "start" ? "Build a room" : "Start from a photo"}
+          title={step === "start" ? t("builder.buildARoom") : t("builder.startFromPhoto")}
           description={
             step === "start"
-              ? "Two ways to start. Either way you end up with a room in 3D that you can change and photograph."
-              : "A photo of the whole room, taken from near a wall, works best. The plan opens seen from where the photo was taken, with your photo beside it."
+              ? t("builder.twoWays")
+              : t("builder.photoWorksBest")
           }
         />
         {step === "start" && floorName && (
           <p className="text-sm text-muted-foreground" data-for-floor>
-            The room will be added to <span className="font-medium text-foreground">{floorName}</span>.
+            {t("builder.addedToFloor")} <span className="font-medium text-foreground">{floorName}</span>.
           </p>
         )}
         {step === "start" && signedIn && designs && (
@@ -204,18 +205,18 @@ export function BuildPage() {
         )}
         {step === "start" && signedIn && designsQuery.isError && (
           <p className="flex flex-wrap items-center gap-2 rounded-2xl border border-destructive/40 bg-destructive/10 p-4 text-sm" role="alert" data-designs-failed>
-            {MESSAGES.designsLoadFailed}, so the room can&apos;t be given one yet.
+            {t("builder.designsFailedSo", { failed: MESSAGES.designsLoadFailed })}
             <Button variant="outline" size="sm" onClick={() => void designsQuery.refetch()}>
-              Try again
+              {t("builder.tryAgain")}
             </Button>
           </p>
         )}
         {step === "start" && account && !signedIn && (
           <p className="rounded-2xl border bg-muted/40 p-4 text-sm text-muted-foreground" data-guest-design-hint>
             <Link to={ROUTES.signIn} search={{ redirect: ROUTES.build }} className="font-medium text-foreground underline-offset-4 hover:underline">
-              Sign in
+              {t("builder.signIn")}
             </Link>{" "}
-            to choose the design the room goes into. Without an account, its photos are kept and saved when you sign up.
+            {t("builder.guestHint")}
           </p>
         )}
         {step === "start" ? (
@@ -256,14 +257,14 @@ export function BuildPage() {
   const design = step === BUILD_STEP.Design
   const wallsStep = step === BUILD_STEP.Walls
   const last = automatic ? wallsStep : step === BUILD_STEP.Floor
-  const nextLabel = automatic ? "Next: room size" : "Next: walls"
-  const finishLabel = automatic ? "Choose photo style" : "Open room"
+  const nextLabel = automatic ? t("builder.nextRoomSize") : t("builder.nextWalls")
+  const finishLabel = automatic ? t("builder.choosePhotoStyle") : t("builder.openRoom")
 
   return (
     <Page>
       <form
         className="space-y-5"
-        aria-label="New room"
+        aria-label={t("builder.newRoom")}
         data-build-step={step}
         onSubmit={(event) => {
           event.preventDefault()
@@ -277,11 +278,11 @@ export function BuildPage() {
         }}
       >
         <BuildProgress step={design ? 1 : wallsStep ? 2 : 3} automatic={automatic} />
-        {design && <PageTitle title="Choose a design" description="How would you like to furnish your room?" />}
-        {wallsStep && <PageTitle title={automatic ? "Room size" : "Set the walls"} description={automatic
-          ? "Enter the floor dimensions and ceiling height. Choose your style and color palette next."
-          : "Set the room dimensions and wall color. Then choose the floor."} />}
-        {step === BUILD_STEP.Floor && <PageTitle title="Choose the floor" description="Choose the floor material and color. You can change both later." />}
+        {design && <PageTitle title={t("builder.chooseADesign")} description={t("builder.howWouldYouLike")} />}
+        {wallsStep && <PageTitle title={automatic ? t("builder.stepRoomSize") : t("builder.setTheWalls")} description={automatic
+          ? t("builder.roomSizeText")
+          : t("builder.wallsText")} />}
+        {step === BUILD_STEP.Floor && <PageTitle title={t("builder.chooseTheFloor")} description={t("builder.chooseTheFloorMaterial")} />}
 
         {design ? (
           <LayoutChoice value={layout} onChange={setLayout} />
@@ -289,8 +290,8 @@ export function BuildPage() {
           <>
             <div className="grid gap-4 md:grid-cols-2">
               <div className="space-y-1.5">
-                <Label htmlFor="room-type">Room type</Label>
-                <NativeSelect id="room-type" aria-label="Room type" value={roomType} onChange={(event) => {
+                <Label htmlFor="room-type">{t("builder.roomType")}</Label>
+                <NativeSelect id="room-type" aria-label={t("builder.roomType")} value={roomType} onChange={(event) => {
                   setRoomType(event.target.value as RoomType)
                   resetFloor()
                 }}>
@@ -300,38 +301,38 @@ export function BuildPage() {
                 </NativeSelect>
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="plan-name">Name (optional)</Label>
-                <Input id="plan-name" value={name} maxLength={80} placeholder="Such as: our living room" onChange={(event) => setName(event.target.value)} />
+                <Label htmlFor="plan-name">{t("builder.nameOptional")}</Label>
+                <Input id="plan-name" value={name} maxLength={80} placeholder={t("builder.suchAsOurLiving")} onChange={(event) => setName(event.target.value)} />
               </div>
             </div>
 
             <div className={automatic ? "" : "grid items-start gap-5 md:grid-cols-2"}>
               <fieldset className="space-y-2">
-                <legend className="text-sm font-medium">{automatic ? "Room dimensions, in metres" : "Walls, in metres"}</legend>
+                <legend className="text-sm font-medium">{automatic ? t("builder.roomDimensions") : t("builder.wallsMetres")}</legend>
                 <div className="grid grid-cols-3 gap-3">
-                  <NumberField label="Width" step={0.1} value={walls.width} min={BUILDER.wall.min} max={BUILDER.wall.max} onCommit={(width) => setMeasurements({ ...measurements, width })} />
-                  <NumberField label="Length" step={0.1} value={walls.length} min={BUILDER.wall.min} max={BUILDER.wall.max} onCommit={(length) => setMeasurements({ ...measurements, length })} />
-                  <NumberField label="Ceiling height" step={0.1} value={walls.height} min={BUILDER.ceiling.min} max={BUILDER.ceiling.max} onCommit={(height) => setMeasurements({ ...measurements, height })} />
+                  <NumberField label={t("builder.width")} step={0.1} value={walls.width} min={BUILDER.wall.min} max={BUILDER.wall.max} onCommit={(width) => setMeasurements({ ...measurements, width })} />
+                  <NumberField label={t("builder.length")} step={0.1} value={walls.length} min={BUILDER.wall.min} max={BUILDER.wall.max} onCommit={(length) => setMeasurements({ ...measurements, length })} />
+                  <NumberField label={t("builder.ceilingHeight")} step={0.1} value={walls.height} min={BUILDER.ceiling.min} max={BUILDER.ceiling.max} onCommit={(height) => setMeasurements({ ...measurements, height })} />
                 </div>
                 <p className="text-xs text-muted-foreground tabular-nums" data-room-size>
-                  {walls.width} × {walls.length} m · {Math.round(walls.width * walls.length * 10) / 10} m²
+                  {walls.width} × {walls.length} {t("unit.m")} · {Math.round(walls.width * walls.length * 10) / 10} {t("unit.m2")}
                 </p>
               </fieldset>
 
-              {!automatic && <ColorChoice label="Walls" value={wallColor} colors={BUILDER.wallColors} onPick={setWallColor} />}
+              {!automatic && <ColorChoice label={t("builder.walls")} value={wallColor} colors={BUILDER.wallColors} onPick={setWallColor} />}
             </div>
           </>
         ) : (
           <div className="grid items-start gap-5 md:grid-cols-2">
             <div className="space-y-2">
-              <p className="text-sm font-medium">Floor type</p>
+              <p className="text-sm font-medium">{t("builder.floorType")}</p>
               <FloorChoice value={floor.type} color={floor.color} onPick={(type) => setFloor({ ...floor, type })} />
             </div>
             <div className="space-y-4">
               <FloorColorChoice type={floor.type} value={floor.color} onPick={(color) => setFloor({ ...floor, color })} />
               {floor.type === FLOOR_TYPE.Tiles && (
                 <div data-build-floor-tiles>
-                  <TileShapeChoice label="Tile shape" value={floorTiles} fallback={TILE_PATTERN.Grid} color={floor.color} onPick={setFloorTiles} roomDefault={false} />
+                  <TileShapeChoice label={t("builder.tileShape")} value={floorTiles} fallback={TILE_PATTERN.Grid} color={floor.color} onPick={setFloorTiles} roomDefault={false} />
                 </div>
               )}
             </div>
@@ -341,7 +342,7 @@ export function BuildPage() {
           {back(design ? "start" : wallsStep ? BUILD_STEP.Design : BUILD_STEP.Walls)}
           <Button key={step} type="submit" size="lg" once disabled={busy}>
             {busy && <SwatchFan icon="inline-start" />}
-            {design ? nextLabel : last ? finishLabel : "Next: floor"}
+            {design ? nextLabel : last ? finishLabel : t("builder.nextFloor")}
             <ArrowRightIcon data-icon="inline-end" />
           </Button>
         </div>

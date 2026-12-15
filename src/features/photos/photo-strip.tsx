@@ -3,6 +3,7 @@ import { cn } from "cn"
 
 import type { PhotoTake } from "@/features/rooms/types"
 import { apiUrl } from "@/lib/api"
+import { t } from "@/lib/i18n"
 
 /**
  * All of a room's photos as small pictures in a row; the shown one is outlined. When the row doesn't fit it scrolls,
@@ -36,12 +37,12 @@ export function PhotoStrip({ takes, shown, onShow }: { takes: PhotoTake[]; shown
   }, [shown])
 
   return (
-    <ul ref={listRef} className="flex min-w-0 justify-center-safe gap-2 overflow-x-auto p-1 [scrollbar-width:none]" aria-label="Photos" data-photo-strip>
+    <ul ref={listRef} className="flex min-w-0 justify-center-safe gap-2 overflow-x-auto p-1 [scrollbar-width:none]" aria-label={t("photos.photos")} data-photo-strip>
       {takes.map((take, index) => (
         <li key={take.id} className="shrink-0">
           <button
             type="button"
-            aria-label={`Photo ${index + 1} of ${takes.length}: ${take.note || "photo"}`}
+            aria-label={t("photos.photoNOf", { n: index + 1, total: takes.length, note: take.note || t("photos.photoWord") })}
             aria-current={index === shown}
             onClick={() => onShow(index)}
             className={cn(

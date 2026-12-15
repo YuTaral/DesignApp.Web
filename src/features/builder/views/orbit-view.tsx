@@ -4,6 +4,7 @@ import { ArrowLeftIcon, ArrowRightIcon, MaximizeIcon, RotateCcwIcon, RotateCwIco
 import { Button } from "@/components/ui/button"
 import { BUILDER, MESSAGES } from "@/lib/constants"
 import { RoomOrbit, type OrbitPose, type OrbitSubject } from "../scene/room-orbit"
+import { t } from "@/lib/i18n"
 
 /**
  * Interactive cutaway of a room, or of a floor's rooms, with mouse, touch and keyboard controls.
@@ -68,7 +69,7 @@ export function OrbitView({ subject, pose, marked = null }: { subject: OrbitSubj
         <canvas
           ref={canvas}
           tabIndex={0}
-          aria-label={`Orbit the ${Array.isArray(subject) ? "floor" : "room"}. Use the arrow keys to rotate, shift with the left and right arrows to move sideways, plus and minus to zoom, or Home to reset.`}
+          aria-label={t(Array.isArray(subject) ? "builder.orbitFloor" : "builder.orbitRoom")}
           data-orbit-canvas
           className="size-full touch-none cursor-grab rounded-xl bg-muted/50 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:cursor-grabbing"
           onKeyDown={(event) => {
@@ -116,28 +117,28 @@ export function OrbitView({ subject, pose, marked = null }: { subject: OrbitSubj
         />
         <canvas ref={overlay} aria-hidden className="pointer-events-none absolute inset-0 size-full rounded-xl" data-orbit-mark />
       </div>
-      <div className="flex flex-wrap justify-center gap-0.5 sm:gap-1" role="group" aria-label="Orbit camera controls">
-        <Button type="button" variant="ghost" size="icon" className="size-11" aria-label="Rotate left" onClick={() => viewer.current?.turn("left")}>
+      <div className="flex flex-wrap justify-center gap-0.5 sm:gap-1" role="group" aria-label={t("builder.orbitCameraControls")}>
+        <Button type="button" variant="ghost" size="icon" className="size-11" aria-label={t("builder.rotateLeft")} onClick={() => viewer.current?.turn("left")}>
           <RotateCcwIcon />
         </Button>
-        <Button type="button" variant="ghost" size="icon" className="size-11" aria-label="Rotate right" onClick={() => viewer.current?.turn("right")}>
+        <Button type="button" variant="ghost" size="icon" className="size-11" aria-label={t("builder.rotateRight")} onClick={() => viewer.current?.turn("right")}>
           <RotateCwIcon />
         </Button>
-        <Button type="button" variant="ghost" size="icon" className="size-11" aria-label="Move left" onClick={() => viewer.current?.pan("left")}>
+        <Button type="button" variant="ghost" size="icon" className="size-11" aria-label={t("builder.moveLeft")} onClick={() => viewer.current?.pan("left")}>
           <ArrowLeftIcon />
         </Button>
-        <Button type="button" variant="ghost" size="icon" className="size-11" aria-label="Move right" onClick={() => viewer.current?.pan("right")}>
+        <Button type="button" variant="ghost" size="icon" className="size-11" aria-label={t("builder.moveRight")} onClick={() => viewer.current?.pan("right")}>
           <ArrowRightIcon />
         </Button>
-        <Button type="button" variant="ghost" size="icon" className="size-11" aria-label="Zoom out" disabled={zoom <= BUILDER.orbit.minZoom} onClick={() => viewer.current?.zoom(false)}>
+        <Button type="button" variant="ghost" size="icon" className="size-11" aria-label={t("builder.zoomOut")} disabled={zoom <= BUILDER.orbit.minZoom} onClick={() => viewer.current?.zoom(false)}>
           <ZoomOutIcon />
         </Button>
-        <Button type="button" variant="ghost" size="icon" className="size-11" aria-label="Zoom in" disabled={zoom >= BUILDER.orbit.maxZoom} onClick={() => viewer.current?.zoom(true)}>
+        <Button type="button" variant="ghost" size="icon" className="size-11" aria-label={t("builder.zoomIn")} disabled={zoom >= BUILDER.orbit.maxZoom} onClick={() => viewer.current?.zoom(true)}>
           <ZoomInIcon />
         </Button>
-        <Button type="button" variant="outline" className="h-11 max-[360px]:w-11 max-[360px]:px-0" aria-label="Reset view" onClick={() => viewer.current?.reset()}>
+        <Button type="button" variant="outline" className="h-11 max-[360px]:w-11 max-[360px]:px-0" aria-label={t("builder.resetView")} onClick={() => viewer.current?.reset()}>
           <MaximizeIcon className="hidden max-[360px]:block" />
-          <span className="max-[360px]:sr-only">Reset view</span>
+          <span className="max-[360px]:sr-only">{t("builder.resetView")}</span>
         </Button>
       </div>
     </div>

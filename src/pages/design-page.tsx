@@ -18,6 +18,7 @@ import { useSetDesignPublic } from "@/features/gallery/api"
 import { ShareToggle } from "@/features/gallery/share-toggle"
 import { ApiError, errorMessage } from "@/lib/api"
 import { BUILD_KIND, BUILD_STEP, HTTP_STATUS, LIMITS, MESSAGES, PATHS, ROUTES } from "@/lib/constants"
+import { t } from "@/lib/i18n"
 
 /**
  * Route `/designs/$designId`: one design with its name, description and rooms. The details can be
@@ -53,7 +54,7 @@ export function DesignPage() {
           action={
             <Button size="lg" asChild>
               <Link to={ROUTES.signIn} search={{ redirect: PATHS.design(designId) }}>
-                Sign in
+                {t("designs.signIn")}
               </Link>
             </Button>
           }
@@ -73,7 +74,7 @@ export function DesignPage() {
           text={notFound ? MESSAGES.designMaybeDeleted : errorMessage(design.error)}
           action={
             <Button size="lg" asChild>
-              <Link to={ROUTES.designs}>My designs</Link>
+              <Link to={ROUTES.designs}>{t("designs.myDesigns")}</Link>
             </Button>
           }
         />
@@ -102,7 +103,7 @@ function DesignView({ design }: { design: Design }) {
   return (
     <Page className="sm:py-10">
       <Breadcrumbs>
-        <Link to={ROUTES.designs}>My designs</Link>
+        <Link to={ROUTES.designs}>{t("designs.myDesigns")}</Link>
       </Breadcrumbs>
 
       <div className="mt-3 flex flex-col gap-4 sm:flex-row sm:items-start">
@@ -111,41 +112,41 @@ function DesignView({ design }: { design: Design }) {
           {design.description ? (
             <p className="mt-1.5 max-w-2xl text-sm whitespace-pre-line text-muted-foreground">{design.description}</p>
           ) : (
-            <p className="mt-1.5 text-sm text-muted-foreground italic">No description</p>
+            <p className="mt-1.5 text-sm text-muted-foreground italic">{t("designs.noDescription")}</p>
           )}
           <p className="mt-2 text-xs text-muted-foreground">
-            {roomCount(latestPhotos(design).length)} · Saved {dateFormat.format(new Date(design.updatedAt))}
+            {roomCount(latestPhotos(design).length)} · {t("designs.saved", { date: dateFormat.format(new Date(design.updatedAt)) })}
           </p>
         </div>
         <div className="flex shrink-0 flex-col gap-1.5 sm:items-end">
           <div className="flex flex-wrap gap-2">
             {full ? (
-              <Button disabled title={`A design holds up to ${LIMITS.design.rooms} rooms.`}>
+              <Button disabled title={t("designs.holdsUpTo", { count: LIMITS.design.rooms })}>
                 <PlusIcon data-icon="inline-start" />
-                Add room
+                {t("designs.addRoom")}
               </Button>
             ) : (
               <Button asChild>
                 <Link to={ROUTES.build} search={{ kind: BUILD_KIND.Room, design: design.id, floor }} data-add-room>
                   <PlusIcon data-icon="inline-start" />
-                  Add room
+                  {t("designs.addRoom")}
                 </Link>
               </Button>
             )}
             <ShareToggle
               isPublic={design.isPublic}
               subject="design"
-              explains="Its name, description and all of its rooms' photos will be shown."
+              explains={t("gallery.explainsDesign")}
               pending={setPublic.isPending}
               onChange={(isPublic) => setPublic.mutateAsync({ id: design.id, isPublic })}
             />
             <Button variant="outline" onClick={() => setDialog("edit")}>
               <PencilIcon data-icon="inline-start" />
-              Edit details
+              {t("designs.editDetails")}
             </Button>
             <Button variant="destructive" onClick={() => setDialog("delete")}>
               <Trash2Icon data-icon="inline-start" />
-              Delete
+              {t("designs.delete")}
             </Button>
           </div>
           {full ? (

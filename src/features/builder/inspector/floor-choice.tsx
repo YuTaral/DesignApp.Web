@@ -5,6 +5,7 @@ import { BUILDER, FLOOR_MATERIALS, FLOOR_TYPE, FLOOR_TYPE_NAMES, TILE_PATTERN, t
 import { ChoiceChips } from "./choice-chips"
 import { ColorChoice } from "./fields"
 import { paintFloor } from "../scene/floor-texture"
+import { t } from "@/lib/i18n"
 
 /**
  * What the floor is made of within its type, as chips: Any (not said), then the type's species, stones or kinds.
@@ -17,7 +18,7 @@ export function FloorMaterialChoice({ type, value, onPick }: { type: FloorType; 
 
   return (
     <ChoiceChips
-      label="Material"
+      label={t("builder.material")}
       chips={chips}
       value={value || BUILDER.none}
       onPick={(picked) => onPick(picked === BUILDER.none ? "" : picked)}
@@ -35,7 +36,7 @@ export function FloorMaterialChoice({ type, value, onPick }: { type: FloorType; 
  */
 export function FloorChoice({ value, color, onPick, className }: { value: FloorType; color: string; onPick: (type: FloorType) => void; className?: string }) {
   return (
-    <div role="radiogroup" aria-label="Floor type" className={cn("grid grid-cols-4 gap-2", className)}>
+    <div role="radiogroup" aria-label={t("builder.floorType")} className={cn("grid grid-cols-4 gap-2", className)}>
       {Object.values(FLOOR_TYPE).map((type) => (
         <button
           key={type}
@@ -66,7 +67,7 @@ export function FloorChoice({ value, color, onPick, className }: { value: FloorT
  */
 export function FloorColorChoice({ type, value, onPick, tiles }: { type: FloorType; value: string; onPick: (color: string) => void; tiles?: TilePattern }) {
   return (
-    <ColorChoice label="Floor color" value={value} colors={BUILDER.floorColors[type]} onPick={onPick} swatch={(color) => <FloorSwatch type={type} color={color} tiles={tiles} />} />
+    <ColorChoice label={t("builder.floorColor")} value={value} colors={BUILDER.floorColors[type]} onPick={onPick} swatch={(color) => <FloorSwatch type={type} color={color} tiles={tiles} />} />
   )
 }
 

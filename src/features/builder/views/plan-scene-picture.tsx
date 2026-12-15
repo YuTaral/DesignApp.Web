@@ -5,13 +5,14 @@ import { MESSAGES } from "@/lib/constants"
 import type { Plan } from "../types"
 import { wallName } from "../room/room-outline"
 import { usePlanScene } from "../hooks/use-plan-scene"
+import { t } from "@/lib/i18n"
 
 /**
  * The words for where a room's picture looks.
  * @param plan - The room.
  */
 function facingOf(plan: Plan) {
-  return `, looking at the ${wallName(plan, plan.view).toLowerCase()}`
+  return t("builder.lookingAtWall", { wall: wallName(plan, plan.view).toLowerCase() })
 }
 
 /**
@@ -58,7 +59,7 @@ export function PlanScenePicture({ plan }: { plan: Plan | undefined }) {
         ) : (
           <>
             {!plan && <Skeleton className="absolute inset-0 rounded-none" />}
-            <canvas ref={canvasRef} role="img" aria-label={`The room in 3D${facing}`} className="block size-full" data-plan-preview-canvas />
+            <canvas ref={canvasRef} role="img" aria-label={t("builder.roomIn3d", { name: t("photos.theRoom") }) + facing} className="block size-full" data-plan-preview-canvas />
           </>
         )}
       </div>

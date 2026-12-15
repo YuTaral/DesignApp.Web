@@ -15,11 +15,12 @@ import { FloorCanvas } from "./floor-canvas"
 import { placedOnFloor } from "./floor-geometry"
 import { FloorPhotosDialog } from "./floor-photos-dialog"
 import type { Floor, FloorPlace } from "./types"
+import { t } from "@/lib/i18n"
 
 /** How a floor is shown: its plan, to arrange the rooms, or in 3D. */
 const VIEWS = [
-  { id: "plan", name: "Plan" },
-  { id: "orbit", name: "Orbit" },
+  { id: "plan", name: "photos.viewPlan" },
+  { id: "orbit", name: "photos.viewOrbit" },
 ] as const
 
 /**
@@ -74,7 +75,7 @@ export function FloorEditor({ floor, floors, onOpen }: { floor: Floor; floors: F
         <div className="relative flex h-[60dvh] min-h-80 flex-col overflow-hidden rounded-2xl border bg-muted/40 shadow-soft">
           {rooms.length > 0 && (
             <div className="flex pt-2">
-              <ModeToggle label="Floor view" modes={[...VIEWS]} value={view} onPick={setView} data="floor-view" />
+              <ModeToggle label={t("photos.floorView")} modes={VIEWS.map(({ id, name }) => ({ id, name: t(name) }))} value={view} onPick={setView} data="floor-view" />
             </div>
           )}
           {(loading || summaries.isPending) && rooms.length === 0 ? (
@@ -88,14 +89,14 @@ export function FloorEditor({ floor, floors, onOpen }: { floor: Floor; floors: F
               <FloorCanvas floorId={floor.id} name={floor.name} rooms={rooms} chosen={chosen} onChoose={setChosen} onPlace={place} onOpen={onOpen} />
               {places.length === 0 && (
                 <p className="pointer-events-none absolute inset-0 grid place-items-center p-6 text-center text-sm text-muted-foreground" data-floor-empty>
-                  No rooms here yet. A room shows once you’ve generated a photo of it.
+                  {t("photos.noRoomsHereYet")}
                 </p>
               )}
             </div>
           )}
         </div>
 
-        <aside aria-label="Rooms on this floor" className="space-y-3 rounded-2xl border bg-card p-4 shadow-soft">
+        <aside aria-label={t("photos.roomsOnThisFloor")} className="space-y-3 rounded-2xl border bg-card p-4 shadow-soft">
           <h2 className="font-sans text-sm font-semibold tracking-normal">
             Rooms ({rooms.length}){rooms.length > 0 && <span className="font-normal text-muted-foreground tabular-nums"> · {Math.round(area * 10) / 10} m²</span>}
           </h2>
@@ -103,18 +104,18 @@ export function FloorEditor({ floor, floors, onOpen }: { floor: Floor; floors: F
             {full ? (
               <Button disabled>
                 <PlusIcon data-icon="inline-start" />
-                Add room
+                {t("photos.addRoom")}
               </Button>
             ) : (
               <Button asChild>
                 <Link to={ROUTES.build} search={{ kind: BUILD_KIND.Room, floor: floor.id, design: floor.designId }} data-add-floor-room>
                   <PlusIcon data-icon="inline-start" />
-                  Add room
+                  {t("photos.addRoom")}
                 </Link>
               </Button>
             )}
             <Button variant="outline" disabled={full} onClick={() => setPicking(true)} data-add-built-room>
-              Add a built room
+              {t("photos.addABuiltRoom")}
             </Button>
           </div>
           <ul className="space-y-1.5">
@@ -139,16 +140,16 @@ export function FloorEditor({ floor, floors, onOpen }: { floor: Floor; floors: F
             <div className="flex flex-col gap-2 border-t pt-3" data-floor-room-actions>
               <Button size="sm" onClick={() => look(picked.plan.id)} data-view-floor-photos>
                 <ImageIcon data-icon="inline-start" />
-                View photos
+                {t("photos.viewPhotos")}
               </Button>
               <Button variant="outline" size="sm" onClick={() => place({ ...picked.place, turn: (picked.place.turn + 90) % 360 })} data-turn-room>
                 <RotateCwIcon data-icon="inline-start" />
-                Turn
+                {t("photos.turn")}
               </Button>
               <Button variant="outline" size="sm" asChild>
                 <Link to={ROUTES.plan} params={{ planId: picked.plan.id }} data-open-floor-room>
                   <BoxIcon data-icon="inline-start" />
-                  Open room
+                  {t("photos.openRoom")}
                 </Link>
               </Button>
               <Button
@@ -161,11 +162,11 @@ export function FloorEditor({ floor, floors, onOpen }: { floor: Floor; floors: F
                 }}
               >
                 <XIcon data-icon="inline-start" />
-                Take off floor
+                {t("photos.takeOffFloor")}
               </Button>
             </div>
           ) : (
-            rooms.length > 0 && <p className="text-xs text-muted-foreground">Choose a room to see, turn, open or take off.</p>
+            rooms.length > 0 && <p className="text-xs text-muted-foreground">{t("photos.chooseARoomTo2")}</p>
           )}
         </aside>
       </div>

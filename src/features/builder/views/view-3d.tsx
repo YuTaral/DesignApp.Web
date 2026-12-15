@@ -10,6 +10,7 @@ import { blockingItem } from "../scene/masks-3d"
 import { usePlanScene } from "../hooks/use-plan-scene"
 import { useViewZoom } from "../hooks/use-view-zoom"
 import { ViewChoice } from "./view-choice"
+import { t } from "@/lib/i18n"
 
 /**
  * The room in 3D, from where the photo will be taken: the middle of the wall opposite the one in view, at a
@@ -136,7 +137,7 @@ export function View3d({ plan, tilt = 0 }: { plan: Plan; tilt?: number }) {
           <canvas
             ref={attach}
             role="img"
-            aria-label={`The room in 3D, looking at the ${wallName(plan, plan.view).toLowerCase()}, as the photo will see it. Click a wall to look at it.`}
+            aria-label={t("builder.view3dAria", { wall: wallName(plan, plan.view).toLowerCase() })}
             data-view-3d
             data-view={plan.view}
             data-corner={plan.corner}
@@ -162,7 +163,7 @@ export function View3d({ plan, tilt = 0 }: { plan: Plan; tilt?: number }) {
               }
             }}
           />
-          <ZoomButtons zoom={zoom.scale} onStep={zoom.step} onFit={zoom.fit} fitLabel="Show the whole view" />
+          <ZoomButtons zoom={zoom.scale} onStep={zoom.step} onFit={zoom.fit} fitLabel={t("zoom.fitView")} />
         </div>
       )}
       {/* The choices and the blocked-view note, measured together to size the picture above them. */}
@@ -171,7 +172,7 @@ export function View3d({ plan, tilt = 0 }: { plan: Plan; tilt?: number }) {
         <ViewChoice plan={plan} place="view" />
         {blocking && (
           <p className="max-w-md text-center text-xs text-warning" role="status" data-view-blocked>
-            The {blocking.label} stands in front of the camera and fills much of the photo. Try another corner or wall, or move it.
+            {t("builder.blockingFull", { label: blocking.label })}
           </p>
         )}
       </div>

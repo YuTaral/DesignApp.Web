@@ -11,6 +11,7 @@ import { MESSAGES, ROOM_TYPE } from "@/lib/constants"
 import { catalogQuery } from "../api"
 import type { Plan, PlanItem } from "../types"
 import { isWallShape, useBuilderStore, variationOf } from "../room/builder-store"
+import { t } from "@/lib/i18n"
 
 /** Opens the selected product on the Edit page (once its catalog choices are known) and saves its changes in one plan update. */
 export function EditSelectedObject({ plan, item }: { plan: Plan; item: PlanItem }) {
@@ -70,17 +71,17 @@ export function EditSelectedObject({ plan, item }: { plan: Plan; item: PlanItem 
 
   if (own) {
     return (
-      <Button aria-label="Edit selected product" data-edit-object onClick={() => useProductSession.getState().open({ kind: "upload", product: own, photoInstructions: item.photoInstructions, onSaved: saved })}>
+      <Button aria-label={t("builder.editSelectedProduct")} data-edit-object onClick={() => useProductSession.getState().open({ kind: "upload", product: own, photoInstructions: item.photoInstructions, onSaved: saved })}>
         <PencilIcon data-icon="inline-start" />
-        Edit
+        {t("builder.edit")}
       </Button>
     )
   }
 
   return (
-    <Button aria-label="Edit selected product" data-edit-object disabled={(!!item.productId && products.isPending) || opening} onClick={edit}>
+    <Button aria-label={t("builder.editSelectedProduct")} data-edit-object disabled={(!!item.productId && products.isPending) || opening} onClick={edit}>
       <PencilIcon data-icon="inline-start" />
-      Edit
+      {t("builder.edit")}
     </Button>
   )
 }

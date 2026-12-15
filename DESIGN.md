@@ -225,6 +225,20 @@ asks before making something public.
   once. A static picture ships as AVIF and WebP in two widths in a `<picture>` with `srcSet`/`sizes`, the JPEG as the
   fallback, `width`/`height` set, and `fetchPriority="high"` when it is the first thing seen (the home hero).
 
+## 8b. Languages (English, Bulgarian)
+
+Every visible text is a message in `src/lib/i18n/en/*.ts` (the source: a flat `as const` object, keys like `area.name`) with its
+Bulgarian twin in `bg/*.ts`, typed `Record<keyof typeof en, Message>`: a missing Bulgarian key is a compile error. A message is a string or
+`{ one, other }` (plural, chosen by `count`), with `{name}` marks. Read one with `t("key", { name })`; `t` reads the language in use when it
+is called, so never freeze a text in a module-level constant: use `localizedNames`, `localizedFields` or `lazyList` (`lib/i18n/localized.ts`),
+or a getter. The language is stored under `STORAGE_KEYS.language`, defaults from `navigator.languages`, sets `<html lang>`, and is sent to the
+API as `Accept-Language`. `LanguageProvider` remounts the app on a change.
+
+To add a language: add it to `lib/constants/languages.ts`, copy `bg/` to a new folder, and register it in `translate.ts`. Bulgarian text is
+longer than English: check labels on a phone (375 px) and use `language-pass` (`node e2e/language-pass.mjs`).
+Data that comes from the API (catalog object descriptors in `object-styles.ts` and `catalog-designs.ts`, the gallery's user text) stays as it
+is; sample houses are translated by id (`sample.*`).
+
 ## 9. Checking a UI change
 
 1. `npx tsc -b`, `npx oxlint`, `npx vite build`, and `npx jscpd` on the changed files.

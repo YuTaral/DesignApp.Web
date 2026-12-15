@@ -6,6 +6,13 @@ import { SwatchFan } from "@/components/swatch-fan"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { errorMessage } from "@/lib/api"
+import { t } from "@/lib/i18n"
+
+/** What the toggle says about a design and about a room: each in full, as the languages differ in gender. */
+const SUBJECT_TEXTS = {
+  design: { nowPublic: "gallery.nowPublicDesign", nowPrivate: "gallery.nowPrivateDesign", title: "gallery.makePublicDesign" },
+  room: { nowPublic: "gallery.nowPublicRoom", nowPrivate: "gallery.nowPrivateRoom", title: "gallery.makePublicRoom" },
+} as const
 
 /**
  * The owner's switch for showing a design or a room's photos to everyone in the gallery. Making it public asks first,
@@ -40,7 +47,7 @@ export function ShareToggle({
     try {
       await onChange(next)
       setAsking(false)
-      toast.success(next ? `The ${subject} is public: everyone can see it in the gallery.` : `The ${subject} is private again.`)
+      toast.success(t(next ? SUBJECT_TEXTS[subject].nowPublic : SUBJECT_TEXTS[subject].nowPrivate))
     } catch (error) {
       toast.error(errorMessage(error))
     }
@@ -54,7 +61,7 @@ export function ShareToggle({
         className={className}
         disabled={pending}
         aria-pressed={isPublic}
-        title={isPublic ? "Shown in the gallery. Click to make it private." : "Show it in the gallery for everyone."}
+        title={isPublic ? t("gallery.publicTip") : t("gallery.privateTip")}
         onClick={() => {
           if (isPublic) {
             void change(false)
@@ -65,23 +72,23 @@ export function ShareToggle({
         data-share-toggle
       >
         {isPublic ? <GlobeIcon data-icon="inline-start" className="text-primary" /> : <LockIcon data-icon="inline-start" />}
-        {isPublic ? "Public" : "Private"}
+        {isPublic ? t("gallery.public") : t("gallery.private")}
       </Button>
       <Dialog open={asking} onOpenChange={setAsking}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Make this {subject} public?</DialogTitle>
+            <DialogTitle>{t(SUBJECT_TEXTS[subject].title)}</DialogTitle>
             <DialogDescription>
-              {explains} Anyone can browse and view it in the gallery, without an account. You can make it private again at any time.
+              {explains} {t("gallery.makePublicText")}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setAsking(false)}>
-              Cancel
+              {t("gallery.cancel")}
             </Button>
             <Button once disabled={pending} onClick={() => void change(true)} data-share-confirm>
               {pending && <SwatchFan icon="inline-start" />}
-              Make public
+              {t("gallery.makePublic")}
             </Button>
           </DialogFooter>
         </DialogContent>

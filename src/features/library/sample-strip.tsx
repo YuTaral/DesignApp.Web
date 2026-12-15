@@ -5,6 +5,7 @@ import { cn } from "cn"
 import { useLibrary } from "@/features/library/api"
 import { apiUrl } from "@/lib/api"
 import { ROUTES } from "@/lib/constants"
+import { t } from "@/lib/i18n"
 
 /** How many room thumbnails the strip shows. */
 const shown = 4
@@ -43,9 +44,9 @@ export function SampleStrip({ designId }: { designId?: string }) {
         ))}
       </div>
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-medium">No photo? Try a sample house</p>
+        <p className="text-sm font-medium">{t("home.noPhotoTryA")}</p>
         <p className="text-sm text-pretty text-muted-foreground">
-          {houses.length === 1 ? houses[0].name : `${houses.length} houses`} · {rooms} rooms to build in 3D
+          {houses.length === 1 ? houses[0].name : t("home.housesCount", { count: houses.length })} · {t("home.roomsToBuild", { count: rooms })}
         </p>
       </div>
       <ArrowRightIcon className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" aria-hidden />

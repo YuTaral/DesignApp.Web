@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button"
 import { HomePage } from "@/pages/home-page"
 import { BUILD_KIND, BUILD_STEP, GALLERY, GALLERY_KIND, GALLERY_SORT, LAYOUT, isEnumValue, MESSAGES, ROOM_TYPE, ROUTES } from "@/lib/constants"
 import type { GalleryFilters } from "@/features/gallery/api"
+import { t, type MessageKey } from "@/lib/i18n"
 
 /** The site's name, after each page's own name in the browser tab. */
 const SITE = "DesignApp"
@@ -15,7 +16,7 @@ const SITE = "DesignApp"
  * A page's tab title: its name, then the site's.
  * @param page - The page's name.
  */
-const title = (page: string) => ({ meta: [{ title: `${page} · ${SITE}` }] })
+const title = (page: MessageKey) => ({ meta: [{ title: `${t(page)} · ${SITE}` }] })
 
 /** Set once the browser starts leaving the app (another address typed, a reload): see `whileHere`. */
 let leaving = false
@@ -66,7 +67,7 @@ function PageFailed() {
       action={
         <Button size="lg" onClick={() => window.location.reload()}>
           <RotateCwIcon data-icon="inline-start" />
-          Reload
+          {t("common.reload")}
         </Button>
       }
     />
@@ -74,7 +75,7 @@ function PageFailed() {
 }
 
 /** The root route: every page renders inside the app shell (header + main), titled "DesignApp" unless it has its own. */
-const rootRoute = createRootRoute({ component: AppShell, head: () => ({ meta: [{ title: `${SITE} — AI room styler` }] }) })
+const rootRoute = createRootRoute({ component: AppShell, head: () => ({ meta: [{ title: `${SITE} — ${t("title.site")}` }] }) })
 
 /**
  * Reads an optional text search parameter.
@@ -85,9 +86,9 @@ const optionalText = (value: unknown) => (typeof value === "string" && value.len
 /** `/sign-in` and `/sign-up` take `?redirect=` (where to go afterwards). */
 const authSearch = (search: Record<string, unknown>) => ({ redirect: optionalText(search.redirect) })
 
-const signInRoute = createRoute({ getParentRoute: () => rootRoute, path: ROUTES.signIn, validateSearch: authSearch, head: () => title("Sign in"), component: SignInPage })
+const signInRoute = createRoute({ getParentRoute: () => rootRoute, path: ROUTES.signIn, validateSearch: authSearch, head: () => title("title.signIn"), component: SignInPage })
 
-const signUpRoute = createRoute({ getParentRoute: () => rootRoute, path: ROUTES.signUp, validateSearch: authSearch, head: () => title("Create an account"), component: SignUpPage })
+const signUpRoute = createRoute({ getParentRoute: () => rootRoute, path: ROUTES.signUp, validateSearch: authSearch, head: () => title("title.signUp"), component: SignUpPage })
 
 /**
  * The pages: `/` home (start from a photo; `?design=` puts its plan's photos in that design), `/rooms/$roomId` (the old
@@ -111,7 +112,7 @@ const routeTree = rootRoute.addChildren([
       throw redirect({ to: ROUTES.photos, params: { roomId: params.roomId }, replace: true })
     },
   }),
-  createRoute({ getParentRoute: () => rootRoute, path: ROUTES.photos, head: () => title("Photos"), component: PhotosPage }),
+  createRoute({ getParentRoute: () => rootRoute, path: ROUTES.photos, head: () => title("title.photos"), component: PhotosPage }),
   createRoute({
     getParentRoute: () => rootRoute,
     path: ROUTES.designs,
@@ -121,7 +122,7 @@ const routeTree = rootRoute.addChildren([
 
       return { page: Number.isInteger(page) && page > 1 ? page : undefined }
     },
-    head: () => title("My designs"),
+    head: () => title("title.designs"),
     component: DesignsPage,
   }),
   createRoute({
@@ -129,14 +130,14 @@ const routeTree = rootRoute.addChildren([
     path: ROUTES.design,
     // ?floor= is the floor shown.
     validateSearch: (search: Record<string, unknown>): { floor?: string } => ({ floor: optionalText(search.floor) }),
-    head: () => title("Design"),
+    head: () => title("title.design"),
     component: DesignPage,
   }),
   createRoute({
     getParentRoute: () => rootRoute,
     path: ROUTES.samples,
     validateSearch: (search: Record<string, unknown>) => ({ design: optionalText(search.design), house: optionalText(search.house) }),
-    head: () => title("Sample houses"),
+    head: () => title("title.samples"),
     component: SamplesPage,
   }),
   createRoute({
@@ -154,11 +155,11 @@ const routeTree = rootRoute.addChildren([
         page: Number.isInteger(page) && page > 1 ? page : undefined,
       }
     },
-    head: () => title("Gallery"),
+    head: () => title("title.gallery"),
     component: GalleryPage,
   }),
-  createRoute({ getParentRoute: () => rootRoute, path: ROUTES.libraryDesign, head: () => title("Gallery"), component: GalleryDesignPage }),
-  createRoute({ getParentRoute: () => rootRoute, path: ROUTES.libraryRoom, head: () => title("Gallery"), component: GalleryRoomPage }),
+  createRoute({ getParentRoute: () => rootRoute, path: ROUTES.libraryDesign, head: () => title("title.gallery"), component: GalleryDesignPage }),
+  createRoute({ getParentRoute: () => rootRoute, path: ROUTES.libraryRoom, head: () => title("title.gallery"), component: GalleryRoomPage }),
   createRoute({
     getParentRoute: () => rootRoute,
     path: ROUTES.build,
@@ -175,7 +176,7 @@ const routeTree = rootRoute.addChildren([
       newDesign: optionalText(search.newDesign),
       newDescription: optionalText(search.newDescription),
     }),
-    head: () => title("Builder"),
+    head: () => title("title.builder"),
     component: BuildPage,
   }),
   createRoute({
@@ -184,13 +185,13 @@ const routeTree = rootRoute.addChildren([
     validateSearch: (search: Record<string, unknown>): { automatic?: boolean } => ({
       automatic: search.automatic === true || undefined,
     }),
-    head: () => title("Room builder"),
+    head: () => title("title.roomBuilder"),
     component: PlanPage,
   }),
   signInRoute,
   signUpRoute,
-  createRoute({ getParentRoute: () => rootRoute, path: ROUTES.forgotPassword, head: () => title("Forgot password"), component: ForgotPasswordPage }),
-  createRoute({ getParentRoute: () => rootRoute, path: ROUTES.resetPassword, head: () => title("New password"), component: ResetPasswordPage }),
+  createRoute({ getParentRoute: () => rootRoute, path: ROUTES.forgotPassword, head: () => title("title.forgotPassword"), component: ForgotPasswordPage }),
+  createRoute({ getParentRoute: () => rootRoute, path: ROUTES.resetPassword, head: () => title("title.newPassword"), component: ResetPasswordPage }),
 ])
 
 /** The app's router. Links preload their page's code on hover (`defaultPreload: "intent"`); a page that fails shows `PageFailed`. */

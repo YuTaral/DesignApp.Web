@@ -18,9 +18,10 @@ import { Collapse } from "../inspector/collapse"
 import { FoldToggle } from "../inspector/fold-toggle"
 import { ObjectList } from "../inspector/object-list"
 import { UploadedGroup } from "./uploaded-group"
+import { t } from "@/lib/i18n"
 
 /** The group of the objects every room type has (windows, doors and most things to hang). */
-const EVERY_ROOM = "Every room"
+const EVERY_ROOM = "every-room"
 
 /** The group of the products users shared from their photos. */
 const UPLOADED = "Uploaded"
@@ -74,10 +75,10 @@ export function OtherObjects({ plan, full, wall }: { plan: Plan; full: boolean; 
     .filter((group) => group.objects.length > 0)
 
   return (
-    <section className="space-y-2" aria-label="Other objects">
+    <section className="space-y-2" aria-label={t("builder.otherObjects")}>
       <Button variant="outline" className="w-full border-primary dark:border-primary" disabled={full} onClick={() => show(true)} data-other-objects>
         <LayoutGridIcon data-icon="inline-start" />
-        Other
+        {t("builder.other")}
       </Button>
       <Dialog open={open} onOpenChange={show}>
         <DialogContent
@@ -86,25 +87,25 @@ export function OtherObjects({ plan, full, wall }: { plan: Plan; full: boolean; 
         >
           <>
               <DialogHeader>
-                <DialogTitle>Other objects</DialogTitle>
+                <DialogTitle>{t("builder.otherObjects")}</DialogTitle>
                 <DialogDescription>
-                  Every room type's objects, by the rooms they are usual in. Choose one to pick its type, color, material and size.
+                  {t("builder.everyRoomTypeS")}
                 </DialogDescription>
               </DialogHeader>
               <SearchField
                 value={query}
                 onChange={setQuery}
-                label="Search every room's objects"
-                placeholder="Search: a name or a type"
+                label={t("builder.searchEveryRoomS")}
+                placeholder={t("builder.searchANameOr")}
                 attribute="other-search"
               />
               <div className="-mx-2 min-h-0 flex-1 space-y-2 overflow-y-auto px-2">
                 {failed && <p className="text-sm text-destructive">{MESSAGES.catalogLoadFailed}</p>}
-                {loading && <p className="text-sm text-muted-foreground">Loading the objects…</p>}
-                {!loading && groups.length === 0 && !uploadedShown && <p className="text-sm text-muted-foreground">Nothing matches “{query.trim()}”: describe it below.</p>}
+                {loading && <p className="text-sm text-muted-foreground">{t("builder.loadingTheObjects")}</p>}
+                {!loading && groups.length === 0 && !uploadedShown && <p className="text-sm text-muted-foreground">{t("builder.noMatchDescribe", { query: query.trim() })}</p>}
                 {groups.map((group) => {
                   const unfolded = searching || opened.includes(group.name)
-                  const title = group.name === EVERY_ROOM ? group.name : ROOM_TYPE_NAMES[group.name as RoomType]
+                  const title = group.name === EVERY_ROOM ? t("builder.everyRoom") : ROOM_TYPE_NAMES[group.name as RoomType]
                   const id = `other-${group.name}`
 
                   return (
@@ -123,7 +124,7 @@ export function OtherObjects({ plan, full, wall }: { plan: Plan; full: boolean; 
                       <Collapse open={unfolded} id={id} className="pt-1">
                           {wall === null && group.objects.some((o) => isWallShape(o.shape)) && (
                             <p className="px-2 text-xs text-muted-foreground">
-                              Windows, doors and things to hang go on a wall: open one in the Wall tab first.
+                              {t("builder.windowsDoorsAndThings")}
                             </p>
                           )}
                           <ObjectList objects={group.objects} disabled={(o) => isWallShape(o.shape) && wall === null} onChoose={choose} draggable={false} />

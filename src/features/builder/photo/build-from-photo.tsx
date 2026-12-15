@@ -9,6 +9,7 @@ import { buildPlanFromRoom } from "../api"
 import type { DesignChoice } from "../types"
 import { useOpenPhotoPlan } from "../hooks/use-open-photo-plan"
 import { SwatchFan } from "@/components/swatch-fan"
+import { t } from "@/lib/i18n"
 
 /**
  * "Build in 3D" for a room that has only its photo (an upload, a sample room): the AI reads the photo into a room plan,
@@ -28,7 +29,7 @@ export function BuildFromPhotoButton({ roomId, choice = {}, size = "sm" }: { roo
   return (
     <Button size={size} disabled={build.isPending} onClick={(event) => !isRepeatClick(event) && build.mutate()} data-build-from-photo>
       {build.isPending ? <SwatchFan icon="inline-start" /> : <BoxIcon data-icon="inline-start" />}
-      {build.isPending ? "Reading the room…" : "Build in 3D"}
+      {build.isPending ? t("home.readingTheRoom2") : t("builder.buildIn3d")}
     </Button>
   )
 }

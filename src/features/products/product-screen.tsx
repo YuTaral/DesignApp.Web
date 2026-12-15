@@ -8,6 +8,7 @@ import { ObjectScreen } from "@/features/builder/inspector/object-screen"
 import type { Plan } from "@/features/builder/types"
 import { MarkScreen } from "./mark-screen"
 import { useProductSession, type ProductSession } from "./product-session"
+import { t } from "@/lib/i18n"
 
 /** The height of the navigation bar above the pages (see {@link ProductNav}). */
 const NAV = "2.5rem"
@@ -15,12 +16,12 @@ const NAV = "2.5rem"
 /** The name and icon of a second page's tab. */
 function tabOf(session: ProductSession) {
   if (session.kind === "upload") {
-    return { title: session.product ? "Edit product" : "Upload products", Icon: ImageUpIcon }
+    return { title: session.product ? t("builder.editProduct") : t("builder.uploadProducts"), Icon: ImageUpIcon }
   }
 
-  const label = session.edit ? session.edit.item.label : session.object?.label ?? "object"
+  const label = session.edit ? session.edit.item.label : session.object?.label ?? t("builder.objectWord")
 
-  return { title: session.edit ? `Edit ${label}` : `Add ${label}`, Icon: session.edit ? PencilIcon : PlusIcon }
+  return { title: session.edit ? t("builder.editLabel", { label }) : t("builder.addLabel", { label }), Icon: session.edit ? PencilIcon : PlusIcon }
 }
 
 /**
@@ -41,7 +42,7 @@ export function ProductNav() {
 
   return (
     <nav
-      aria-label="Pages"
+      aria-label={t("builder.pages")}
       style={{ height: NAV }}
       className="sticky top-[calc(3.5rem+1px)] z-30 flex items-center justify-center gap-2 border-b bg-background/95 px-3 backdrop-blur"
       data-product-nav
@@ -54,19 +55,19 @@ export function ProductNav() {
         />
         <button type="button" aria-current={!onProduct ? "page" : undefined} onClick={() => show("room")} data-nav-room className={cn(tab, "[&_svg]:-translate-x-0 hover:[&_svg]:-translate-x-0.5", !onProduct ? "text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>
           <ArrowLeftIcon className="size-4" />
-          Room
+          {t("builder.room")}
         </button>
         <button type="button" aria-current={onProduct ? "page" : undefined} onClick={() => show("product")} aria-label={title} data-nav-product className={cn(tab, "hover:[&_svg]:-translate-y-0.5", onProduct ? "text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>
           <Icon className="size-4" />
           {session.kind === "upload" ? (
             <>
-              <span className="whitespace-nowrap sm:hidden">{session.product ? "Edit product" : "Upload"}</span>
+              <span className="whitespace-nowrap sm:hidden">{session.product ? t("builder.editProduct") : t("builder.upload")}</span>
               <span className="hidden whitespace-nowrap sm:inline">{title}</span>
             </>
           ) : <span className="max-w-32 truncate">{title}</span>}
         </button>
       </div>
-      <Button variant="ghost" size="icon-sm" aria-label={`Close ${title}`} onClick={close} data-nav-close className="rounded-full transition-transform duration-300 hover:rotate-90">
+      <Button variant="ghost" size="icon-sm" aria-label={t("builder.closeTitle", { title })} onClick={close} data-nav-close className="rounded-full transition-transform duration-300 hover:rotate-90">
         <XIcon />
       </Button>
     </nav>
@@ -159,9 +160,9 @@ export function ProductScreen({ plan }: { plan: Plan }) {
       <ConfirmDialog
         open={replacing !== null}
         onOpenChange={(next) => !next && keepOpen()}
-        title="Replace the open page?"
-        text={`Opening this closes ${session.kind === "upload" ? "the photo you are marking" : "your changes on the open page"}: nothing on it is saved.`}
-        action="Replace it"
+        title={t("builder.replaceTheOpenPage")}
+        text={t(session.kind === "upload" ? "builder.replaceUpload" : "builder.replaceChanges")}
+        action={t("builder.replaceIt")}
         pending={false}
         onConfirm={confirmReplace}
       />

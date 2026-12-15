@@ -9,6 +9,7 @@ import type { Design } from "./api"
 import { DesignRoomCard } from "./design-room-card"
 import { DesignRoomDialog } from "./design-room-dialog"
 import { designRooms, roomLabel } from "./rooms"
+import { t } from "@/lib/i18n"
 
 /**
  * A design's floors, arranged right here, and its rooms as small cards.
@@ -33,7 +34,7 @@ export function DesignRoomsView({ design, floorId }: { design: Design; floorId?:
 
   return (
     <>
-      <section className="mt-8" aria-label="Floors">
+      <section className="mt-8" aria-label={t("designs.floors")}>
         <FloorSection
           designId={design.id}
           floorId={floorId}
@@ -43,11 +44,11 @@ export function DesignRoomsView({ design, floorId }: { design: Design; floorId?:
         />
       </section>
 
-      <section className="mt-8 space-y-4" aria-label="Rooms">
-        <h2 className="text-xl font-semibold tracking-tight">Rooms</h2>
+      <section className="mt-8 space-y-4" aria-label={t("designs.rooms")}>
+        <h2 className="text-xl font-semibold tracking-tight">{t("designs.rooms")}</h2>
         {rooms.length === 0 ? (
           <p className="rounded-2xl border border-dashed p-6 text-center text-sm text-muted-foreground" data-design-no-rooms>
-            No rooms in this design yet.
+            {t("designs.noRoomsInThis")}
           </p>
         ) : (
           <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">

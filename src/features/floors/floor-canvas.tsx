@@ -7,6 +7,7 @@ import { FLOOR_PLAN } from "@/lib/constants"
 import { boxOf, bounds, overlapping, snap } from "./floor-geometry"
 import { FloorRoom } from "./floor-room"
 import type { FloorPlace } from "./types"
+import { t } from "@/lib/i18n"
 
 /** A room being dragged: where the pointer holds it, its place so far and the drawing's frame, held still meanwhile. */
 type Drag = { pointer: number; grab: OutlinePoint; place: FloorPlace; frame: Frame; moved: boolean; from: OutlinePoint }
@@ -150,7 +151,7 @@ export function FloorCanvas({
         style={{ cursor: zoom.scale > 1 ? "grab" : undefined }}
         role="application"
         tabIndex={0}
-        aria-label={`Floor plan of ${name}. Drag rooms to arrange them; the arrow keys move the chosen room.`}
+        aria-label={t("photos.floorPlanOf", { name })}
         data-floor-canvas
         onKeyDown={onKeyDown}
         onPointerDown={zoom.down}
@@ -170,7 +171,7 @@ export function FloorCanvas({
           />
         ))}
       </svg>
-      <ZoomButtons zoom={zoom.scale} onStep={zoom.step} onFit={zoom.fit} fitLabel="Show the whole floor" />
+      <ZoomButtons zoom={zoom.scale} onStep={zoom.step} onFit={zoom.fit} fitLabel={t("zoom.fitFloor")} />
     </div>
   )
 }

@@ -4,6 +4,7 @@ import { cn } from "cn"
 import { BUILDER } from "@/lib/constants"
 import type { Plan } from "../types"
 import { cameraStand, wallName, wallOf, wallPoint, wallBand, walls, type OutlineWall } from "../room/room-outline"
+import { t } from "@/lib/i18n"
 
 /**
  * The walls on the floor plan, as bands just outside the floor in the walls' color; the wall in view is outlined. In
@@ -43,7 +44,7 @@ export function PlanWalls({
         onPointerDown={(event) => onDown(event, wall)}
         onPointerMove={(event) => onHover(event, wall)}
       >
-        <title>{shaping ? `Drag to push or pull the ${name.toLowerCase()}` : `Open the ${name.toLowerCase()} and look at it`}</title>
+        <title>{shaping ? t("builder.dragWall", { name: name.toLowerCase() }) : t("builder.openWall", { name: name.toLowerCase() })}</title>
       </polygon>
     )
   })
@@ -107,7 +108,7 @@ export function ShapeHandles({
 
         return (
           <text key={wall.index} x={x} y={y + text / 3} textAnchor="middle" fontSize={text} className="pointer-events-none fill-foreground" style={label} data-wall-length={wall.index}>
-            {Math.round(wall.length)} cm
+            {Math.round(wall.length)} {t("unit.cm")}
           </text>
         )
       })}
@@ -130,7 +131,7 @@ export function ShapeHandles({
           data-shape-plus={plus!.wall}
           onPointerDown={onPlus}
         >
-          <title>Drag to push out part of this wall, or into the room</title>
+          <title>{t("builder.dragToPushOut")}</title>
           <circle r={size * 0.75} className="fill-background stroke-primary" strokeWidth={3} />
           <path d={`M ${-size * 0.4} 0 H ${size * 0.4} M 0 ${-size * 0.4} V ${size * 0.4}`} className="stroke-primary" strokeWidth={3} />
         </g>

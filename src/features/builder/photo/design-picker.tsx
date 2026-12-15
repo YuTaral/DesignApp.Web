@@ -8,6 +8,7 @@ import { roomCount } from "@/features/designs/format"
 import { latestPhotos } from "@/features/designs/rooms"
 import { LIMITS } from "@/lib/constants"
 import type { NewDesign } from "../types"
+import { t } from "@/lib/i18n"
 
 /** The picker's value for a new design. */
 const NEW = "new"
@@ -42,7 +43,7 @@ export function DesignPicker({
   return (
     <div className="space-y-1.5" data-design-picker>
       <Label htmlFor="build-design" className="font-medium">
-        Design
+        {t("builder.design")}
       </Label>
       <div className="flex flex-wrap items-center gap-2">
         <div className="min-w-0 flex-1 sm:max-w-sm">
@@ -52,16 +53,16 @@ export function DesignPicker({
             onChange={(event) => (event.target.value === NEW ? onNew() : onPick(event.target.value))}
             data-design-select
           >
-            <option value={NEW}>{newDesign ? `New: ${newDesign.name}` : "+ New design\u2026"}</option>
+            <option value={NEW}>{newDesign ? t("builder.newNamed", { name: newDesign.name }) : t("builder.newDesignOption")}</option>
             <option value="" disabled>
-              Choose the design the room goes into
+              {t("builder.chooseTheDesignThe")}
             </option>
             {designs.map((design) => {
               const full = !allowFull && design.rooms.length >= LIMITS.design.rooms
 
               return (
                 <option key={design.id} value={design.id} disabled={full}>
-                  {allowFull ? design.name : `${design.name} (${full ? "full" : roomCount(latestPhotos(design).length)})`}
+                  {allowFull ? design.name : `${design.name} (${full ? t("designs.full") : roomCount(latestPhotos(design).length)})`}
                 </option>
               )
             })}
@@ -70,11 +71,11 @@ export function DesignPicker({
         {newDesign && value === NEW && (
           <Button type="button" variant="ghost" size="sm" onClick={onNew}>
             <PencilIcon data-icon="inline-start" />
-            Change
+            {t("builder.change")}
           </Button>
         )}
       </div>
-      {!allowFull && <p className="text-xs text-muted-foreground">The room's photos go into this design.</p>}
+      {!allowFull && <p className="text-xs text-muted-foreground">{t("builder.theRoomSPhotos")}</p>}
     </div>
   )
 }

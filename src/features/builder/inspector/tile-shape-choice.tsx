@@ -4,6 +4,7 @@ import type { Plan } from "../types"
 import { useBuilderStore } from "../room/builder-store"
 import { backsplashAspect } from "../room/tile-pattern"
 import { floorTileUrl } from "../scene/floor-texture"
+import { t } from "@/lib/i18n"
 
 /**
  * Chooses an independent tile shape or uses the room default, with a swatch from the scene's tile painter. Without
@@ -28,9 +29,9 @@ export function TileShapeChoice({ label, value, fallback, color, onPick, backspl
       {label}
       <NativeSelect aria-label={label} value={value ?? (roomDefault ? "" : fallback)}
         onChange={(event) => onPick((event.target.value || null) as TilePattern | null)}>
-        {roomDefault && <option value="">Room default · {TILE_PATTERN_NAMES[fallback].name}</option>}
+        {roomDefault && <option value="">{t("builder.roomDefault", { name: TILE_PATTERN_NAMES[fallback].name })}</option>}
         {Object.entries(TILE_PATTERN_NAMES).map(([pattern, option]) => (
-          <option key={pattern} value={pattern}>{pattern === TILE_PATTERN.Grid ? "Square grid" : option.name}</option>
+          <option key={pattern} value={pattern}>{pattern === TILE_PATTERN.Grid ? t("builder.squareGrid") : option.name}</option>
         ))}
       </NativeSelect>
       <span className={backsplash ? "h-24 rounded-md border bg-center" : "h-14 rounded-md border"} aria-hidden data-tile-shape-swatch={pattern}
@@ -45,7 +46,7 @@ export function WallTileShapeChoice({ plan, color }: { plan: Plan; color: string
   const fittings = plan.finish.fittings
 
   return (
-    <TileShapeChoice label="Wall tile shape" value={fittings.wallTiles} fallback={fittings.tiles} color={color} onPick={(wallTiles) => {
+    <TileShapeChoice label={t("builder.wallTileShape")} value={fittings.wallTiles} fallback={fittings.tiles} color={color} onPick={(wallTiles) => {
       setRoom({ finish: { ...plan.finish, fittings: { ...fittings, wallTiles } } })
     }} />
   )
@@ -57,7 +58,7 @@ export function FloorTileShapeChoice({ plan, color }: { plan: Plan; color: strin
   const fittings = plan.finish.fittings
 
   return (
-    <TileShapeChoice label="Floor tile shape" value={fittings.floorTiles} fallback={fittings.tiles} color={color} onPick={(floorTiles) => {
+    <TileShapeChoice label={t("builder.floorTileShape")} value={fittings.floorTiles} fallback={fittings.tiles} color={color} onPick={(floorTiles) => {
       setRoom({ finish: { ...plan.finish, fittings: { ...fittings, floorTiles } } })
     }} />
   )

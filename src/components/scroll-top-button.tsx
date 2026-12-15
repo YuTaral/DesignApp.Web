@@ -2,6 +2,7 @@ import { ArrowUpIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { useScrolledPast } from "@/components/use-scrolled-past"
+import { t } from "@/lib/i18n"
 
 /** How far (px) the page must scroll before the button shows. */
 const SHOW_AFTER = 700
@@ -19,7 +20,7 @@ export function ScrollTopButton() {
     <Button
       variant="outline"
       size="icon"
-      aria-label="Back to top"
+      aria-label={t("common.backToTop")}
       tabIndex={visible ? 0 : -1}
       data-scroll-top
       aria-hidden={!visible}

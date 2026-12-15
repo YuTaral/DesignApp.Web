@@ -29,6 +29,7 @@ import { nearestWall, wallLength, wallName, wallPoint } from "../room/room-outli
 import { hasCustomTableTop, hasEqualTableSides, hasTableTop, TABLE_TOP_NAMES, tableDisplayLabel, tableTopForm, type TableTopForm } from "../room/table-top"
 import { backsplashTilePattern } from "../room/tile-pattern"
 import { WorktopFields } from "./worktop-fields"
+import { t } from "@/lib/i18n"
 
 /** The plan item an edit changes, which of its catalog variants it is, and what saves the draft. */
 export type EditSource = { item: PlanItem; variantIndex: number; onSave: (item: PlanItem) => void }
@@ -185,36 +186,36 @@ export function ObjectScreen({ plan, object, wall, edit, onClose }: {
       <div className="grid gap-3 sm:grid-cols-3">
         {variant && (
           <label className="grid gap-1 text-sm font-medium">
-            {kitchen ? "Starting layout" : "Type"}
-            <NativeSelect aria-label="Type" title={kitchen ? "Picking another starting layout replaces your modules" : undefined} value={variant.key} onChange={(event) => choose(event.target.selectedIndex)}>
+            {kitchen ? t("builder.startingLayout") : t("builder.type")}
+            <NativeSelect aria-label={t("builder.type")} title={kitchen ? t("builder.pickingReplaces") : undefined} value={variant.key} onChange={(event) => choose(event.target.selectedIndex)}>
               {variants.map((v) => (
                 <option key={v.key} value={v.key} data-object-type={v.key}>
-                  {v.name} · {v.width} × {isWallShape(v.shape) ? v.height : v.depth} cm
+                  {v.name} · {v.width} × {isWallShape(v.shape) ? v.height : v.depth} {t("unit.cm")}
                 </option>
               ))}
             </NativeSelect>
           </label>
         )}
         <label className="grid gap-1 text-sm font-medium">
-          Material
+          {t("builder.material")}
           {object ? (
-            <NativeSelect aria-label="Material" value={material} onChange={(event) => update(pickedMaterial(event.target.value))}>
-              <option value="">None</option>
+            <NativeSelect aria-label={t("builder.material")} value={material} onChange={(event) => update(pickedMaterial(event.target.value))}>
+              <option value="">{t("builder.none")}</option>
               {materials.map((made) => <option key={made} value={made}>{made}</option>)}
             </NativeSelect>
           ) : (
-            <Input aria-label="Material" value={material} maxLength={BUILDER.materialLength} onChange={(event) => update({ material: event.target.value })} />
+            <Input aria-label={t("builder.material")} value={material} maxLength={BUILDER.materialLength} onChange={(event) => update({ material: event.target.value })} />
           )}
         </label>
         <ObjectStyleChoice shape={draft.shape} label={variant?.label ?? draft.label} value={draft.style} onPick={(style) => update({ style })} />
       </div>
 
-      <ColorChoice compact label="Color" value={draft.color} colors={onWall && !hung ? BUILDER.frameColors : SWATCHES} onPick={(color) => update({ color })} />
+      <ColorChoice compact label={t("builder.color")} value={draft.color} colors={onWall && !hung ? BUILDER.frameColors : SWATCHES} onPick={(color) => update({ color })} />
 
       {table && (
         <label className="grid gap-1 text-sm font-medium">
-          Tabletop shape
-          <NativeSelect aria-label="Tabletop shape" value={topForm}
+          {t("builder.tabletopShape")}
+          <NativeSelect aria-label={t("builder.tabletopShape")} value={topForm}
             onChange={(event) => {
               const form = event.target.value as TableTopForm | typeof ITEM_FORM.LShaped
               const side = Math.max(draft.width, draft.depth)
@@ -222,7 +223,7 @@ export function ObjectScreen({ plan, object, wall, edit, onClose }: {
               update({ shape: ITEM_SHAPE.Table, form, parts: null, ...(hasEqualTableSides(form) ? { width: side, depth: side } : {}) })
             }}>
             {(hasParts(draft) || variant?.form === ITEM_FORM.LShaped || edit?.item.form === ITEM_FORM.LShaped) && (
-              <option value={ITEM_FORM.LShaped}>L-shaped</option>
+              <option value={ITEM_FORM.LShaped}>{t("builder.lShaped")}</option>
             )}
             {Object.entries(TABLE_TOP_NAMES).map(([form, label]) => <option key={form} value={form}>{label}</option>)}
           </NativeSelect>
@@ -230,9 +231,9 @@ export function ObjectScreen({ plan, object, wall, edit, onClose }: {
       )}
 
       <fieldset className="space-y-2">
-        <legend className="text-sm font-medium">Size (cm)</legend>
+        <legend className="text-sm font-medium">{t("builder.sizeCm")}</legend>
         <div className={cn("grid gap-2", equalSides || (onWall && !hung) ? "grid-cols-2" : kitchen ? "grid-cols-2 min-[380px]:grid-cols-3" : "grid-cols-3")}>
-          <NumberField label={topForm === ITEM_FORM.Circular ? "Diameter" : equalSides ? "Side length" : "Width"}
+          <NumberField label={topForm === ITEM_FORM.Circular ? t("builder.diameter") : equalSides ? t("builder.sideLength") : t("builder.width")}
             value={draft.width} min={kitchen ? kitchen.columns.length * KITCHEN.minModule : BUILDER.item.min}
             max={kitchen ? Math.min(maxWidth, kitchen.columns.length * KITCHEN.maxModule) : maxWidth}
             onCommit={(width) => {
@@ -241,18 +242,18 @@ export function ObjectScreen({ plan, object, wall, edit, onClose }: {
               update(fitted ? { width: kitchenWidth(fitted), kitchen: fitted } : equalSides ? { width, depth: width } : { width })
             }} />
           {!equalSides && (!onWall || hung) && (
-            <NumberField label={hung ? "Sticks out" : "Depth"} value={draft.depth} min={BUILDER.item.min}
+            <NumberField label={hung ? t("summary.sticksOut") : t("builder.depth")} value={draft.depth} min={BUILDER.item.min}
               max={hung ? BUILDER.maxMountedDepth : BUILDER.item.max} onCommit={(depth) => update({ depth })} />
           )}
-          <NumberField label={edit && hanging ? "Drop" : "Height"} value={draft.height} min={BUILDER.item.min} max={maxHeight} onCommit={(height) => update({ height })} />
+          <NumberField label={edit && hanging ? t("summary.drop") : t("builder.height")} value={draft.height} min={BUILDER.item.min} max={maxHeight} onCommit={(height) => update({ height })} />
         </div>
         {kitchen && (
           <p className="text-xs text-muted-foreground" data-kitchen-width-range>
-            {kitchenRange(kitchen.columns.length).min}–{kitchenRange(kitchen.columns.length).max} cm with {kitchen.columns.length} modules (each {KITCHEN.minModule}–{KITCHEN.maxModule} cm).
-            Changing the starting layout replaces your modules.
+            {t("builder.kitchenWidthRange", { min: kitchenRange(kitchen.columns.length).min, max: kitchenRange(kitchen.columns.length).max, count: kitchen.columns.length, minModule: KITCHEN.minModule, maxModule: KITCHEN.maxModule })}
+            {" "}{t("builder.changingReplaces")}
           </p>
         )}
-        {!edit && hasParts(draft) && <p className="text-xs text-muted-foreground">Its parts (back run, corner leg{draft.form === ITEM_FORM.PShaped ? ", chaise" : ""}) can be resized one by one once it is in the room.</p>}
+        {!edit && hasParts(draft) && <p className="text-xs text-muted-foreground">{t(draft.form === ITEM_FORM.PShaped ? "builder.partsResizeP" : "builder.partsResize")}</p>}
       </fieldset>
     </>
   )
@@ -264,9 +265,9 @@ export function ObjectScreen({ plan, object, wall, edit, onClose }: {
         <>
           {edit && (
             <label className="grid gap-1 text-sm font-medium">
-              Name
-              <Input ref={nameInput} aria-label="Name" required aria-invalid={!draft.label.trim()} value={draft.label} maxLength={BUILDER.labelLength} onChange={(event) => update({ label: event.target.value })} />
-              {!draft.label.trim() && <span role="alert" className="text-sm text-destructive">Enter a product name.</span>}
+              {t("builder.name")}
+              <Input ref={nameInput} aria-label={t("builder.name")} required aria-invalid={!draft.label.trim()} value={draft.label} maxLength={BUILDER.labelLength} onChange={(event) => update({ label: event.target.value })} />
+              {!draft.label.trim() && <span role="alert" className="text-sm text-destructive">{t("builder.enterAProductName")}</span>}
             </label>
           )}
           {settings}
@@ -290,7 +291,7 @@ export function ObjectScreen({ plan, object, wall, edit, onClose }: {
       title: "Curtains",
       body: (
         <fieldset className="min-w-0 space-y-2 rounded-xl border px-3 py-2">
-          <legend className="px-1 text-sm font-medium">Curtains &amp; blinds</legend>
+          <legend className="px-1 text-sm font-medium">{t("builder.curtainsAmpBlinds")}</legend>
           <CoveringFields covering={draft.covering ?? null} onChange={(covering) => update({ covering })} />
         </fieldset>
       ),
@@ -315,21 +316,21 @@ export function ObjectScreen({ plan, object, wall, edit, onClose }: {
     ),
   })
 
-  const title = edit ? "Edit " + (table ? displayLabel : edit.item.label) : "Add " + withArticle(displayLabel)
+  const title = edit ? t("builder.editLabel", { label: table ? displayLabel : edit.item.label }) : t("builder.addLabel", { label: withArticle(displayLabel) })
   const actions = (
     <>
       {kitchen && (
-        <Button type="button" className="mr-auto shrink-0" variant="ghost" disabled={!canUndo} aria-label="Undo" title="Undo (Ctrl+Z)" onClick={undo} data-kitchen-undo>
-          <Undo2Icon /><span className="hidden sm:inline">Undo</span>
+        <Button type="button" className="mr-auto shrink-0" variant="ghost" disabled={!canUndo} aria-label={t("builder.undo")} title={t("builder.undoCtrlZ")} onClick={undo} data-kitchen-undo>
+          <Undo2Icon /><span className="hidden sm:inline">{t("builder.undo")}</span>
         </Button>
       )}
-      <Button variant="outline" onClick={onClose} data-add-cancel>Cancel</Button>
+      <Button variant="outline" onClick={onClose} data-add-cancel>{t("builder.cancel")}</Button>
       {edit ? (
-        <Button once onClick={confirm} data-save-object>{kitchen ? <><span className="sm:hidden">Save</span><span className="hidden sm:inline">Save changes</span></> : "Save changes"}</Button>
+        <Button once onClick={confirm} data-save-object>{kitchen ? <><span className="sm:hidden">{t("builder.save")}</span><span className="hidden sm:inline">{t("builder.saveChanges")}</span></> : t("builder.saveChanges")}</Button>
       ) : (
         <Button className="h-auto min-h-9 whitespace-normal" once onClick={confirm} data-add-object>
           <PlusIcon data-icon="inline-start" />
-          {kitchen ? <><span className="sm:hidden">Add</span><span className="hidden sm:inline">Add {name}</span></> : <>Add {name}</>}
+          {kitchen ? <><span className="sm:hidden">{t("builder.add")}</span><span className="hidden sm:inline">{t("builder.addLabel", { label: name })}</span></> : <>{t("builder.addLabel", { label: name })}</>}
         </Button>
       )}
     </>
@@ -339,7 +340,7 @@ export function ObjectScreen({ plan, object, wall, edit, onClose }: {
     <ScreenLayout
       className={cn("[overflow-anchor:none]", largePreview && "max-w-screen-2xl")}
       title={title}
-      description={edit ? "Review the preview and save your changes." : "Choose its type, color, material, style and size."}
+      description={edit ? t("builder.reviewPreview") : t("builder.chooseItsType")}
       actions={actions}
       data-add-object-dialog
       data-edit-object-dialog={edit ? "" : undefined}
@@ -349,7 +350,7 @@ export function ObjectScreen({ plan, object, wall, edit, onClose }: {
           <ObjectPreviewView plan={plan} item={previewItem} wallContext={wallContext} replaced={edit?.item}
             kitchenPicking={kitchen ? { selected: pickedModules, onPick: pickInPreview, onClear: () => setPickedModules([]) } : undefined} />
         </div>
-        <EditorSteps label="Product settings" steps={steps} active={step} onStep={setStep} />
+        <EditorSteps label={t("builder.productSettings")} steps={steps} active={step} onStep={setStep} />
       </div>
     </ScreenLayout>
   )

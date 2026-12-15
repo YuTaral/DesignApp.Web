@@ -1,5 +1,6 @@
 import { BUILDER } from "@/lib/constants"
 import { PanelSection } from "./panel-section"
+import { t } from "@/lib/i18n"
 
 /** Keep saved and preset accessories available even after deselection, including names outside the catalog. */
 export function DecorationChoices({ options = [], original = [], selected = [], onChange }: {
@@ -16,8 +17,8 @@ export function DecorationChoices({ options = [], original = [], selected = [], 
 
   return (
     <div className="rounded-xl border px-3 py-2">
-      <PanelSection name="decorations" title="Decorations" summary={selected.length ? selected.join(", ") : "None"}
-        hint="Added to your photos, not shown in 3D." defaultOpen>
+      <PanelSection name="decorations" title={t("builder.decorations")} summary={selected.length ? selected.join(", ") : "None"}
+        hint={t("builder.addedToYourPhotos")} defaultOpen>
         <div className="flex flex-wrap gap-2">
           {[...choices.values()].map((name) => {
             const checked = selected.includes(name)

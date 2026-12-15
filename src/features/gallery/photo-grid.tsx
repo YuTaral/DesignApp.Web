@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { apiUrl } from "@/lib/api"
 import { GALLERY } from "@/lib/constants"
 import type { GalleryPhoto } from "./api"
+import { t } from "@/lib/i18n"
 
 /**
  * A room's photos as small pictures; one opens large, with arrows (and the arrow keys) to the others.
@@ -43,7 +44,7 @@ export function PhotoGrid({ photos, title, columns = "three" }: { photos: Galler
             <button
               type="button"
               className="group relative block w-full overflow-hidden rounded-xl border bg-muted outline-none transition-shadow duration-300 hover:shadow-float focus-visible:ring-3 focus-visible:ring-ring/50"
-              aria-label={`Open photo ${i + 1} of ${photos.length}, ${title}`}
+              aria-label={t("gallery.openPhoto", { n: i + 1, total: photos.length, title })}
               onClick={() => setOpen(i)}
               data-gallery-photo
             >
@@ -69,7 +70,7 @@ export function PhotoGrid({ photos, title, columns = "three" }: { photos: Galler
         >
           <DialogTitle className="sr-only">{title}</DialogTitle>
           <DialogDescription className="sr-only">
-            Photo {(open ?? 0) + 1} of {photos.length}
+            {t("gallery.photoOf", { n: (open ?? 0) + 1, total: photos.length })}
           </DialogDescription>
           <div className="grid overflow-hidden rounded-xl bg-muted">
             <AnimatePresence initial={false} mode="popLayout" custom={direction}>
@@ -82,7 +83,7 @@ export function PhotoGrid({ photos, title, columns = "three" }: { photos: Galler
                   exit={{ opacity: 0, x: direction * -60, scale: 0.97 }}
                   transition={{ duration: 0.3, ease: "easeOut" }}
                   src={apiUrl(shown.url)}
-                  alt={`${title}, photo ${(open ?? 0) + 1} of ${photos.length}`}
+                  alt={t("gallery.photoAlt", { title, n: (open ?? 0) + 1, total: photos.length })}
                   className="max-h-[75vh] w-full object-contain"
                   data-gallery-large
                 />
@@ -93,13 +94,13 @@ export function PhotoGrid({ photos, title, columns = "three" }: { photos: Galler
             <p className="min-w-0 truncate text-sm text-muted-foreground">{shown?.note || title}</p>
             {photos.length > 1 && (
               <div className="flex shrink-0 items-center gap-2">
-                <Button variant="outline" size="icon" aria-label="Previous photo" onClick={() => move(-1)}>
+                <Button variant="outline" size="icon" aria-label={t("gallery.previousPhoto")} onClick={() => move(-1)}>
                   <ChevronLeftIcon />
                 </Button>
                 <span className="text-sm text-muted-foreground tabular-nums">
                   {(open ?? 0) + 1} / {photos.length}
                 </span>
-                <Button variant="outline" size="icon" aria-label="Next photo" onClick={() => move(1)}>
+                <Button variant="outline" size="icon" aria-label={t("gallery.nextPhoto")} onClick={() => move(1)}>
                   <ChevronRightIcon />
                 </Button>
               </div>

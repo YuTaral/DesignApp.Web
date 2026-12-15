@@ -3,6 +3,7 @@ import { CheckIcon, ClockIcon, Rotate3dIcon, TriangleAlertIcon } from "lucide-re
 import { cn } from "cn"
 
 import { DotLoader } from "@/components/dot-loader"
+import { t } from "@/lib/i18n"
 
 /** One photo of a run: still to come, being made, made, or failed. */
 export type PhotoResult = {
@@ -22,7 +23,7 @@ export type PhotoResult = {
 }
 
 /** What each state says. */
-const STATE_NAMES = { waiting: "Next, after the views", making: "Generating", done: "Ready", failed: "Not made" } as const
+const STATE_NAMES = { waiting: "builder.stateWaiting", making: "builder.generating", done: "builder.stateDone", failed: "builder.stateFailed" } as const
 
 /**
  * The photos of a run as they are made: a large stage with one of them, and under it a tile for each. A photo appears
@@ -62,8 +63,8 @@ export function PhotoResults({ photos }: { photos: PhotoResult[] }) {
                 </div>
               ) : (
                 <div className="flex flex-col items-center gap-3 rounded-2xl border bg-card/85 px-6 py-4 shadow-float backdrop-blur-md">
-                  {shown.state === "making" ? <DotLoader label="Generating" /> : <ClockIcon className="size-5 text-primary" aria-hidden />}
-                  <p className="text-sm font-medium">{STATE_NAMES[shown.state]}</p>
+                  {shown.state === "making" ? <DotLoader label={t("builder.generating")} /> : <ClockIcon className="size-5 text-primary" aria-hidden />}
+                  <p className="text-sm font-medium">{t(STATE_NAMES[shown.state])}</p>
                 </div>
               )}
             </div>
@@ -82,7 +83,7 @@ export function PhotoResults({ photos }: { photos: PhotoResult[] }) {
               <button
                 type="button"
                 aria-pressed={photo.key === shown.key}
-                aria-label={`${photo.name}: ${STATE_NAMES[photo.state]}`}
+                aria-label={`${photo.name}: ${t(STATE_NAMES[photo.state])}`}
                 onClick={() => setPicked(photo.key)}
                 className={cn(
                   "relative block aspect-[4/3] w-full overflow-hidden rounded-xl border bg-muted outline-none transition-all focus-visible:ring-3 focus-visible:ring-ring/50",

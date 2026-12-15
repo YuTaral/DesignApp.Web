@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button"
 import { UndoButtons } from "./undo-buttons"
 import { ViewHint } from "./view-hint"
 import { ViewTabs, type BuilderView } from "./view-tabs"
+import { t } from "@/lib/i18n"
 
 /**
  * The rows over the builder's view, centred: the view's hint, undo and redo, Room shape (on the plan only) and Generate
@@ -44,12 +45,12 @@ export function BuilderToolbar({
             onClick={onShaping}
           >
             <RulerIcon data-icon="inline-start" />
-            <span className="max-sm:sr-only">{shaping ? "Done shaping" : "Room shape"}</span>
+            <span className="max-sm:sr-only">{shaping ? t("builder.doneShaping") : t("builder.roomShape")}</span>
           </Button>
         )}
         <Button disabled={!canGenerate} onClick={onGenerate}>
           <ImageIcon data-icon="inline-start" />
-          Generate photo
+          {t("builder.generatePhoto")}
         </Button>
       </div>
       <ViewTabs view={view} onOpen={onOpen} />

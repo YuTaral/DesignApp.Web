@@ -6,6 +6,7 @@ import { Avatar } from "@/components/avatar"
 import { BusyOverlay } from "@/components/busy-overlay"
 import { Logo } from "@/components/logo"
 import { ScrollTopButton } from "@/components/scroll-top-button"
+import { LanguageSwitcher } from "@/components/language-switcher"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { Button } from "@/components/ui/button"
 import {
@@ -20,13 +21,14 @@ import { useAccount, useSignOut } from "@/features/account/api"
 import { useScrolledPast } from "@/components/use-scrolled-past"
 import { errorMessage } from "@/lib/api"
 import { MESSAGES, ROUTES } from "@/lib/constants"
+import { t, type MessageKey } from "@/lib/i18n"
 
 /** The main pages, in the header (and its phone menu) and the footer. */
 const NAV = [
-  { to: ROUTES.library, label: "Gallery", icon: ImagesIcon, exact: false },
-  { to: ROUTES.build, label: "Builder", icon: RulerIcon, exact: false },
-  { to: ROUTES.designs, label: "My designs", icon: LayoutGridIcon, exact: false },
-] as const
+  { to: ROUTES.library, label: "nav.gallery", icon: ImagesIcon, exact: false },
+  { to: ROUTES.build, label: "nav.builder", icon: RulerIcon, exact: false },
+  { to: ROUTES.designs, label: "nav.designs", icon: LayoutGridIcon, exact: false },
+] as const satisfies readonly { to: string; label: MessageKey; icon: unknown; exact: boolean }[]
 
 /** Style of the header links; the active page's link is highlighted. */
 const navLinkClass =
@@ -60,16 +62,17 @@ export function AppShell() {
           <Link to={ROUTES.home} className="mr-2 flex items-center rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
             <Logo />
           </Link>
-          <nav className="hidden items-center gap-0.5 rounded-full border bg-muted/40 p-0.5 md:flex" aria-label="Main">
+          <nav className="hidden items-center gap-0.5 rounded-full border bg-muted/40 p-0.5 md:flex" aria-label={t("nav.main")}>
             {NAV.map(({ to, label, icon: Icon, exact }) => (
               <Link key={to} to={to} search={{}} className={navLinkClass} activeOptions={{ exact, includeSearch: false }}>
                 <Icon className="size-4 transition-colors group-data-[status=active]:text-primary" aria-hidden />
-                {label}
+                {t(label)}
               </Link>
             ))}
           </nav>
           <div className="ml-auto flex items-center gap-1">
             <AccountMenu />
+            <LanguageSwitcher />
             <ThemeToggle />
             <PhoneMenu />
           </div>
@@ -90,7 +93,7 @@ function PhoneMenu() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" className="md:hidden" aria-label="Menu" data-phone-menu>
+        <Button variant="ghost" size="icon" className="md:hidden" aria-label={t("nav.menu")} data-phone-menu>
           <MenuIcon />
         </Button>
       </DropdownMenuTrigger>
@@ -99,7 +102,7 @@ function PhoneMenu() {
           <DropdownMenuItem key={to} asChild>
             <Link to={to} search={{}} activeOptions={{ exact, includeSearch: false }} activeProps={{ className: "font-medium text-primary" }}>
               <Icon />
-              {label}
+              {t(label)}
             </Link>
           </DropdownMenuItem>
         ))}
@@ -118,12 +121,12 @@ function Footer() {
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-10 sm:flex-row sm:items-start sm:justify-between sm:px-6">
         <div className="max-w-xs space-y-2">
           <Logo />
-          <p className="text-sm text-pretty text-muted-foreground">Build a room in 3D, then see it as a real photo you can change and restyle.</p>
+          <p className="text-sm text-pretty text-muted-foreground">{t("footer.tagline")}</p>
         </div>
-        <nav aria-label="Footer" className="grid grid-cols-2 gap-x-10 gap-y-2 text-sm">
+        <nav aria-label={t("nav.footer")} className="grid grid-cols-2 gap-x-10 gap-y-2 text-sm">
           {NAV.map(({ to, label }) => (
             <Link key={to} to={to} search={{}} className="text-muted-foreground transition-colors hover:text-foreground">
-              {label}
+              {t(label)}
             </Link>
           ))}
         </nav>
@@ -153,9 +156,9 @@ function AccountMenu() {
     return (
       // On a phone only its icon, so the header stays short.
       <Button variant="outline" size="sm" className="rounded-full" asChild>
-        <Link to={ROUTES.signIn} search={onAuthPage ? {} : { redirect: here }} aria-label="Sign in">
+        <Link to={ROUTES.signIn} search={onAuthPage ? {} : { redirect: here }} aria-label={t("account.signIn")}>
           <CircleUserRoundIcon data-icon="inline-start" />
-          <span className="hidden sm:inline">Sign in</span>
+          <span className="hidden sm:inline">{t("account.signIn")}</span>
         </Link>
       </Button>
     )
@@ -164,7 +167,7 @@ function AccountMenu() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" className="rounded-full hover:bg-transparent" aria-label="Account">
+        <Button variant="ghost" size="icon" className="rounded-full hover:bg-transparent" aria-label={t("account.account")}>
           <Avatar name={account.email ?? ""} className="transition-transform group-hover/button:scale-105" />
         </Button>
       </DropdownMenuTrigger>
@@ -173,7 +176,7 @@ function AccountMenu() {
           <span className="flex items-center gap-2.5">
             <Avatar name={account.email ?? ""} className="size-9" />
             <span className="min-w-0">
-              <span className="block text-xs text-muted-foreground">Signed in as</span>
+              <span className="block text-xs text-muted-foreground">{t("account.signedInAs")}</span>
               <span className="block truncate font-medium">{account.email}</span>
             </span>
           </span>
@@ -182,7 +185,7 @@ function AccountMenu() {
         <DropdownMenuItem asChild>
           <Link to={ROUTES.designs}>
             <LayoutGridIcon />
-            My designs
+            {t("nav.designs")}
           </Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
@@ -199,7 +202,7 @@ function AccountMenu() {
           }}
         >
           <LogOutIcon />
-          Sign out
+          {t("account.signOut")}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

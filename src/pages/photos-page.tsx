@@ -27,6 +27,7 @@ import { LoaderCard } from "@/components/loader-card"
 import { useDeleteTake, useRoom, useRoomTakes } from "@/features/rooms/api"
 import { errorMessage } from "@/lib/api"
 import { MESSAGES, QUERY_KEYS, ROOM_TYPE_NAMES, ROUTES } from "@/lib/constants"
+import { t } from "@/lib/i18n"
 
 /**
  * Route `/rooms/$roomId/photos`: the photos of a room builder run, one room. The room's photo is shown large, with arrows
@@ -74,7 +75,7 @@ export function PhotosPage() {
         text={MESSAGES.roomMaybeRemoved}
         action={
           <Button size="lg" asChild>
-            <Link to={ROUTES.build}>Open Builder</Link>
+            <Link to={ROUTES.build}>{t("photos.openBuilder")}</Link>
           </Button>
         }
       />
@@ -97,14 +98,14 @@ export function PhotosPage() {
     )
   }
 
-  const title = plan.data ? plan.data.name || ROOM_TYPE_NAMES[plan.data.roomType] : "Your photos"
+  const title = plan.data ? plan.data.name || ROOM_TYPE_NAMES[plan.data.roomType] : t("photos.yourPhotos")
 
   return (
     <div className="mx-auto grid w-full max-w-7xl flex-1 gap-4 px-4 py-4 sm:px-6 lg:grid-cols-[1fr_20rem]" data-photos-page>
-      <section className="flex min-w-0 flex-col gap-3" aria-label="Photos">
+      <section className="flex min-w-0 flex-col gap-3" aria-label={t("photos.photos")}>
         <div className="flex flex-wrap items-center gap-2">
           <Breadcrumbs trailing>
-            {signedIn && inDesign && design.data ? <Link to={ROUTES.designs}>My designs</Link> : <Link to={ROUTES.build}>Builder</Link>}
+            {signedIn && inDesign && design.data ? <Link to={ROUTES.designs}>{t("photos.myDesigns")}</Link> : <Link to={ROUTES.build}>{t("photos.builder")}</Link>}
             {signedIn && inDesign && design.data && (
               <Link to={ROUTES.design} params={{ designId: design.data.id }} data-photos-design>
                 {design.data.name}
@@ -121,13 +122,13 @@ export function PhotosPage() {
               </Link>
             )}
           </Breadcrumbs>
-          <h1 className="min-w-0 truncate font-sans text-sm font-medium tracking-normal">Photos</h1>
+          <h1 className="min-w-0 truncate font-sans text-sm font-medium tracking-normal">{t("photos.photos")}</h1>
           <div className="ml-auto flex items-center gap-2">
             {floor && (
               <Button size="sm" asChild>
                 <Link to={ROUTES.design} params={{ designId: floor.designId }} search={{ floor: floor.id }} data-view-floor>
                   <LayersIcon data-icon="inline-start" />
-                  View floor
+                  {t("photos.viewFloor")}
                 </Link>
               </Button>
             )}
@@ -135,7 +136,7 @@ export function PhotosPage() {
               <ShareToggle
                 isPublic={room.data.isPublic}
                 subject="room"
-                explains="Its photos will be shown."
+                explains={t("gallery.explainsRoom")}
                 pending={setPublic.isPending}
                 onChange={(isPublic) => setPublic.mutateAsync({ id: room.data.id, isPublic })}
                 size="sm"
@@ -145,7 +146,7 @@ export function PhotosPage() {
               <Button variant="outline" size="sm" asChild>
                 <Link to={ROUTES.signIn} search={{ redirect: here }} data-photos-sign-in>
                   <LogInIcon data-icon="inline-start" />
-                  Sign in to save
+                  {t("photos.signInToSave")}
                 </Link>
               </Button>
             )}
@@ -164,12 +165,12 @@ export function PhotosPage() {
             overlay={
               changing && (
                 <div className="absolute inset-0 grid place-items-center bg-background/45 backdrop-blur-[2px]" data-photo-changing>
-                  <LoaderCard label="Making the change" />
+                  <LoaderCard label={t("photos.makingTheChange")} />
                 </div>
               )
             }
           >
-            {shown.id === room.data.chosenTakeId && <Badge variant="secondary">Room&apos;s photo</Badge>}
+            {shown.id === room.data.chosenTakeId && <Badge variant="secondary">{t("photos.roomAposSPhoto")}</Badge>}
           </PhotoViewer>
         )}
         {shown.note && !(room.data.panorama && view === "360") && (
@@ -179,7 +180,7 @@ export function PhotosPage() {
         )}
       </section>
 
-      <aside className="flex flex-col gap-3" aria-label="What to do with this photo">
+      <aside className="flex flex-col gap-3" aria-label={t("photos.whatToDoWith")}>
         <ChangeOption room={room.data} take={shown} onChanged={(made) => setShownId(made.id)} />
         <ChooseOption room={room.data} take={shown} busy={choosing} onChoose={() => void choose()} />
         <DescribeOption room={room.data} take={shown} />
@@ -189,9 +190,9 @@ export function PhotosPage() {
       <ConfirmDialog
         open={confirmingDelete}
         onOpenChange={setConfirmingDelete}
-        title="Delete this photo?"
+        title={t("photos.deleteThisPhoto")}
         text={MESSAGES.deletePhotoText}
-        action="Delete photo"
+        action={t("photos.deletePhoto")}
         pending={deleteTake.isPending}
         onConfirm={() => {
           const doomed = shown

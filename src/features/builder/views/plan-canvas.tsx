@@ -15,6 +15,7 @@ import { fromWall } from "../room/room-outline"
 import { floorTilePattern } from "../room/tile-pattern"
 import { PLAN_MARGIN, usePlanGestures } from "../hooks/use-plan-gestures"
 import { useViewZoom } from "../hooks/use-view-zoom"
+import { t } from "@/lib/i18n"
 
 /**
  * The floor plan seen from above, to scale: the floor in its color inside the walls (the room's outline), a 50 cm grid, the objects as
@@ -116,8 +117,8 @@ export function PlanCanvas({ plan, shaping = false, onWall }: { plan: Plan; shap
         role="application"
         aria-label={
           shaping
-            ? `Room shape, ${plan.width} by ${plan.length} metres. Drag a wall to push or pull it, drag a corner to move it, or drag the plus on a wall to push out part of it.`
-            : `Floor plan, ${plan.width} by ${plan.length} metres. Drag objects to move them; drag a corner handle to resize from that corner. Click a wall to open it and look at it.`
+            ? t("builder.canvasShape", { width: plan.width, length: plan.length })
+            : t("builder.canvasPlan", { width: plan.width, length: plan.length })
         }
         data-shaping={shaping || undefined}
         onPointerLeave={() => setPlus(null)}
@@ -197,7 +198,7 @@ export function PlanCanvas({ plan, shaping = false, onWall }: { plan: Plan; shap
         zoom={zoom.scale}
         onStep={zoom.step}
         onFit={zoom.fit}
-        fitLabel="Show the whole plan"
+        fitLabel={t("zoom.fitPlan")}
         below={
           (hung.length > 0 || lights.length > 0) &&
           !shaping && (
@@ -206,7 +207,7 @@ export function PlanCanvas({ plan, shaping = false, onWall }: { plan: Plan; shap
               size="sm"
               className="max-sm:h-7"
               aria-pressed={hungOnly}
-              title="Fade the floor objects, to pick and move the ceiling lights and hung things over them"
+              title={t("builder.fadeTheFloorObjects")}
               onClick={() => {
                 setHungOnly(!hungOnly)
                 select(-1)
@@ -214,7 +215,7 @@ export function PlanCanvas({ plan, shaping = false, onWall }: { plan: Plan; shap
               data-plan-hung-only
             >
               <LayersIcon data-icon="inline-start" />
-              Move lights
+              {t("builder.moveLights")}
             </Button>
           )
         }

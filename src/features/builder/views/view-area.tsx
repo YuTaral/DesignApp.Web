@@ -9,6 +9,7 @@ import { View3d } from "./view-3d"
 import { ViewChoice } from "./view-choice"
 import { ViewStage, type BuilderView } from "./view-tabs"
 import { WallView } from "./wall-view"
+import { t } from "@/lib/i18n"
 
 /**
  * The box under the builder's tabs: the plan (with the photo's view under it), one wall straight on, the ceiling, or the
@@ -58,11 +59,11 @@ export function ViewArea({
             )}
           </div>
         ) : view === "wall" ? (
-          <PaintFirst label="Opening the wall view">
+          <PaintFirst label={t("builder.openingTheWallView")}>
             <WallView plan={plan} wall={wall} onWall={onWall} />
           </PaintFirst>
         ) : view === "ceiling" ? (
-          <PaintFirst label="Opening the ceiling view">
+          <PaintFirst label={t("builder.openingTheCeilingView")}>
             <View3d plan={plan} tilt={BUILDER.scene.ceilingTilt} />
           </PaintFirst>
         ) : (

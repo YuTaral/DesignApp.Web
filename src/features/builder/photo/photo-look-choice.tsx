@@ -1,6 +1,7 @@
 import { cn } from "cn"
 
 import { PHOTO_LOOK, PHOTO_LOOK_NAMES, type PhotoLook } from "@/lib/constants"
+import { t } from "@/lib/i18n"
 
 /**
  * Chooses the direct 3D render or one of the two AI photo looks.
@@ -10,7 +11,7 @@ import { PHOTO_LOOK, PHOTO_LOOK_NAMES, type PhotoLook } from "@/lib/constants"
  */
 export function PhotoLookChoice({ value, onPick, automatic }: { automatic: boolean; value: PhotoLook; onPick: (look: PhotoLook) => void }) {
   return (
-    <div role="radiogroup" aria-label="Look" className={cn("grid grid-cols-1 gap-2", automatic ? "sm:grid-cols-2" : "sm:grid-cols-3")}>
+    <div role="radiogroup" aria-label={t("builder.look")} className={cn("grid grid-cols-1 gap-2", automatic ? "sm:grid-cols-2" : "sm:grid-cols-3")}>
       {Object.values(PHOTO_LOOK).filter(look => !automatic || look !== PHOTO_LOOK.Render).map((look) => (
         <button
           key={look}

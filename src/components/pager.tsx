@@ -2,6 +2,7 @@ import type { ComponentProps, ReactNode } from "react"
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
+import { t } from "@/lib/i18n"
 
 /**
  * The buttons to the previous and next page of a list, around "Page 2 of 5". An unavailable one is a disabled button;
@@ -22,12 +23,12 @@ export function Pager({
   const previous = (
     <>
       <ChevronLeftIcon data-icon="inline-start" />
-      Previous
+      {t("pager.previous")}
     </>
   )
   const next = (
     <>
-      Next
+      {t("pager.next")}
       <ChevronRightIcon data-icon="inline-end" />
     </>
   )
@@ -38,7 +39,7 @@ export function Pager({
         {previous}
       </PageButton>
       <p className="text-sm text-muted-foreground tabular-nums" aria-live="polite">
-        Page {page} of {pages}
+        {t("pager.page", { page, pages })}
       </p>
       <PageButton to={page + 1} disabled={page === pages} link={link}>
         {next}

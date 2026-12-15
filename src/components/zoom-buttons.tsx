@@ -3,6 +3,7 @@ import { MaximizeIcon, ZoomInIcon, ZoomOutIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { LIMITS } from "@/lib/constants"
+import { t } from "@/lib/i18n"
 
 /**
  * The zoom out, zoom in and fit buttons, in the bottom right corner of the view they zoom (which must be positioned).
@@ -32,10 +33,10 @@ export function ZoomButtons({
       data-zoom={zoom}
     >
       <div className="flex justify-end gap-0.5 sm:gap-1">
-        <Button variant="ghost" size="icon" className="max-sm:size-7" aria-label="Zoom out" disabled={zoom <= LIMITS.zoom.min} onClick={() => onStep(false)} data-zoom-out>
+        <Button variant="ghost" size="icon" className="max-sm:size-7" aria-label={t("zoom.out")} disabled={zoom <= LIMITS.zoom.min} onClick={() => onStep(false)} data-zoom-out>
           <ZoomOutIcon />
         </Button>
-        <Button variant="ghost" size="icon" className="max-sm:size-7" aria-label="Zoom in" disabled={zoom >= LIMITS.zoom.max} onClick={() => onStep(true)} data-zoom-in>
+        <Button variant="ghost" size="icon" className="max-sm:size-7" aria-label={t("zoom.in")} disabled={zoom >= LIMITS.zoom.max} onClick={() => onStep(true)} data-zoom-in>
           <ZoomInIcon />
         </Button>
         <Button variant="ghost" size="icon" className="max-sm:size-7" aria-label={fitLabel} disabled={zoom === 1} onClick={onFit} data-zoom-fit>

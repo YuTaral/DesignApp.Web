@@ -1,5 +1,7 @@
 /** The API's enums, each mirrored by name (Domain or Application Constants), with their names as the user reads them. */
 
+import { localizedFields, localizedNames, t } from "@/lib/i18n"
+
 // Enums. Each mirrors the API enum of the same name (Domain or Application Constants) and is sent
 // as its name in JSON; the type is derived from the values, so the two never drift apart.
 
@@ -19,7 +21,7 @@ export const GALLERY_SORT = { Newest: "Newest", Oldest: "Oldest", Title: "Title"
 export type GallerySort = (typeof GALLERY_SORT)[keyof typeof GALLERY_SORT]
 
 /** How each gallery order is shown to the user. */
-export const GALLERY_SORT_NAMES: Record<GallerySort, string> = { Newest: "Newest first", Oldest: "Oldest first", Title: "Title, A to Z", MostLiked: "Most liked" }
+export const GALLERY_SORT_NAMES: Record<GallerySort, string> = localizedNames("enum.GALLERY_SORT_NAMES", Object.values(GALLERY_SORT))
 
 /** What a user thinks of a gallery item (Domain Constants.Vote). */
 export const VOTE = { None: "None", Like: "Like", Dislike: "Dislike" } as const
@@ -36,11 +38,7 @@ export const ROOM_TYPE = {
 export type RoomType = (typeof ROOM_TYPE)[keyof typeof ROOM_TYPE]
 
 /** How each room type is shown to the user. */
-export const ROOM_TYPE_NAMES: Record<RoomType, string> = {
-  LivingRoom: "Living room", Bedroom: "Bedroom", Kitchen: "Kitchen", Bathroom: "Bathroom",
-  DiningRoom: "Dining room", HomeOffice: "Home office", KidsRoom: "Kids' room", Hallway: "Hallway",
-  Laundry: "Laundry room", WalkInCloset: "Walk-in closet",
-}
+export const ROOM_TYPE_NAMES: Record<RoomType, string> = localizedNames("enum.ROOM_TYPE_NAMES", Object.values(ROOM_TYPE))
 
 /** Each room type's colour, as an OKLCH hue in degrees: its labels and dots in the gallery, the lists and the floor. */
 export const ROOM_TYPE_HUE: Record<RoomType, number> = {
@@ -166,7 +164,7 @@ export const PLAN_SIDE = { Back: "Back", Right: "Right", Front: "Front", Left: "
 export type PlanSide = (typeof PLAN_SIDE)[keyof typeof PLAN_SIDE]
 
 /** The sides' wall names as the user reads them. */
-export const PLAN_SIDE_NAMES: Record<PlanSide, string> = { Back: "Back wall", Right: "Right wall", Front: "Front wall", Left: "Left wall" }
+export const PLAN_SIDE_NAMES: Record<PlanSide, string> = localizedNames("enum.PLAN_SIDE_NAMES", Object.values(PLAN_SIDE))
 
 /**
  * Where the 3D view's camera stands to look at the wall in view (Domain Constants.ViewCorner): straight across from its
@@ -178,7 +176,7 @@ export const VIEW_CORNER = { None: "None", Left: "Left", Right: "Right", Spot: "
 export type ViewCorner = (typeof VIEW_CORNER)[keyof typeof VIEW_CORNER]
 
 /** Where the camera stands, as the user reads it. */
-export const VIEW_CORNER_NAMES: Record<ViewCorner, string> = { None: "Middle", Left: "Left corner", Right: "Right corner", Spot: "Photo's spot" }
+export const VIEW_CORNER_NAMES: Record<ViewCorner, string> = localizedNames("enum.VIEW_CORNER_NAMES", Object.values(VIEW_CORNER))
 
 /** The interior style a built room's photo is made in (Domain Constants.PhotoStyle): materials and finishes, not layout. */
 export const PHOTO_STYLE = {
@@ -198,28 +196,10 @@ export const PHOTO_LOOK = { Exact: "Exact", Realistic: "Realistic", Render: "Ren
 export type PhotoLook = (typeof PHOTO_LOOK)[keyof typeof PHOTO_LOOK]
 
 /** The photo looks' names and what each gives, as the user reads them. */
-export const PHOTO_LOOK_NAMES: Record<PhotoLook, { name: string; gives: string }> = {
-  Exact: { name: "Exact layout", gives: "AI photo guided by the colors and layout of your 3D view" },
-  Realistic: { name: "Realistic photo", gives: "AI photo with realistic lighting and materials" },
-  Automatic: { name: "Automatic", gives: "Designs the room from its type, style and palette" },
-  Render: { name: "1:1 Render", gives: "Saves the 3D view with its exact camera, layout, and proportions" },
-}
+export const PHOTO_LOOK_NAMES: Record<PhotoLook, { name: string; gives: string }> = localizedFields("enum.PHOTO_LOOK_NAMES", Object.values(PHOTO_LOOK), ["name", "gives"])
 
 /** The photo styles' names and what each looks like, as the user reads them. */
-export const PHOTO_STYLE_NAMES: Record<PhotoStyle, { name: string; looks: string }> = {
-  AsBuilt: { name: "As planned", looks: "The materials your objects' names and colors suggest" },
-  Modern: { name: "Modern", looks: "Handleless fronts, sleek lacquer, thin metal legs" },
-  Scandinavian: { name: "Scandinavian", looks: "Rounded edges, wooden legs and knobs, wool, linen" },
-  Boho: { name: "Boho", looks: "Rattan and cane panels, woven textures, fringes" },
-  Industrial: { name: "Industrial", looks: "Steel frames, rivets, leather, reclaimed wood" },
-  Japandi: { name: "Japandi", looks: "Low profiles, wooden slats, paper and linen" },
-  MidCentury: { name: "Mid-century", looks: "Tapered splayed legs, rounded corners, finger pulls" },
-  Farmhouse: { name: "Farmhouse", looks: "Shaker fronts, cup pulls, wrought iron, turned legs" },
-  Coastal: { name: "Coastal", looks: "Rope and rattan, louvred fronts, weathered wood" },
-  Minimalist: { name: "Minimalist", looks: "Flat handleless fronts, hidden legs, nothing extra" },
-  Traditional: { name: "Traditional", looks: "Raised panels, carved trims, turned legs, tufting" },
-  ArtDeco: { name: "Art deco", looks: "Fluted panels, geometric inlays, metal trims, velvet" },
-}
+export const PHOTO_STYLE_NAMES: Record<PhotoStyle, { name: string; looks: string }> = localizedFields("enum.PHOTO_STYLE_NAMES", Object.values(PHOTO_STYLE), ["name", "looks"])
 
 /** What a built room's floor is made of (Domain Constants.FloorType). */
 export const FLOOR_TYPE = {
@@ -229,9 +209,7 @@ export const FLOOR_TYPE = {
 export type FloorType = (typeof FLOOR_TYPE)[keyof typeof FLOOR_TYPE]
 
 /** The floor types' names as the user reads them. */
-export const FLOOR_TYPE_NAMES: Record<FloorType, string> = {
-  Wood: "Wooden planks", Parquet: "Parquet", Tiles: "Tiles", Stone: "Stone", Concrete: "Concrete", Carpet: "Carpet", Vinyl: "Vinyl",
-}
+export const FLOOR_TYPE_NAMES: Record<FloorType, string> = localizedNames("enum.FLOOR_TYPE_NAMES", Object.values(FLOOR_TYPE))
 
 /** What covers the wall behind a kitchen worktop (Domain Constants.BacksplashKind). */
 export const BACKSPLASH = { None: "None", Upstand: "Upstand", WorktopUp: "WorktopUp", Tiles: "Tiles", Glass: "Glass" } as const
@@ -239,9 +217,7 @@ export const BACKSPLASH = { None: "None", Upstand: "Upstand", WorktopUp: "Workto
 export type Backsplash = (typeof BACKSPLASH)[keyof typeof BACKSPLASH]
 
 /** The backsplashes' names as the user reads them. */
-export const BACKSPLASH_NAMES: Record<Backsplash, string> = {
-  None: "None", Upstand: "Upstand", WorktopUp: "Worktop up the wall", Tiles: "Tiles", Glass: "Glass",
-}
+export const BACKSPLASH_NAMES: Record<Backsplash, string> = localizedNames("enum.BACKSPLASH_NAMES", Object.values(BACKSPLASH))
 
 /** Where a catalog object's worktop is (Domain Constants.WorktopSpot): along a wall, or on an island. */
 export const WORKTOP_SPOT = { Wall: "Wall", Island: "Island" } as const
@@ -276,11 +252,7 @@ export const KITCHEN_LOWER = {
 export type KitchenLower = (typeof KITCHEN_LOWER)[keyof typeof KITCHEN_LOWER]
 
 /** The floor modules' names as the user reads them, base units first and tall ones after. */
-export const KITCHEN_LOWER_NAMES: Record<KitchenLower, string> = {
-  Cabinet: "Base cabinet", Drawers: "Drawers", Sink: "Sink unit", Hob: "Hob unit", Oven: "Built-in oven", Dishwasher: "Dishwasher",
-  UnderFridge: "Under-counter fridge", OpenShelves: "Open shelves", TallCabinet: "Tall cabinet", Pantry: "Pantry", TallFridge: "Tall fridge freezer",
-  OvenTower: "Oven + microwave tower", DoubleOvenTower: "Double oven tower",
-}
+export const KITCHEN_LOWER_NAMES: Record<KitchenLower, string> = localizedNames("enum.KITCHEN_LOWER_NAMES", Object.values(KITCHEN_LOWER))
 
 /** What sits between the worktop and the wall cabinets (Domain Constants.KitchenMiddle). */
 export const KITCHEN_MIDDLE = { None: "None", Microwave: "Microwave", CoffeeMachine: "CoffeeMachine", Rail: "Rail" } as const
@@ -288,7 +260,7 @@ export const KITCHEN_MIDDLE = { None: "None", Microwave: "Microwave", CoffeeMach
 export type KitchenMiddle = (typeof KITCHEN_MIDDLE)[keyof typeof KITCHEN_MIDDLE]
 
 /** The middle choices' names as the user reads them. */
-export const KITCHEN_MIDDLE_NAMES: Record<KitchenMiddle, string> = { None: "Nothing", Microwave: "Microwave", CoffeeMachine: "Coffee machine", Rail: "Rail with hooks" }
+export const KITCHEN_MIDDLE_NAMES: Record<KitchenMiddle, string> = localizedNames("enum.KITCHEN_MIDDLE_NAMES", Object.values(KITCHEN_MIDDLE))
 
 /** What hangs on the wall above a module (Domain Constants.KitchenUpper). */
 export const KITCHEN_UPPER = { None: "None", Cabinet: "Cabinet", GlassCabinet: "GlassCabinet", OpenShelves: "OpenShelves", Hood: "Hood" } as const
@@ -296,7 +268,7 @@ export const KITCHEN_UPPER = { None: "None", Cabinet: "Cabinet", GlassCabinet: "
 export type KitchenUpper = (typeof KITCHEN_UPPER)[keyof typeof KITCHEN_UPPER]
 
 /** The wall choices' names as the user reads them. */
-export const KITCHEN_UPPER_NAMES: Record<KitchenUpper, string> = { None: "Nothing", Cabinet: "Wall cabinet", GlassCabinet: "Glass-front cabinet", OpenShelves: "Open shelves", Hood: "Cooker hood" }
+export const KITCHEN_UPPER_NAMES: Record<KitchenUpper, string> = localizedNames("enum.KITCHEN_UPPER_NAMES", Object.values(KITCHEN_UPPER))
 
 /** How far a fitted kitchen's backsplash climbs the wall (Domain Constants.KitchenPanel). */
 export const KITCHEN_PANEL = { Standard: "Standard", ToWallCabinets: "ToWallCabinets", ToTop: "ToTop" } as const
@@ -304,7 +276,7 @@ export const KITCHEN_PANEL = { Standard: "Standard", ToWallCabinets: "ToWallCabi
 export type KitchenPanel = (typeof KITCHEN_PANEL)[keyof typeof KITCHEN_PANEL]
 
 /** The backsplash heights' names as the user reads them. */
-export const KITCHEN_PANEL_NAMES: Record<KitchenPanel, string> = { Standard: "A hand above the worktop", ToWallCabinets: "Up to the wall cabinets", ToTop: "The whole wall" }
+export const KITCHEN_PANEL_NAMES: Record<KitchenPanel, string> = localizedNames("enum.KITCHEN_PANEL_NAMES", Object.values(KITCHEN_PANEL))
 
 /**
  * The fitted kitchen: its catalog object, the limits the API checks (modules, widths), a new module's width, the tall
@@ -344,10 +316,7 @@ export const COVERING_KIND = {
 export type CoveringKind = (typeof COVERING_KIND)[keyof typeof COVERING_KIND]
 
 /** The coverings' names as the user reads them. */
-export const COVERING_KIND_NAMES: Record<CoveringKind, string> = {
-  Sheers: "Sheers", Curtains: "Curtains", SheersAndCurtains: "Sheers + curtains", RollerBlind: "Roller blind", RomanBlind: "Roman blind",
-  VenetianBlind: "Venetian blind", VerticalBlinds: "Vertical blinds",
-}
+export const COVERING_KIND_NAMES: Record<CoveringKind, string> = localizedNames("enum.COVERING_KIND_NAMES", Object.values(COVERING_KIND))
 
 /** The heading that attaches curtains to a rod or track (Domain Constants.CurtainStyle). */
 export const CURTAIN_STYLE = {
@@ -357,9 +326,7 @@ export const CURTAIN_STYLE = {
 export type CurtainStyle = (typeof CURTAIN_STYLE)[keyof typeof CURTAIN_STYLE]
 
 /** Curtain heading labels shown in the window editor and summary. */
-export const CURTAIN_STYLE_NAMES: Record<CurtainStyle, string> = {
-  RodPocket: "Rod pocket", Eyelet: "Eyelet", PinchPleat: "Pinch pleat", Wave: "Wave track", TabTop: "Tab top", PencilPleat: "Pencil pleat",
-}
+export const CURTAIN_STYLE_NAMES: Record<CurtainStyle, string> = localizedNames("enum.CURTAIN_STYLE_NAMES", Object.values(CURTAIN_STYLE))
 
 /** How far a window's curtains hang (Domain Constants.CurtainLength). */
 export const CURTAIN_LENGTH = { Sill: "Sill", Floor: "Floor" } as const
@@ -367,7 +334,7 @@ export const CURTAIN_LENGTH = { Sill: "Sill", Floor: "Floor" } as const
 export type CurtainLength = (typeof CURTAIN_LENGTH)[keyof typeof CURTAIN_LENGTH]
 
 /** The curtain lengths' names as the user reads them. */
-export const CURTAIN_LENGTH_NAMES: Record<CurtainLength, string> = { Sill: "To the sill", Floor: "To the floor" }
+export const CURTAIN_LENGTH_NAMES: Record<CurtainLength, string> = localizedNames("enum.CURTAIN_LENGTH_NAMES", Object.values(CURTAIN_LENGTH))
 
 /**
  * A window's curtains and blinds: what each kind is made of (the first is a new one's), the colors offered, and what a
@@ -391,9 +358,7 @@ export const WALL_FINISH = {
 export type WallFinish = (typeof WALL_FINISH)[keyof typeof WALL_FINISH]
 
 /** The wall finishes' names as the user reads them. */
-export const WALL_FINISH_NAMES: Record<WallFinish, string> = {
-  Paint: "Paint", Wallpaper: "Wallpaper", Plaster: "Limewash", Brick: "Brick", WoodPanelling: "Wood panels", Tiles: "Tiles", Concrete: "Concrete",
-}
+export const WALL_FINISH_NAMES: Record<WallFinish, string> = localizedNames("enum.WALL_FINISH_NAMES", Object.values(WALL_FINISH))
 
 /** The color of a built room's lamps' and ceiling lights' light (Domain Constants.LightTone). */
 export const LIGHT_TONE = { Warm: "Warm", Neutral: "Neutral", Cool: "Cool" } as const
@@ -401,11 +366,7 @@ export const LIGHT_TONE = { Warm: "Warm", Neutral: "Neutral", Cool: "Cool" } as 
 export type LightTone = (typeof LIGHT_TONE)[keyof typeof LIGHT_TONE]
 
 /** The light colors' names and what each looks like, as the user reads them. */
-export const LIGHT_TONE_NAMES: Record<LightTone, { name: string; looks: string }> = {
-  Warm: { name: "Warm", looks: "Warm white, cosy (2700 K)" },
-  Neutral: { name: "Neutral", looks: "Neutral white (4000 K)" },
-  Cool: { name: "Cool", looks: "Cool, daylight white (5500 K)" },
-}
+export const LIGHT_TONE_NAMES: Record<LightTone, { name: string; looks: string }> = localizedFields("enum.LIGHT_TONE_NAMES", Object.values(LIGHT_TONE), ["name", "looks"])
 
 /** How a built room's ceiling is shaped (Domain Constants.CeilingStyle). */
 export const CEILING_STYLE = { Flat: "Flat", Beams: "Beams", Coffered: "Coffered", Tray: "Tray" } as const
@@ -413,12 +374,7 @@ export const CEILING_STYLE = { Flat: "Flat", Beams: "Beams", Coffered: "Coffered
 export type CeilingStyle = (typeof CEILING_STYLE)[keyof typeof CEILING_STYLE]
 
 /** The ceiling styles' names and what each looks like, as the user reads them. */
-export const CEILING_STYLE_NAMES: Record<CeilingStyle, { name: string; looks: string }> = {
-  Flat: { name: "Flat", looks: "A plain, flat ceiling" },
-  Beams: { name: "Beams", looks: "Exposed wooden beams across the room" },
-  Coffered: { name: "Coffered", looks: "A grid of recessed square panels" },
-  Tray: { name: "Tray", looks: "A raised middle with a lower border around the walls" },
-}
+export const CEILING_STYLE_NAMES: Record<CeilingStyle, { name: string; looks: string }> = localizedFields("enum.CEILING_STYLE_NAMES", Object.values(CEILING_STYLE), ["name", "looks"])
 
 /** The mouldings run along a built room's walls, in the trim color (Domain Constants.Moulding), in their order. */
 export const MOULDING = { Crown: "Crown", PictureRail: "PictureRail", DadoRail: "DadoRail" } as const
@@ -426,11 +382,7 @@ export const MOULDING = { Crown: "Crown", PictureRail: "PictureRail", DadoRail: 
 export type Moulding = (typeof MOULDING)[keyof typeof MOULDING]
 
 /** The mouldings' names and where each runs. */
-export const MOULDING_NAMES: Record<Moulding, { name: string; looks: string }> = {
-  Crown: { name: "Crown", looks: "Crown moulding where the walls meet the ceiling" },
-  PictureRail: { name: "Picture rail", looks: "A rail a little below the ceiling" },
-  DadoRail: { name: "Dado rail", looks: "A rail at hip height" },
-}
+export const MOULDING_NAMES: Record<Moulding, { name: string; looks: string }> = localizedFields("enum.MOULDING_NAMES", Object.values(MOULDING), ["name", "looks"])
 
 /** The panelling on the lower part of a built room's walls (Domain Constants.Wainscot). */
 export const WAINSCOT = { None: "None", RaisedPanels: "RaisedPanels", Beadboard: "Beadboard", ShakerPanels: "ShakerPanels" } as const
@@ -438,12 +390,7 @@ export const WAINSCOT = { None: "None", RaisedPanels: "RaisedPanels", Beadboard:
 export type Wainscot = (typeof WAINSCOT)[keyof typeof WAINSCOT]
 
 /** The wainscoting's names and what each looks like. */
-export const WAINSCOT_NAMES: Record<Wainscot, { name: string; looks: string }> = {
-  None: { name: "None", looks: "No panelling" },
-  RaisedPanels: { name: "Raised panels", looks: "Classic raised panels" },
-  Beadboard: { name: "Beadboard", looks: "Narrow vertical boards" },
-  ShakerPanels: { name: "Shaker", looks: "Flat panels in plain square frames" },
-}
+export const WAINSCOT_NAMES: Record<Wainscot, { name: string; looks: string }> = localizedFields("enum.WAINSCOT_NAMES", Object.values(WAINSCOT), ["name", "looks"])
 
 /** A built room's cabinet door style (Domain Constants.CabinetFronts). */
 export const CABINET_FRONTS = { Slab: "Slab", Shaker: "Shaker", Fluted: "Fluted" } as const
@@ -451,11 +398,7 @@ export const CABINET_FRONTS = { Slab: "Slab", Shaker: "Shaker", Fluted: "Fluted"
 export type CabinetFronts = (typeof CABINET_FRONTS)[keyof typeof CABINET_FRONTS]
 
 /** The cabinet fronts' names and what each looks like. */
-export const CABINET_FRONTS_NAMES: Record<CabinetFronts, { name: string; looks: string }> = {
-  Slab: { name: "Slab", looks: "Flat, plain doors" },
-  Shaker: { name: "Shaker", looks: "A recessed middle in a square frame" },
-  Fluted: { name: "Fluted", looks: "Fine vertical reeds" },
-}
+export const CABINET_FRONTS_NAMES: Record<CabinetFronts, { name: string; looks: string }> = localizedFields("enum.CABINET_FRONTS_NAMES", Object.values(CABINET_FRONTS), ["name", "looks"])
 
 /** The handles on a built room's cabinets (Domain Constants.HandleStyle). */
 export const HANDLE_STYLE = { Bar: "Bar", Knob: "Knob", CupPull: "CupPull", EdgePull: "EdgePull", Handleless: "Handleless" } as const
@@ -463,13 +406,7 @@ export const HANDLE_STYLE = { Bar: "Bar", Knob: "Knob", CupPull: "CupPull", Edge
 export type HandleStyle = (typeof HANDLE_STYLE)[keyof typeof HANDLE_STYLE]
 
 /** The handles' names and what each looks like. */
-export const HANDLE_STYLE_NAMES: Record<HandleStyle, { name: string; looks: string }> = {
-  Bar: { name: "Bar", looks: "Slim bar handles" },
-  Knob: { name: "Knob", looks: "Round knobs" },
-  CupPull: { name: "Cup pull", looks: "Cup pulls" },
-  EdgePull: { name: "Edge pull", looks: "A thin pull along the top edge" },
-  Handleless: { name: "Handleless", looks: "Push-to-open doors with a groove" },
-}
+export const HANDLE_STYLE_NAMES: Record<HandleStyle, { name: string; looks: string }> = localizedFields("enum.HANDLE_STYLE_NAMES", Object.values(HANDLE_STYLE), ["name", "looks"])
 
 /** The metal finish of a built room's handles, taps and fittings (Domain Constants.Hardware). */
 export const HARDWARE = { BrushedBrass: "BrushedBrass", MatteBlack: "MatteBlack", Chrome: "Chrome", BrushedSteel: "BrushedSteel" } as const
@@ -478,10 +415,30 @@ export type Hardware = (typeof HARDWARE)[keyof typeof HARDWARE]
 
 /** The hardware finishes' names and their color in the 3D view and the Wall tab. */
 export const HARDWARE_NAMES: Record<Hardware, { name: string; color: string }> = {
-  BrushedBrass: { name: "Brass", color: "#B08D57" },
-  MatteBlack: { name: "Black", color: "#2A2A2A" },
-  Chrome: { name: "Chrome", color: "#C9CCD1" },
-  BrushedSteel: { name: "Steel", color: "#A3A6A8" },
+  BrushedBrass: {
+    get name() {
+      return t("enum.HARDWARE_NAMES.BrushedBrass.name")
+    },
+    color: "#B08D57",
+  },
+  MatteBlack: {
+    get name() {
+      return t("enum.HARDWARE_NAMES.MatteBlack.name")
+    },
+    color: "#2A2A2A",
+  },
+  Chrome: {
+    get name() {
+      return t("enum.HARDWARE_NAMES.Chrome.name")
+    },
+    color: "#C9CCD1",
+  },
+  BrushedSteel: {
+    get name() {
+      return t("enum.HARDWARE_NAMES.BrushedSteel.name")
+    },
+    color: "#A3A6A8",
+  },
 }
 
 /** A built kitchen's sink (Domain Constants.KitchenSink). */
@@ -490,11 +447,7 @@ export const KITCHEN_SINK = { Undermount: "Undermount", Farmhouse: "Farmhouse", 
 export type KitchenSink = (typeof KITCHEN_SINK)[keyof typeof KITCHEN_SINK]
 
 /** The sinks' names and what each looks like. */
-export const KITCHEN_SINK_NAMES: Record<KitchenSink, { name: string; looks: string }> = {
-  Undermount: { name: "Undermount", looks: "Mounted under the worktop" },
-  Farmhouse: { name: "Farmhouse", looks: "A deep sink with an apron front" },
-  Inset: { name: "Inset", looks: "Dropped in, its rim on the worktop" },
-}
+export const KITCHEN_SINK_NAMES: Record<KitchenSink, { name: string; looks: string }> = localizedFields("enum.KITCHEN_SINK_NAMES", Object.values(KITCHEN_SINK), ["name", "looks"])
 
 /** A built kitchen's tap (Domain Constants.KitchenTap). */
 export const KITCHEN_TAP = { Gooseneck: "Gooseneck", Bridge: "Bridge", PullDown: "PullDown" } as const
@@ -502,11 +455,7 @@ export const KITCHEN_TAP = { Gooseneck: "Gooseneck", Bridge: "Bridge", PullDown:
 export type KitchenTap = (typeof KITCHEN_TAP)[keyof typeof KITCHEN_TAP]
 
 /** The taps' names and what each looks like. */
-export const KITCHEN_TAP_NAMES: Record<KitchenTap, { name: string; looks: string }> = {
-  Gooseneck: { name: "Gooseneck", looks: "A tall arched spout" },
-  Bridge: { name: "Bridge", looks: "A traditional tap with two handles" },
-  PullDown: { name: "Pull-down", looks: "A pull-down spray head" },
-}
+export const KITCHEN_TAP_NAMES: Record<KitchenTap, { name: string; looks: string }> = localizedFields("enum.KITCHEN_TAP_NAMES", Object.values(KITCHEN_TAP), ["name", "looks"])
 
 /** A built bathroom vanity's basin (Domain Constants.Basin). */
 export const BASIN = { Integrated: "Integrated", Undermount: "Undermount", Vessel: "Vessel" } as const
@@ -514,11 +463,7 @@ export const BASIN = { Integrated: "Integrated", Undermount: "Undermount", Vesse
 export type Basin = (typeof BASIN)[keyof typeof BASIN]
 
 /** The basins' names and what each looks like. */
-export const BASIN_NAMES: Record<Basin, { name: string; looks: string }> = {
-  Integrated: { name: "Integrated", looks: "Moulded into the vanity top" },
-  Undermount: { name: "Undermount", looks: "Mounted under the vanity top" },
-  Vessel: { name: "Vessel", looks: "A bowl sitting on the vanity top" },
-}
+export const BASIN_NAMES: Record<Basin, { name: string; looks: string }> = localizedFields("enum.BASIN_NAMES", Object.values(BASIN), ["name", "looks"])
 
 /** How a built room's tiles are laid (Domain Constants.TilePattern). */
 export const TILE_PATTERN = {
@@ -529,16 +474,7 @@ export const TILE_PATTERN = {
 export type TilePattern = (typeof TILE_PATTERN)[keyof typeof TILE_PATTERN]
 
 /** The tile patterns' names and what each looks like. */
-export const TILE_PATTERN_NAMES: Record<TilePattern, { name: string; looks: string }> = {
-  Grid: { name: "Grid", looks: "Square tiles in a straight grid" },
-  Subway: { name: "Subway", looks: "Subway tiles in a brick bond" },
-  Herringbone: { name: "Herringbone", looks: "Herringbone" },
-  VerticalStack: { name: "Vertical", looks: "Long tiles stacked vertically" },
-  LargeFormat: { name: "Large", looks: "Large-format rectangular tiles" },
-  Hexagon: { name: "Hexagon", looks: "Six-sided tiles in a honeycomb" },
-  Diamond: { name: "Diamond", looks: "Square tiles rotated diagonally" },
-  Octagon: { name: "Octagon & dot", looks: "Eight-sided tiles with small square inserts" },
-}
+export const TILE_PATTERN_NAMES: Record<TilePattern, { name: string; looks: string }> = localizedFields("enum.TILE_PATTERN_NAMES", Object.values(TILE_PATTERN), ["name", "looks"])
 
 /** How shiny an object is (Domain Constants.Sheen). */
 export const SHEEN = { Matte: "Matte", Satin: "Satin", Gloss: "Gloss" } as const
@@ -546,7 +482,7 @@ export const SHEEN = { Matte: "Matte", Satin: "Satin", Gloss: "Gloss" } as const
 export type Sheen = (typeof SHEEN)[keyof typeof SHEEN]
 
 /** The sheens' names. */
-export const SHEEN_NAMES: Record<Sheen, string> = { Matte: "Matte", Satin: "Satin", Gloss: "Gloss" }
+export const SHEEN_NAMES: Record<Sheen, string> = localizedNames("enum.SHEEN_NAMES", Object.values(SHEEN))
 
 /** How shiny a built room's painted walls are (Domain Constants.PaintSheen). */
 export const PAINT_SHEEN = { Matte: "Matte", Eggshell: "Eggshell", Satin: "Satin", Gloss: "Gloss" } as const
@@ -554,7 +490,7 @@ export const PAINT_SHEEN = { Matte: "Matte", Eggshell: "Eggshell", Satin: "Satin
 export type PaintSheen = (typeof PAINT_SHEEN)[keyof typeof PAINT_SHEEN]
 
 /** The paint sheens' names. */
-export const PAINT_SHEEN_NAMES: Record<PaintSheen, string> = { Matte: "Matte", Eggshell: "Eggshell", Satin: "Satin", Gloss: "Gloss" }
+export const PAINT_SHEEN_NAMES: Record<PaintSheen, string> = localizedNames("enum.PAINT_SHEEN_NAMES", Object.values(PAINT_SHEEN))
 
 /** What a floor of each type can be made of, as the API's Domain Constants.Plans.FloorMaterials (empty for any). */
 export const FLOOR_MATERIALS: Record<FloorType, string[]> = {
@@ -593,15 +529,10 @@ export const CASING = { Plain: "Plain", Simple: "Simple", Wide: "Wide", Ornate: 
 export type Casing = (typeof CASING)[keyof typeof CASING]
 
 /** The casings' names and what each looks like. */
-export const CASING_NAMES: Record<Casing, { name: string; looks: string }> = {
-  Plain: { name: "Plain", looks: "No casing: a plain plastered reveal" },
-  Simple: { name: "Simple", looks: "A slim, simple casing" },
-  Wide: { name: "Wide", looks: "A wide, flat casing" },
-  Ornate: { name: "Ornate", looks: "A classic stepped casing with a head cap" },
-}
+export const CASING_NAMES: Record<Casing, { name: string; looks: string }> = localizedFields("enum.CASING_NAMES", Object.values(CASING), ["name", "looks"])
 
 /** The sides of the plan, as where north is: the plan's top, right, bottom or left (the Domain's PlanWall). */
-export const NORTH_NAMES: Record<PlanSide, string> = { Back: "Top", Right: "Right", Front: "Bottom", Left: "Left" }
+export const NORTH_NAMES: Record<PlanSide, string> = localizedNames("enum.NORTH_NAMES", Object.values(PLAN_SIDE))
 
 /** When a built room's photo is taken, which sets its light and mood (Domain Constants.TimeOfDay). */
 export const TIME_OF_DAY = { Morning: "Morning", Midday: "Midday", GoldenHour: "GoldenHour", Evening: "Evening" } as const
@@ -609,9 +540,4 @@ export const TIME_OF_DAY = { Morning: "Morning", Midday: "Midday", GoldenHour: "
 export type TimeOfDay = (typeof TIME_OF_DAY)[keyof typeof TIME_OF_DAY]
 
 /** The times of day's names and what each looks like, as the user reads them. */
-export const TIME_OF_DAY_NAMES: Record<TimeOfDay, { name: string; looks: string }> = {
-  Morning: { name: "Morning", looks: "Soft, cool daylight" },
-  Midday: { name: "Midday", looks: "Bright, even daylight" },
-  GoldenHour: { name: "Golden hour", looks: "Warm, low sun and long shadows" },
-  Evening: { name: "Evening", looks: "Dark outside: the lights that are on light the room" },
-}
+export const TIME_OF_DAY_NAMES: Record<TimeOfDay, { name: string; looks: string }> = localizedFields("enum.TIME_OF_DAY_NAMES", Object.values(TIME_OF_DAY), ["name", "looks"])

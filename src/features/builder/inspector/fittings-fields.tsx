@@ -21,6 +21,7 @@ import { ChoiceChips } from "./choice-chips"
 import { hasCabinets, hasSink, hasUpperCabinets, hasVanity, usesTiles } from "../room/fittings"
 import { PanelSection } from "./panel-section"
 import { TileShapeChoice } from "./tile-shape-choice"
+import { t } from "@/lib/i18n"
 
 /**
  * A choice's values as chips, named from its names (with what each looks like on hover).
@@ -58,11 +59,11 @@ export function FittingsFields({ plan }: { plan: Plan }) {
   }
 
   return (
-    <PanelSection name="settings-fittings" title="Cabinets & fittings" summary={summary} attributes={{ "data-finish-section": "fittings" }}>
+    <PanelSection name="settings-fittings" title={t("builder.cabinetsFittings")} summary={summary} attributes={{ "data-finish-section": "fittings" }}>
       {cabinets && (
         <>
           <ChoiceChips
-            label="Cabinet fronts"
+            label={t("builder.cabinetFronts")}
             chips={chipsOf(CABINET_FRONTS, CABINET_FRONTS_NAMES)}
             value={fittings.fronts}
             onPick={(fronts) => set({ fronts })}
@@ -70,19 +71,19 @@ export function FittingsFields({ plan }: { plan: Plan }) {
           />
           {uppers && (
             <ChoiceChips
-              label="Upper cabinets"
-              chips={[{ value: GLASS, name: "Glass doors", title: "Glass-fronted upper cabinets" }]}
+              label={t("builder.upperCabinets")}
+              chips={[{ value: GLASS, name: t("builder.glassDoors"), title: t("builder.glassUppers") }]}
               value={fittings.glassUppers ? [GLASS] : []}
               onPick={() => set({ glassUppers: !fittings.glassUppers })}
               attribute="glass-uppers"
             />
           )}
-          <ChoiceChips label="Handles" chips={chipsOf(HANDLE_STYLE, HANDLE_STYLE_NAMES)} value={fittings.handles} onPick={(handles) => set({ handles })} attribute="handles" />
+          <ChoiceChips label={t("builder.handles")} chips={chipsOf(HANDLE_STYLE, HANDLE_STYLE_NAMES)} value={fittings.handles} onPick={(handles) => set({ handles })} attribute="handles" />
         </>
       )}
       {metal && (
         <ChoiceChips
-          label="Handles, taps and fittings"
+          label={t("builder.handlesTapsAndFittings")}
           chips={chipsOf(HARDWARE, HARDWARE_NAMES)}
           value={fittings.hardware}
           onPick={(hardware) => set({ hardware })}
@@ -91,17 +92,17 @@ export function FittingsFields({ plan }: { plan: Plan }) {
       )}
       {sink && (
         <>
-          <ChoiceChips label="Kitchen sink" chips={chipsOf(KITCHEN_SINK, KITCHEN_SINK_NAMES)} value={fittings.sink} onPick={(next) => set({ sink: next })} attribute="sink" />
-          <ChoiceChips label="Tap" chips={chipsOf(KITCHEN_TAP, KITCHEN_TAP_NAMES)} value={fittings.tap} onPick={(tap) => set({ tap })} attribute="tap" />
+          <ChoiceChips label={t("builder.kitchenSink")} chips={chipsOf(KITCHEN_SINK, KITCHEN_SINK_NAMES)} value={fittings.sink} onPick={(next) => set({ sink: next })} attribute="sink" />
+          <ChoiceChips label={t("builder.tap")} chips={chipsOf(KITCHEN_TAP, KITCHEN_TAP_NAMES)} value={fittings.tap} onPick={(tap) => set({ tap })} attribute="tap" />
         </>
       )}
-      {vanity && <ChoiceChips label="Basin" chips={chipsOf(BASIN, BASIN_NAMES)} value={fittings.basin} onPick={(basin) => set({ basin })} attribute="basin" />}
+      {vanity && <ChoiceChips label={t("builder.basin")} chips={chipsOf(BASIN, BASIN_NAMES)} value={fittings.basin} onPick={(basin) => set({ basin })} attribute="basin" />}
       {tiledWorktop && (
-        <TileShapeChoice backsplash label="Kitchen backsplash tile shape" value={fittings.backsplashTiles} fallback={fittings.tiles}
+        <TileShapeChoice backsplash label={t("builder.kitchenBacksplashTileShape")} value={fittings.backsplashTiles} fallback={fittings.tiles}
           color={tiledWorktop.backsplashColor} onPick={(backsplashTiles) => set({ backsplashTiles })} />
       )}
       {tiles && (
-        <ChoiceChips label="Tile pattern" chips={chipsOf(TILE_PATTERN, TILE_PATTERN_NAMES)} value={fittings.tiles} onPick={(next) => set({ tiles: next })} attribute="tile-pattern" />
+        <ChoiceChips label={t("builder.tilePattern")} chips={chipsOf(TILE_PATTERN, TILE_PATTERN_NAMES)} value={fittings.tiles} onPick={(next) => set({ tiles: next })} attribute="tile-pattern" />
       )}
     </PanelSection>
   )

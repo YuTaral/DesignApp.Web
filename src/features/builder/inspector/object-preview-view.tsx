@@ -6,6 +6,7 @@ import { LIMITS } from "@/lib/constants"
 import type { Plan, PlanItem } from "../types"
 import { ObjectPreview } from "../scene/object-preview"
 import { wallName } from "../room/room-outline"
+import { t } from "@/lib/i18n"
 
 /** Module selection shared with the fitted-kitchen fields. */
 type KitchenPicking = { selected: readonly number[]; onPick: (index: number, toggle: boolean) => void; onClear: () => void }
@@ -69,9 +70,9 @@ export function ObjectPreviewView({ plan, item, wallContext = false, replaced, k
       return
     }
 
-    const label = wallContext && item.wall != null ? wallName(plan, item.wall) + " in 3D: drag to look around, scroll or pinch to zoom"
-      : item.kitchen ? "Fitted kitchen in 3D: click a module to select it, drag to turn, scroll or pinch to zoom"
-        : "The object in 3D: drag to turn it, scroll or pinch to zoom"
+    const label = wallContext && item.wall != null ? t("builder.previewWall", { wall: wallName(plan, item.wall) })
+      : item.kitchen ? t("builder.previewKitchen")
+        : t("builder.previewObject")
 
     frame.current?.querySelector("canvas")?.setAttribute("aria-label", label)
     preview.current.show(plan, item, wallContext ? { replaced } : undefined)
@@ -117,7 +118,7 @@ export function ObjectPreviewView({ plan, item, wallContext = false, replaced, k
   }
 
   if (failed) {
-    return <p className="rounded-xl border bg-muted/40 p-4 text-center text-sm text-muted-foreground">This browser can't show the object in 3D.</p>
+    return <p className="rounded-xl border bg-muted/40 p-4 text-center text-sm text-muted-foreground">{t("builder.thisBrowserCanT")}</p>
   }
 
   return (
@@ -127,21 +128,21 @@ export function ObjectPreviewView({ plan, item, wallContext = false, replaced, k
         onPointerDown={start} onPointerMove={move} onPointerUp={finish} onPointerCancel={() => { tap.current = null }}>
         <figcaption className="pointer-events-none absolute top-2 right-2 flex items-center gap-1.5 rounded-full bg-background/80 px-2.5 py-1 text-xs text-muted-foreground backdrop-blur-sm">
           <Rotate3dIcon className="size-3.5" aria-hidden />
-          {wallContext ? "Drag to look around · zoom in" : "Drag to turn · scroll to zoom"}
+          {wallContext ? t("builder.dragLookAround") : t("builder.dragTurn")}
         </figcaption>
       </figure>
       {kitchenPicking && (
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-xs text-muted-foreground sm:hidden">Tap a module in 3D to select it.</p>
-          <p className="hidden text-xs text-muted-foreground sm:block">Click a module in 3D. Ctrl or ⌘-click to add or remove it.</p>
+          <p className="text-xs text-muted-foreground sm:hidden">{t("builder.tapAModuleIn")}</p>
+          <p className="hidden text-xs text-muted-foreground sm:block">{t("builder.clickAModuleIn")}</p>
           <div className="flex flex-wrap gap-2">
             <Button type="button" size="sm" className="min-h-11 sm:min-h-0" variant={toggleMode ? "secondary" : "outline"} aria-pressed={toggleMode}
               onClick={() => setToggleMode(!toggleMode)} data-kitchen-multi-select>
-              Select multiple
+              {t("builder.selectMultiple")}
             </Button>
             <Button type="button" size="sm" className="min-h-11 sm:min-h-0" variant="outline" disabled={!kitchenPicking.selected.length}
               onClick={kitchenPicking.onClear} data-kitchen-unselect>
-              Unselect
+              {t("builder.unselect")}
             </Button>
           </div>
         </div>

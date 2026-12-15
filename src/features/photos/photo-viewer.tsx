@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import type { PhotoTake } from "@/features/rooms/types"
 import { apiUrl } from "@/lib/api"
 import { PhotoStrip } from "./photo-strip"
+import { t } from "@/lib/i18n"
 
 /**
  * Style of the round arrows on either side of the big photo. They are centred with auto margins, not a translate: a
@@ -157,7 +158,7 @@ export function PhotoViewer({
         <img
           ref={pictureRef}
           src={apiUrl(take.photoUrl)}
-          alt={take.note || "The room"}
+          alt={take.note || t("photos.theRoom")}
           className={cn("mx-auto w-full object-contain", imageClassName)}
           style={{ aspectRatio: `${take.width} / ${take.height}` }}
           data-photo-shown={take.id}
@@ -165,10 +166,10 @@ export function PhotoViewer({
         {overlay}
         {several && (
           <>
-            <Button variant="outline" size="icon" className={cn(arrowClass, "left-3")} aria-label="Previous photo" onClick={() => onShow(around(shown - 1, takes.length))} data-previous-photo>
+            <Button variant="outline" size="icon" className={cn(arrowClass, "left-3")} aria-label={t("photos.previousPhoto")} onClick={() => onShow(around(shown - 1, takes.length))} data-previous-photo>
               <ChevronLeftIcon />
             </Button>
-            <Button variant="outline" size="icon" className={cn(arrowClass, "right-3")} aria-label="Next photo" onClick={() => onShow(around(shown + 1, takes.length))} data-next-photo>
+            <Button variant="outline" size="icon" className={cn(arrowClass, "right-3")} aria-label={t("photos.nextPhoto")} onClick={() => onShow(around(shown + 1, takes.length))} data-next-photo>
               <ChevronRightIcon />
             </Button>
           </>

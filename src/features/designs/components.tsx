@@ -11,6 +11,7 @@ import { roomCount } from "./format"
 import { latestPhotos } from "./rooms"
 import { MESSAGES } from "@/lib/constants"
 import { SwatchFan } from "@/components/swatch-fan"
+import { t } from "@/lib/i18n"
 
 /**
  * A design's rooms as one picture: the photo of a single room, or up to four in a grid, one photo (the newest) per room.
@@ -103,7 +104,7 @@ function DesignDetailsForm({ design, onDone }: { design: Design; onDone: () => v
   return (
     <form onSubmit={onSubmit} className="grid gap-4">
       <DialogHeader>
-        <DialogTitle>Edit design</DialogTitle>
+        <DialogTitle>{t("designs.editDesign")}</DialogTitle>
       </DialogHeader>
       <DesignFields
         id={id}
@@ -122,11 +123,11 @@ function DesignDetailsForm({ design, onDone }: { design: Design; onDone: () => v
       )}
       <DialogFooter>
         <Button type="button" variant="ghost" onClick={onDone}>
-          Cancel
+          {t("designs.cancel")}
         </Button>
         <Button type="submit" once disabled={name.trim().length === 0 || edit.isPending || edit.isSuccess}>
           {edit.isPending && <SwatchFan icon="inline-start" />}
-          Save
+          {t("designs.save")}
         </Button>
       </DialogFooter>
     </form>
@@ -163,7 +164,7 @@ export function DeleteDesignDialog({
       returnFocusTo={returnFocusTo}
       title={MESSAGES.deleteDesignTitle(design.name)}
       text={MESSAGES.deleteDesignText(roomCount(latestPhotos(design).length))}
-      action="Delete design"
+      action={t("designs.deleteDesign")}
       pending={remove.isPending}
       onConfirm={() => {
         remove.mutate(design.id, {
@@ -218,7 +219,7 @@ export function ConfirmDialog({
         </DialogHeader>
         <DialogFooter>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
-            Cancel
+            {t("designs.cancel")}
           </Button>
           <Button variant="destructive" once disabled={pending} onClick={onConfirm}>
             {pending && <SwatchFan icon="inline-start" />}
