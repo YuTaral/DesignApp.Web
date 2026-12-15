@@ -57,7 +57,8 @@ export function PhotoLightbox({
         className="max-w-6xl gap-3 [--dialog-pad:--spacing(2)] sm:[--dialog-pad:--spacing(3)]"
         closable={false}
         onKeyDown={(event) => {
-          if (several && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
+          // Keys pressed in the dialog opened over this one (Download's choice) bubble through React, but are not for the photos.
+          if (several && event.currentTarget.contains(event.target as Node) && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
             onMove(event.key === "ArrowLeft" ? -1 : 1)
           }
         }}

@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input"
 import { RAL_FAMILIES } from "@/lib/constants"
 import type { Paint } from "./api"
 import { matchesPaint } from "./paint-math"
-import { t } from "@/lib/i18n"
+import { t, type MessageKey } from "@/lib/i18n"
 
 /**
  * The real paints, searchable by code or name and grouped by RAL family (the code's first digit).
@@ -49,11 +49,11 @@ export function PaintPicker({
           className="pl-8"
         />
       </div>
-      <div role="radiogroup" aria-label={`${label} RAL color`} className="max-h-64 space-y-3 overflow-y-auto p-1" data-paint-grid>
-        {matching.length === 0 && <p className="text-sm text-muted-foreground">No RAL color matches “{query.trim()}”.</p>}
+      <div role="radiogroup" aria-label={t("paint.ralColor", { label })} className="max-h-64 space-y-3 overflow-y-auto p-1" data-paint-grid>
+        {matching.length === 0 && <p className="text-sm text-muted-foreground">{t("paint.noMatch", { query: query.trim() })}</p>}
         {[...families].map(([family, members]) => (
           <div key={family} className="space-y-1.5">
-            <p className="text-xs text-muted-foreground">{RAL_FAMILIES[family] ?? "Other"}</p>
+            <p className="text-xs text-muted-foreground">{family in RAL_FAMILIES ? t(`paint.family${family}` as MessageKey) : t("paint.other")}</p>
             <div className="grid grid-cols-8 gap-1.5">
               {members.map((paint) => (
                 <button

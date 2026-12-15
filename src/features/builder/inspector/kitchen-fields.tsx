@@ -232,7 +232,7 @@ export function KitchenFields({ layout, color, height, maxWidth, selected, onPic
                     ? {} : { lower: fullHeight ? KITCHEN_LOWER.TallCabinet : KITCHEN_LOWER.Cabinet }))
                 }
               }}>
-              {fullHeight ? "Tall" : "Base"}
+              {fullHeight ? t("builder.cabinetTall") : t("builder.cabinetBase")}
             </Button>
           ))}
         </div>

@@ -345,7 +345,7 @@ export function MarkScreen({ file, product, photoInstructions, onClose, onSaved 
         {area && (
           <section className="space-y-3 border-t pt-5 lg:border-t-0 lg:pt-0" data-mark-fields>
             <EditorSteps label={t("builder.uploadSettings")} active={step} onStep={setStep} steps={[
-              { title: "Product", body: (
+              { title: t("builder.stepProduct"), body: (
                 <>
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="text-sm font-medium">{t("builder.productDetails")}</p>
@@ -382,7 +382,7 @@ export function MarkScreen({ file, product, photoInstructions, onClose, onSaved 
                   </div>
                 </>
               ) },
-              { title: "Finish", body: (
+              { title: t("builder.stepFinish"), body: (
                 <div className="grid gap-3 sm:grid-cols-2">
                   <label className="grid gap-1 text-xs text-muted-foreground">
                     {t("builder.color")}
@@ -407,7 +407,7 @@ export function MarkScreen({ file, product, photoInstructions, onClose, onSaved 
                   </label>
                 </div>
               ) },
-              { title: "Photo", body: <PhotoInstructions value={area.photoInstructions} onChange={(photoInstructions) => update(active, { photoInstructions })} /> },
+              { title: t("builder.stepPhoto"), body: <PhotoInstructions value={area.photoInstructions} onChange={(photoInstructions) => update(active, { photoInstructions })} /> },
             ]} />
             {!product && areas.length > 1 && (
               <Button variant="ghost" size="sm" onClick={() => removeArea(active)} className="text-destructive" data-mark-remove>

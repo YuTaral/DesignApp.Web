@@ -1,6 +1,7 @@
 import type { Design } from "@/features/designs/api"
 import { designRooms } from "@/features/designs/rooms"
 import { ROOM_TYPE_NAMES } from "@/lib/constants"
+import { t } from "@/lib/i18n"
 import type { PickerRoom, PlanSummary } from "./types"
 
 /**
@@ -14,8 +15,8 @@ function choice(key: string, plan: PlanSummary | undefined, photoUrl: string | n
   return {
     key,
     planId: plan?.id ?? null,
-    name: plan ? plan.name || ROOM_TYPE_NAMES[plan.roomType] : `Room ${index + 1}`,
-    detail: plan ? `${plan.width} × ${plan.length} m` : "Photo only",
+    name: plan ? plan.name || ROOM_TYPE_NAMES[plan.roomType] : t("floors.roomN", { n: index + 1 }),
+    detail: plan ? `${plan.width} × ${plan.length} ${t("unit.m")}` : t("floors.photoOnly"),
     photoUrl,
     furnished: (plan?.items ?? 0) > 0,
   }

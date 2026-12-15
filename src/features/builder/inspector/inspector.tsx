@@ -198,7 +198,7 @@ function RoomInspector({
   return (
     <div className="space-y-5" data-inspector-room={focus}>
       {surfaceView && finishes}
-      <PanelSection name="settings-room" title={t("builder.room")} summary={t("builder.roomSummary", { width: plan.width, length: plan.length, height: plan.height })} defaultOpen>
+      <PanelSection name="settings-room" title={t("builder.room")} summary={t("builder.roomSummary", { width: plan.width, length: plan.length, height: Math.round(plan.height * 100) / 100 })} defaultOpen>
         {shows.name && (
           <div className="space-y-1.5">
             <Label htmlFor="room-name">{t("builder.roomNameLabel", { type: ROOM_TYPE_NAMES[plan.roomType] })}</Label>

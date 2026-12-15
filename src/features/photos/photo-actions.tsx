@@ -120,7 +120,8 @@ export function PhotoActions({ photo, all, archiveName, className }: { photo: Sh
       const files: Record<string, Uint8Array> = {}
 
       for (const [i, blob] of blobs.entries()) {
-        const group = photos[i].group ? `${safeName(photos[i].group)}/` : ""
+        const folder = safeName(photos[i].group ?? "")
+        const group = folder ? `${folder}/` : ""
 
         files[group + fileName(photos[i], blob.type, i + 1)] = new Uint8Array(await blob.arrayBuffer())
       }

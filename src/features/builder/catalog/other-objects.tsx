@@ -141,7 +141,7 @@ export function OtherObjects({ plan, full, wall }: { plan: Plan; full: boolean; 
                       className="text-sm font-medium"
                       data-other-toggle={UPLOADED}
                     >
-                      <span>{UPLOADED}</span>
+                      <span>{t("builder.uploadedGroup")}</span>
                     </FoldToggle>
                     <Collapse open={searching || opened.includes(UPLOADED)} id={`other-${UPLOADED}`} className="pt-1">
                       <UploadedGroup category={category} onCategory={setCategory} query={query} wall={wall} onChoose={choose} />

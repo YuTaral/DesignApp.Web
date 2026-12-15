@@ -13,12 +13,12 @@ import { SheenChips } from "./sheen-chips"
 import { WallChoice } from "./wall-choice"
 import { WorktopFields } from "./worktop-fields"
 import { backsplashTilePattern } from "../room/tile-pattern"
-import { t } from "@/lib/i18n"
+import { lazyList, t } from "@/lib/i18n"
 
-const LEG_SIDES = [
-  { value: LEG_SIDE.Left, name: "Left" },
-  { value: LEG_SIDE.Right, name: "Right" },
-]
+const LEG_SIDES = lazyList(() => [
+  { value: LEG_SIDE.Left, name: t("builder.legLeft") },
+  { value: LEG_SIDE.Right, name: t("builder.legRight") },
+])
 
 /** Edits properties that apply to an already placed product, using only the dialog's draft. */
 export function EditObjectFields({ plan, item, worktopSpot, onChange }: {

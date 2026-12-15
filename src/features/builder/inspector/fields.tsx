@@ -47,7 +47,7 @@ export function NumberField({
         inputMode="decimal"
         className="h-8"
         value={text ?? display}
-        placeholder={value === null ? "Mixed" : undefined}
+        placeholder={value === null ? t("builder.fieldMixed") : undefined}
         min={min}
         max={max}
         step={step}

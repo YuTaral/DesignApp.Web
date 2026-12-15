@@ -7,10 +7,10 @@ import { t } from "@/lib/i18n"
 import { lazyList } from "@/lib/i18n"
 
 /** The window coverings as chips, after "None". */
-const KIND_CHIPS = [
-  { value: BUILDER.none, name: "None" },
+const KIND_CHIPS = lazyList(() => [
+  { value: BUILDER.none, name: t("builder.none") },
   ...Object.values(COVERING_KIND).map((kind) => ({ value: kind, name: COVERING_KIND_NAMES[kind] })),
-]
+])
 
 /** The curtain headings as chips. */
 const STYLE_CHIPS = lazyList(() => Object.values(CURTAIN_STYLE).map((style) => ({ value: style, name: CURTAIN_STYLE_NAMES[style] })))
@@ -64,7 +64,7 @@ export function CoveringFields({ covering, onChange }: { covering: WindowCoverin
           )}
           <ColorChoice
             compact
-            label={isCurtains(covering.kind) ? "Curtains" : "Blind"}
+            label={isCurtains(covering.kind) ? t("builder.coveringCurtains") : t("builder.coveringBlind")}
             value={covering.color}
             colors={COVERING.colors}
             onPick={(color) => onChange({ ...covering, color })}
