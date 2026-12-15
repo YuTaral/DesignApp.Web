@@ -1,9 +1,17 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query"
 
 import type { Design } from "@/features/designs/api"
 import type { Room } from "@/features/rooms/types"
 import { getJson, sendJson } from "@/lib/api"
-import { API, GALLERY, QUERY_KEYS, type GalleryKind, type GallerySort, type RoomType } from "@/lib/constants"
+import { API, GALLERY, GALLERY_KIND, QUERY_KEYS, VOTE, type GalleryKind, type GallerySort, type RoomType, type Vote } from "@/lib/constants"
+
+/** What people think of a design or room (mirrors the API's GalleryVotesResponse). */
+export type GalleryVotes = {
+  likes: number
+  dislikes: number
+  /** The signed-in user's own vote; None for a guest or no vote. */
+  mine: Vote
+}
 
 /** One public design or room in the gallery's list (mirrors the API's GalleryEntryResponse). */
 export type GalleryEntry = {
@@ -20,6 +28,7 @@ export type GalleryEntry = {
   coverUrl: string | null
   /** When it was made public (ISO 8601). */
   publishedAt: string
+  votes: GalleryVotes
 }
 
 /** One page of the gallery (mirrors the API's GalleryPageResponse). */
@@ -57,6 +66,8 @@ export type GalleryRoom = {
   title: string
   roomType: RoomType | null
   photos: GalleryPhoto[]
+  /** Set when the room is opened on its own; null for a room inside a design. */
+  votes: GalleryVotes | null
 }
 
 /** A public design with its rooms' photos (mirrors the API's GalleryDesignResponse). */
@@ -66,6 +77,7 @@ export type GalleryDesign = {
   description: string
   publishedAt: string
   rooms: GalleryRoom[]
+  votes: GalleryVotes
 }
 
 /**
@@ -160,6 +172,62 @@ export function useSetRoomPublic() {
     onSuccess: (room) => {
       queryClient.setQueryData(QUERY_KEYS.room(room.id), room)
       void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.gallery })
+    },
+  })
+}
+
+/**
+ * The votes after the user picks one: the same pick again takes their vote back, another pick replaces it.
+ * @param votes - The votes now.
+ * @param pick - The button the user pressed.
+ */
+export function votesAfter(votes: GalleryVotes, pick: Vote): GalleryVotes {
+  const next = votes.mine === pick ? VOTE.None : pick
+
+  return {
+    likes: votes.likes - (votes.mine === VOTE.Like ? 1 : 0) + (next === VOTE.Like ? 1 : 0),
+    dislikes: votes.dislikes - (votes.mine === VOTE.Dislike ? 1 : 0) + (next === VOTE.Dislike ? 1 : 0),
+    mine: next,
+  }
+}
+
+/**
+ * Shows these votes on a design or room wherever the gallery has it cached: in the lists and on its page.
+ * @param queryClient - The query cache.
+ * @param kind - Whether it is a design or a room.
+ * @param id - Its id.
+ * @param votes - The votes to show.
+ */
+function showVotes(queryClient: QueryClient, kind: GalleryKind, id: string, votes: GalleryVotes) {
+  queryClient.setQueriesData<GalleryPage>({ queryKey: [...QUERY_KEYS.gallery, "list"] }, (page) =>
+    page && { ...page, items: page.items.map((entry) => (entry.kind === kind && entry.id === id ? { ...entry, votes } : entry)) }
+  )
+
+  if (kind === GALLERY_KIND.Design) {
+    queryClient.setQueryData<GalleryDesign>(QUERY_KEYS.galleryDesign(id), (design) => design && { ...design, votes })
+  } else {
+    queryClient.setQueryData<GalleryRoom>(QUERY_KEYS.galleryRoom(id), (room) => room && { ...room, votes })
+  }
+}
+
+/**
+ * Likes or dislikes a design or room (the same pick again takes the vote back). The new numbers show at once and are
+ * corrected with the server's; if it fails they go back.
+ */
+export function useVoteGallery() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: ({ kind, id, pick, current }: { kind: GalleryKind; id: string; pick: Vote; current: GalleryVotes }) =>
+      sendJson<GalleryVotes>("PUT", API.galleryVote(kind, id), { vote: votesAfter(current, pick).mine }),
+    onMutate: ({ kind, id, pick, current }) => {
+      showVotes(queryClient, kind, id, votesAfter(current, pick))
+    },
+    onSuccess: (votes, { kind, id }) => {
+      showVotes(queryClient, kind, id, votes)
+    },
+    onError: (_error, { kind, id, current }) => {
+      showVotes(queryClient, kind, id, current)
     },
   })
 }

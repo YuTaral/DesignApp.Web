@@ -79,6 +79,33 @@ try {
   await until(page, () => !document.querySelector('[data-gallery-large]'), { label: 'large photo closed' })
   step('A shared design opens for a guest, with its photos large', large)
 
+  // 3b. Likes: a guest is asked to sign in; an account's pick shows at once, switches, comes back and is kept.
+  const designUrl = page.url()
+  const mark = (kind) => page.$eval(`[data-vote=${kind}]`, (b) => `${b.textContent.trim()}${b.getAttribute('aria-pressed') === 'true' ? '*' : ''}`)
+
+  await page.click('[data-vote=like]')
+  await page.waitForSelector('::-p-text(Sign in to like or dislike)')
+  step('A guest pressing Like is asked to sign in, and nothing counts', (await mark('like')) === '0')
+  await page.evaluate((email, password) => fetch('/api/account/sign-in', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }) }), `gallery-${token}@example.com`, password)
+  await page.goto(designUrl, { waitUntil: 'networkidle0' })
+  await page.click('[data-vote=like]')
+  await until(page, () => document.querySelector('[data-vote=like]').getAttribute('aria-pressed') === 'true', { label: 'liked' })
+  step('Like counts at once and shows as chosen', (await mark('like')) === '1*' && (await mark('dislike')) === '0')
+  await page.click('[data-vote=dislike]')
+  await until(page, () => document.querySelector('[data-vote=dislike]').getAttribute('aria-pressed') === 'true', { label: 'disliked' })
+  step('Dislike replaces the like', (await mark('like')) === '0' && (await mark('dislike')) === '1*')
+  await page.click('[data-vote=dislike]')
+  await until(page, () => document.querySelector('[data-vote=dislike]').getAttribute('aria-pressed') === 'false', { label: 'taken back' })
+  step('Pressing it again takes the vote back', (await mark('dislike')) === '0')
+  await page.click('[data-vote=like]')
+  await until(page, () => document.querySelector('[data-vote=like]').getAttribute('aria-pressed') === 'true', { label: 'liked again' })
+  await page.goto(`${WEB}/library?q=${token}&sort=MostLiked`, { waitUntil: 'networkidle0' })
+  await until(page, () => document.querySelectorAll('[data-gallery-entry]').length > 1, { label: 'cards' })
+  const best = await page.$eval('[data-gallery-entry]', (card) => `${card.querySelector('a').textContent.trim()} ${card.querySelector('[data-vote=like]').textContent.trim()}${card.querySelector('[data-vote=like]').getAttribute('aria-pressed') === 'true' ? '*' : ''}`)
+
+  step('The vote is kept, shown on the card, and Most liked puts it first', best === `${token} sunny flat 1*`, best)
+  await page.evaluate(() => fetch('/api/account/sign-out', { method: 'POST' }))
+
   // 4. Filters and order.
   await page.goto(`${WEB}/library?q=${token}`, { waitUntil: 'networkidle0' })
   await until(page, () => document.querySelectorAll('[data-gallery-entry]').length === 20, { label: 'twenty cards' })

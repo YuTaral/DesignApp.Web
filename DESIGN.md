@@ -174,6 +174,11 @@ entries a page. Everything the visitor chose lives in the address (`?q=&kind=&ro
 opens on `PhotoGrid`: small photos, one opens large in a dialog with arrows. The owner's `ShareToggle` (Private / Public)
 asks before making something public.
 
+- **Likes:** `VoteButtons` (`features/gallery`) are two pill buttons (thumb up / down with the count) at the foot of each
+  card and under the title on a design or room page. A chosen one is filled (like: accent tint, dislike: muted); the
+  count shows at once and the same press takes it back. A guest gets a "Sign in" toast. The sort menu has "Most liked".
+
+
 ## 6. Motion
 
 - Subtle only: cards lift 2 px on hover, arrows nudge right, the home sections fade up (motion). Everything respects

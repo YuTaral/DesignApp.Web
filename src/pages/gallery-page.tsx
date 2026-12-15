@@ -8,6 +8,7 @@ import { Page, PageTitle } from "@/components/page"
 import { Pager } from "@/components/pager"
 import { PillTabs } from "@/components/pill-tabs"
 import { RoomTypeBadge } from "@/components/room-type-badge"
+import { VoteButtons } from "@/features/gallery/vote-buttons"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -301,9 +302,12 @@ function EntryCard({ entry, index }: { entry: GalleryEntry; index: number }) {
           {entry.title}
         </Link>
         {entry.description && <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{entry.description}</p>}
-        <p className="mt-1.5 text-xs text-muted-foreground">
-          {label} · Shared {dateFormat.format(new Date(entry.publishedAt))}
-        </p>
+        <div className="mt-2 flex items-center justify-between gap-2">
+          <p className="min-w-0 text-xs text-muted-foreground">
+            {label} · Shared {dateFormat.format(new Date(entry.publishedAt))}
+          </p>
+          <VoteButtons kind={entry.kind} id={entry.id} votes={entry.votes} />
+        </div>
       </div>
     </motion.li>
   )

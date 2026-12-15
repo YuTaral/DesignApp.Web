@@ -14,12 +14,17 @@ export const GALLERY_KIND = { Design: "Design", Room: "Room" } as const
 export type GalleryKind = (typeof GALLERY_KIND)[keyof typeof GALLERY_KIND]
 
 /** The orders the gallery lists in (Domain Constants.GallerySort), with how each is shown. */
-export const GALLERY_SORT = { Newest: "Newest", Oldest: "Oldest", Title: "Title" } as const
+export const GALLERY_SORT = { Newest: "Newest", Oldest: "Oldest", Title: "Title", MostLiked: "MostLiked" } as const
 
 export type GallerySort = (typeof GALLERY_SORT)[keyof typeof GALLERY_SORT]
 
 /** How each gallery order is shown to the user. */
-export const GALLERY_SORT_NAMES: Record<GallerySort, string> = { Newest: "Newest first", Oldest: "Oldest first", Title: "Title, A to Z" }
+export const GALLERY_SORT_NAMES: Record<GallerySort, string> = { Newest: "Newest first", Oldest: "Oldest first", Title: "Title, A to Z", MostLiked: "Most liked" }
+
+/** What a user thinks of a gallery item (Domain Constants.Vote). */
+export const VOTE = { None: "None", Like: "Like", Dislike: "Dislike" } as const
+
+export type Vote = (typeof VOTE)[keyof typeof VOTE]
 
 /** The kinds of room the builder makes (Domain Constants.RoomType), each with its own common objects. */
 export const ROOM_TYPE = {

@@ -1,6 +1,6 @@
 /** The app's general values: API paths, routes, query and storage keys, limits, timings, the theme, products, swatches and the messages it shows. */
 
-import { ITEM_SHAPE } from "./enums"
+import { GALLERY_KIND, ITEM_SHAPE, type GalleryKind } from "./enums"
 
 /** API paths. The Vite dev server forwards /api to the API. */
 export const API = {
@@ -48,6 +48,8 @@ export const API = {
   gallery: "/api/gallery",
   galleryDesign: (id: string) => `/api/gallery/designs/${id}`,
   galleryRoom: (id: string) => `/api/gallery/rooms/${id}`,
+  /** Likes or dislikes a public design or room (PUT { vote }). */
+  galleryVote: (kind: GalleryKind, id: string) => `/api/gallery/${kind === GALLERY_KIND.Design ? "designs" : "rooms"}/${id}/vote`,
   /** Makes a design public or private. */
   designPublic: (id: string) => `/api/designs/${id}/public`,
   /** Makes a room's photos public or private. */
@@ -357,6 +359,7 @@ export const MESSAGES = {
   galleryEmptyHint: "Designs and rooms appear here when their makers make them public.",
   galleryNoMatch: "Nothing matches",
   galleryNoMatchHint: "Try another word, or clear the filters.",
+  galleryVoteSignIn: "Sign in to like or dislike",
   galleryGone: "This isn't shared",
   galleryGoneHint: "Its maker may have made it private again.",
   noDesigns: "No designs yet",
