@@ -5,6 +5,7 @@ import { ChevronLeftIcon, ChevronRightIcon, ExpandIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { apiUrl } from "@/lib/api"
+import { GALLERY } from "@/lib/constants"
 import type { GalleryPhoto } from "./api"
 
 /**
@@ -25,7 +26,12 @@ export function PhotoGrid({ photos, title, columns = "three" }: { photos: Galler
 
   return (
     <MotionConfig reducedMotion="user">
-      <ul className={"grid gap-3 " + (photos.length === 1 ? "" : "sm:grid-cols-2 " + (columns === "three" ? "lg:grid-cols-3" : ""))} data-gallery-photos>
+      <ul
+        className={"grid gap-3 " + (photos.length === 1 ? "" : "sm:grid-cols-2 " + (columns === "three" ? "lg:grid-cols-3" : ""))}
+        // A lone photo on a wide page keeps its 4:3 but is no taller than what is left of the window, so it needs no scrolling.
+        style={photos.length === 1 && columns === "three" ? { maxWidth: `min(100%, calc((100dvh - ${GALLERY.singlePhotoChrome}) * 4 / 3))` } : undefined}
+        data-gallery-photos
+      >
         {photos.map((photo, i) => (
           <motion.li
             key={photo.url}

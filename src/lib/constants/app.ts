@@ -211,6 +211,8 @@ export const DESIGNS = { pageSize: 9 } as const
 
 /** The public gallery (API Application Constants.Gallery). */
 export const GALLERY = {
+  /** What a lone photo leaves out of the window's height (header, title, padding, air), so it fits without scrolling. */
+  singlePhotoChrome: "17rem",
   /** How many entries a page holds. */
   pageSize: 20,
   /** The longest search text, in characters (the API cuts more off). */
