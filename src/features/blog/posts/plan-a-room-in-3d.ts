@@ -1,0 +1,51 @@
+import type { BlogPost } from "../types"
+
+/** How to: plan a room in 3D before buying. */
+export const post: BlogPost = {
+  slug: "plan-a-room-in-3d",
+  topic: "how-to",
+  date: "2026-12-12",
+  image: "blog-plan-a-room-in-3d",
+  en: {
+    title: "How to plan a room in 3D before you buy anything",
+    description: "A step by step guide to drawing your room, furnishing it at real size and checking the result as a photo, so you buy furniture that fits and suits.",
+    body: [
+      { type: "p", text: "Most furniture regrets come from the same few surprises: it does not fit, it blocks the door or the colors clash. Planning the room in 3D first takes a few minutes and catches these before they cost money. Here is a simple routine with DesignApp's room builder." },
+      { type: "h2", text: "1. Measure the room" },
+      { type: "p", text: "Write down the width and length, the ceiling height and the position and size of each door and window. A tape measure and a sketch on paper are enough. Measure from wall to wall, not from skirting to skirting." },
+      { type: "h2", text: "2. Draw the room" },
+      { type: "p", text: "Open the [room builder](/build), choose the room type and enter its size. If the room is not a plain rectangle, shape the walls into an L or an alcove. Then add the doors and windows where they really are." },
+      { type: "h2", text: "3. Furnish it at real size" },
+      { type: "p", text: "Drag furniture in from the catalog and give each piece its real width, depth and height. If you already know what you want to buy, use the measurements from the shop's page. Leave room to walk and to open doors and drawers." },
+      { type: "h2", text: "4. Set the finishes" },
+      { type: "p", text: "Choose the floor, the wall color and the color or material of each piece. Try two combinations, not one. Differences that are hard to imagine are easy to see side by side." },
+      { type: "h2", text: "5. Look at it as a photo" },
+      { type: "p", text: "Turn the plan into a realistic photo from a view you pick, then change or restyle it until it feels right. Save the views you like to the room's photos." },
+      { type: "tip", text: "Start with the biggest piece, usually the sofa or bed. Once it is in the right place, everything else has a clear spot to fit around." },
+      { type: "h2", text: "6. Keep it together in a design" },
+      { type: "p", text: "Group the rooms of a flat or house into one design, and lay them out together as a floor if you want to see how the rooms relate. Share a design to the [gallery](/library) if you would like feedback from others." },
+      { type: "p", text: "Prefer to start from what you already have? Upload a photo of your room and the app builds a 3D plan from it, which you can then rearrange." },
+    ],
+  },
+  bg: {
+    title: "Как да планирате стая в 3D, преди да купите каквото и да е",
+    description: "Ръководство стъпка по стъпка: начертайте стаята, обзаведете я в реален размер и проверете резултата като снимка, за да купите мебели, които се събират и пасват.",
+    body: [
+      { type: "p", text: "Повечето съжаления при покупка на мебели идват от същите няколко изненади: не се събират, препречват вратата или цветовете не си подхождат. Планирането на стаята в 3D първо отнема няколко минути и хваща тези проблеми, преди да са излезли скъпо. Ето проста рутина с конструктора на стаи на DesignApp." },
+      { type: "h2", text: "1. Измерете стаята" },
+      { type: "p", text: "Запишете ширината и дължината, височината на тавана, както и мястото и размера на всяка врата и прозорец. Достатъчни са ролетка и скица на лист. Мерете от стена до стена, а не от первази до первази." },
+      { type: "h2", text: "2. Начертайте стаята" },
+      { type: "p", text: "Отворете [конструктора на стаи](/build), изберете вида стая и въведете размера ѝ. Ако стаята не е обикновен правоъгълник, оформете стените като Г-образна форма или ниша. После добавете вратите и прозорците там, където наистина са." },
+      { type: "h2", text: "3. Обзаведете в реален размер" },
+      { type: "p", text: "Влачете мебели от каталога и задайте на всеки предмет реалната му ширина, дълбочина и височина. Ако вече знаете какво искате да купите, използвайте размерите от страницата на магазина. Оставете място за ходене и за отваряне на врати и чекмеджета." },
+      { type: "h2", text: "4. Задайте покритията" },
+      { type: "p", text: "Изберете пода, цвета на стените и цвета или материала на всеки предмет. Опитайте две комбинации, а не една. Разликите, които трудно се представят, лесно се виждат една до друга." },
+      { type: "h2", text: "5. Погледнете го като снимка" },
+      { type: "p", text: "Превърнете плана в реалистична снимка от избран от вас ъгъл, после я променяйте или рестилизирайте, докато ви хареса. Запазете харесаните гледки в снимките на стаята." },
+      { type: "tip", text: "Започнете с най-големия предмет, обикновено дивана или леглото. Щом е на правилното място, всичко останало има ясно място около него." },
+      { type: "h2", text: "6. Съберете всичко в един дизайн" },
+      { type: "p", text: "Групирайте стаите на апартамент или къща в един дизайн и ги подредете заедно като етаж, ако искате да видите как си пасват. Споделете дизайн в [галерията](/library), ако искате мнение от други хора." },
+      { type: "p", text: "Предпочитате да започнете от това, което вече имате? Качете снимка на стаята си и приложението изгражда 3D план от нея, който после можете да пренареждате." },
+    ],
+  },
+}

@@ -10,6 +10,9 @@ import { TooltipProvider } from "@/components/ui/tooltip"
 import { router } from "@/router"
 import "./index.css"
 
+// The page's description written in index.html is for crawlers that run no scripts; the router now sets the right one.
+document.querySelector("meta[data-static-description]")?.remove()
+
 /** Caches API data (rooms now, designs later) for the whole app. */
 const queryClient = new QueryClient()
 

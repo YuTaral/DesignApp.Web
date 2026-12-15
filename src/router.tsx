@@ -7,7 +7,10 @@ import { Button } from "@/components/ui/button"
 import { HomePage } from "@/pages/home-page"
 import { BUILD_KIND, BUILD_STEP, GALLERY, GALLERY_KIND, GALLERY_SORT, LAYOUT, isEnumValue, MESSAGES, ROOM_TYPE, ROUTES } from "@/lib/constants"
 import type { GalleryFilters } from "@/features/gallery/api"
-import { t, type MessageKey } from "@/lib/i18n"
+import { articleJsonLd, BLOG_SEO, postImageUrl } from "@/features/blog/seo"
+import { findPost } from "@/features/blog/posts"
+import { isBlogTopic, type BlogPost } from "@/features/blog/types"
+import { getLanguage, t, type MessageKey } from "@/lib/i18n"
 
 /** The site's name, after each page's own name in the browser tab. */
 const SITE = "DesignApp"
@@ -17,6 +20,33 @@ const SITE = "DesignApp"
  * @param page - The page's name.
  */
 const title = (page: MessageKey) => ({ meta: [{ title: `${t(page)} · ${SITE}` }] })
+
+/**
+ * A blog post's tab title, description, canonical address, sharing tags and structured data, in the language in use.
+ * @param post - The post, or none for an address that has no post.
+ */
+function postHead(post: BlogPost | undefined) {
+  if (!post) {
+    return { meta: [{ title: `${t("blog.notFoundTitle")} · ${SITE}` }] }
+  }
+
+  const text = post[getLanguage()]
+  const url = `${window.location.origin}${BLOG_SEO.path}/${post.slug}`
+
+  return {
+    meta: [
+      { title: `${text.title} · ${SITE}` },
+      { name: "description", content: text.description },
+      { property: "og:type", content: "article" },
+      { property: "og:title", content: text.title },
+      { property: "og:description", content: text.description },
+      { property: "og:url", content: url },
+      { property: "og:image", content: postImageUrl(window.location.origin, post) },
+    ],
+    links: [{ rel: "canonical", href: url }],
+    scripts: [{ type: "application/ld+json", children: JSON.stringify(articleJsonLd(post, text, getLanguage(), window.location.origin)) }],
+  }
+}
 
 /** Set once the browser starts leaving the app (another address typed, a reload): see `whileHere`. */
 let leaving = false
@@ -54,6 +84,8 @@ const SamplesPage = lazyRouteComponent(whileHere(() => import("@/pages/samples-p
 const GalleryPage = lazyRouteComponent(whileHere(() => import("@/pages/gallery-page")), "GalleryPage")
 const GalleryDesignPage = lazyRouteComponent(whileHere(() => import("@/pages/gallery-design-page")), "GalleryDesignPage")
 const GalleryRoomPage = lazyRouteComponent(whileHere(() => import("@/pages/gallery-room-page")), "GalleryRoomPage")
+const BlogPage = lazyRouteComponent(whileHere(() => import("@/pages/blog-page")), "BlogPage")
+const BlogPostPage = lazyRouteComponent(whileHere(() => import("@/pages/blog-post-page")), "BlogPostPage")
 
 /** A page that failed to load (its code or a render error): says so, with a reload, inside the app shell. */
 function PageFailed() {
@@ -75,7 +107,7 @@ function PageFailed() {
 }
 
 /** The root route: every page renders inside the app shell (header + main), titled "DesignApp" unless it has its own. */
-const rootRoute = createRootRoute({ component: AppShell, head: () => ({ meta: [{ title: `${SITE} — ${t("title.site")}` }] }) })
+const rootRoute = createRootRoute({ component: AppShell, head: () => ({ meta: [{ title: `${SITE} — ${t("title.site")}` }, { name: "description", content: t("footer.tagline") }] }) })
 
 /**
  * Reads an optional text search parameter.
@@ -132,6 +164,23 @@ const routeTree = rootRoute.addChildren([
     validateSearch: (search: Record<string, unknown>): { floor?: string } => ({ floor: optionalText(search.floor) }),
     head: () => title("title.design"),
     component: DesignPage,
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: ROUTES.blog,
+    // ?topic= is the topic shown and ?page= the page, so a link to either works.
+    validateSearch: (search: Record<string, unknown>): { topic?: BlogPost["topic"]; page?: number } => ({
+      topic: isBlogTopic(search.topic) ? search.topic : undefined,
+      page: Number.isInteger(Number(search.page)) && Number(search.page) > 1 ? Number(search.page) : undefined,
+    }),
+    head: () => ({ meta: [{ title: `${t("title.blog")} · ${SITE}` }, { name: "description", content: BLOG_SEO.listDescription }] }),
+    component: BlogPage,
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: ROUTES.blogPost,
+    head: ({ params }) => postHead(findPost(params.slug)),
+    component: BlogPostPage,
   }),
   createRoute({
     getParentRoute: () => rootRoute,

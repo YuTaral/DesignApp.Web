@@ -73,4 +73,7 @@ export const homeBg: Record<keyof typeof home, Message> = {
   "home.housesCount": { one: "{count} къща", other: "{count} къщи" },
   "home.roomsToBuild": { one: "{count} стая за изграждане в 3D", other: "{count} стаи за изграждане в 3D" },
   "home.designsAndRoomsToBrowse": "дизайна и стаи за разглеждане, без нужда от акаунт.",
+  "home.blogHeading": "Идеи за следващата ви стая",
+  "home.blogText": { one: "{count} статия за дизайнерски похвати, тенденции и ръководства.", other: "{count} статии за дизайнерски похвати, тенденции и ръководства." },
+  "home.readTheBlog": "Прочетете блога",
 }

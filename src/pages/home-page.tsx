@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { lazy, Suspense, useState } from "react"
 import { Link, useSearch } from "@tanstack/react-router"
 import { ArrowRightIcon, LayoutGridIcon, RulerIcon, SofaIcon, SparklesIcon } from "lucide-react"
 import { motion } from "motion/react"
@@ -16,6 +16,9 @@ import { useAiAvailability } from "@/features/rooms/api"
 import { useAiChoice } from "@/features/upload/use-ai-choice"
 import { ROOM_TYPE, ROUTES, type RoomType } from "@/lib/constants"
 import { t } from "@/lib/i18n"
+
+/** The blog section, loaded after the page: the posts' text is not needed for the first view. */
+const BlogSection = lazy(() => import("@/features/home/blog-section"))
 
 /** The room builder's steps, under the hero. */
 const steps = [
@@ -132,6 +135,12 @@ export function HomePage() {
       <Reveal>
         <GallerySection />
       </Reveal>
+
+      <Suspense fallback={null}>
+        <Reveal>
+          <BlogSection />
+        </Reveal>
+      </Suspense>
 
       {!target && <Reveal>{uploadSection}</Reveal>}
 

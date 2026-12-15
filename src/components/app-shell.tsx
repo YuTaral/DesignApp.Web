@@ -1,5 +1,5 @@
 import { HeadContent, Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router"
-import { CircleUserRoundIcon, LayoutGridIcon, LogOutIcon, MenuIcon, RulerIcon, ImagesIcon } from "lucide-react"
+import { CircleUserRoundIcon, LayoutGridIcon, LogOutIcon, MenuIcon, RulerIcon, ImagesIcon, NewspaperIcon } from "lucide-react"
 import { toast } from "sonner"
 
 import { Avatar } from "@/components/avatar"
@@ -28,6 +28,7 @@ const NAV = [
   { to: ROUTES.library, label: "nav.gallery", icon: ImagesIcon, exact: false },
   { to: ROUTES.build, label: "nav.builder", icon: RulerIcon, exact: false },
   { to: ROUTES.designs, label: "nav.designs", icon: LayoutGridIcon, exact: false },
+  { to: ROUTES.blog, label: "nav.blog", icon: NewspaperIcon, exact: false },
 ] as const satisfies readonly { to: string; label: MessageKey; icon: unknown; exact: boolean }[]
 
 /** Style of the header links; the active page's link is highlighted. */

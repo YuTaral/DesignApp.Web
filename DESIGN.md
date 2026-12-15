@@ -239,6 +239,15 @@ longer than English: check labels on a phone (375 px) and use `language-pass` (`
 Data that comes from the API (catalog object descriptors in `object-styles.ts` and `catalog-designs.ts`, the gallery's user text) stays as it
 is; sample houses are translated by id (`sample.*`).
 
+## 8c. The blog (`/blog`)
+
+Posts are typed files in `src/features/blog/posts/` (EN and BG text, blocks `h2`, `p`, `tip`, `ul`, links written `[words](/path)`),
+registered in `posts.ts`; to publish, add a file and commit it. The list is cards (4:3 showcase picture, topic badge, reading time, serif
+title) with topic tabs; a post is a 3xl column with a picture, the text in the reading style of `PostBody`, a call to action card and two
+more posts. The home page shows the newest three (`features/home/blog-section.tsx`, loaded lazily, built like the gallery section: teal eyebrow, serif heading, outline button, topic chips).
+`vite build` (`vite-plugins/blog-seo.ts`) writes a real HTML page per post in English, `sitemap.xml` and `robots.txt`: set
+`SITE_URL` to the site's address. Check with `node e2e/blog-pass.mjs`.
+
 ## 9. Checking a UI change
 
 1. `npx tsc -b`, `npx oxlint`, `npx vite build`, and `npx jscpd` on the changed files.

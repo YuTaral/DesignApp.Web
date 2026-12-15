@@ -70,4 +70,7 @@ export const home = {
   "home.housesCount": { one: "{count} house", other: "{count} houses" },
   "home.roomsToBuild": { one: "{count} room to build in 3D", other: "{count} rooms to build in 3D" },
   "home.designsAndRoomsToBrowse": "designs and rooms to browse, no account needed.",
+  "home.blogHeading": "Ideas for your next room",
+  "home.blogText": { one: "{count} post on design patterns, trends and how-tos.", other: "{count} posts on design patterns, trends and how-tos." },
+  "home.readTheBlog": "Read the blog",
 } as const

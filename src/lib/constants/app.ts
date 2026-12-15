@@ -53,6 +53,12 @@ export const API = {
   gallery: "/api/gallery",
   galleryDesign: (id: string) => `/api/gallery/designs/${id}`,
   galleryRoom: (id: string) => `/api/gallery/rooms/${id}`,
+  /** The blog posts the signed-in user has read (GET), and one post's mark (PUT { read }). */
+  blogReads: "/api/blog/reads",
+  blogRead: (slug: string) => `/api/blog/reads/${encodeURIComponent(slug)}`,
+  /** The likes and dislikes of every post that has a vote (GET, open to guests), and one post's vote (PUT { vote }). */
+  blogVotes: "/api/blog/votes",
+  blogVote: (slug: string) => `/api/blog/votes/${encodeURIComponent(slug)}`,
   /** Likes or dislikes a public design or room (PUT { vote }). */
   galleryVote: (kind: GalleryKind, id: string) => `/api/gallery/${kind === GALLERY_KIND.Design ? "designs" : "rooms"}/${id}/vote`,
   /** Makes a design public or private. */
@@ -95,6 +101,9 @@ export const ROUTES = {
   libraryRoom: "/library/rooms/$roomId",
   /** The sample houses, to build in 3D from. */
   samples: "/samples",
+  /** The blog: its list, and one post by its address. */
+  blog: "/blog",
+  blogPost: "/blog/$slug",
   build: "/build",
   plan: "/build/$planId",
   forgotPassword: "/forgot-password",
@@ -123,6 +132,10 @@ export const QUERY_KEYS = {
   library: ["library"] as const,
   /** The gallery lists, whatever their search (cleared when something is shared or unshared). */
   gallery: ["gallery"] as const,
+  /** The slugs of the blog posts the signed-in user has read. */
+  blogReads: ["blog", "reads"] as const,
+  /** The likes and dislikes of the blog posts. */
+  blogVotes: ["blog", "votes"] as const,
   galleryList: (search: string) => ["gallery", "list", search] as const,
   galleryDesign: (id: string) => ["gallery", "designs", id] as const,
   galleryRoom: (id: string) => ["gallery", "rooms", id] as const,
@@ -592,3 +605,23 @@ export const PHOTO_ACTIONS = {
   revokeMs: 10000,
 } as const
 
+/** The blog topics' names, in the language in use (read when shown). */
+export const BLOG_TOPIC_NAMES = {
+  get "design-patterns"() {
+    return t("blog.topicDesignPatterns")
+  },
+  get trends() {
+    return t("blog.topicTrends")
+  },
+  get "how-to"() {
+    return t("blog.topicHowTo")
+  },
+} as const
+
+/** The blog's numbers. */
+export const BLOG = {
+  /** How many other posts a post's page offers to read next. */
+  relatedCount: 2,
+  /** How many posts a page of the blog's list holds. */
+  pageSize: 6,
+} as const

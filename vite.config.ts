@@ -3,6 +3,7 @@ import path from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig, type ProxyOptions } from 'vite'
+import { blogSeo } from './vite-plugins/blog-seo'
 
 // Aspire passes the API's addresses when it runs the web app: https with the AppHost's "https"
 // launch profile, only http with its "http" profile. A plain `npm run dev` uses the API's own
@@ -44,7 +45,7 @@ console.info(`[designapp] forwarding /api to ${apiTarget}`)
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), blogSeo()],
   resolve: {
     alias: {
       '@': path.resolve(import.meta.dirname, './src'),

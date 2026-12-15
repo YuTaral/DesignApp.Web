@@ -37,7 +37,7 @@ try {
 
   step('The header is in Bulgarian', nav.some((text) => /[А-Яа-я]/.test(text)), nav.join(' | '))
 
-  const pages = [['home', '/'], ['sign in', '/sign-in'], ['sign up', '/sign-up'], ['forgot password', '/forgot-password'], ['gallery', '/library'], ['my designs', '/designs'], ['samples', '/samples'], ['build', '/build']]
+  const pages = [['home', '/'], ['sign in', '/sign-in'], ['sign up', '/sign-up'], ['forgot password', '/forgot-password'], ['gallery', '/library'], ['my designs', '/designs'], ['samples', '/samples'], ['build', '/build'], ['blog', '/blog'], ['blog post', '/blog/plan-a-room-in-3d']]
 
   for (const [width, height] of [[1280, 860], [375, 812]]) {
     await page.setViewport({ width, height })
