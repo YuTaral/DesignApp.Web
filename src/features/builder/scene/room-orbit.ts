@@ -3,12 +3,15 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js"
 
 import { BUILDER } from "@/lib/constants"
 import type { Plan } from "../types"
-import { PlanScene } from "./scene-3d"
+import { PlanScene, placedBounds, type PlacedRoom } from "./scene-3d"
 
 const O = BUILDER.orbit
 
 /** An orbit angle and zoom relative to the fit for the current viewport. */
 export type OrbitPose = { azimuth: number; polar: number; zoom: number }
+
+/** What Orbit shows: one room, or a floor's rooms where they stand. */
+export type OrbitSubject = Plan | PlacedRoom[]
 
 /** Controls a cutaway camera while the interactive room renderer retains the scene. */
 export class RoomOrbit {
@@ -19,7 +22,7 @@ export class RoomOrbit {
   private readonly renderer: PlanScene
   private readonly controls: OrbitControls
   private readonly observer: ResizeObserver
-  private plan: Plan | null = null
+  private subject: OrbitSubject | null = null
   private frame = 0
   private fitDistance = 1
 
@@ -44,11 +47,11 @@ export class RoomOrbit {
   }
 
   /**
-   * Draws the latest plan and refits the current orbit to any changes in room dimensions.
-   * @param plan - The current room.
+   * Draws the latest room (or floor) and refits the current orbit to any changes in its size.
+   * @param subject - The current room, or a floor's rooms.
    */
-  show(plan: Plan) {
-    this.plan = plan
+  show(subject: OrbitSubject) {
+    this.subject = subject
     this.fit(this.pose)
   }
 
@@ -90,25 +93,27 @@ export class RoomOrbit {
     this.renderer.dispose("detached")
   }
 
-  /** Fits the room's bounding sphere into the narrower axis of the current canvas. */
+  /** Fits the room's (or floor's) bounding sphere into the narrower axis of the current canvas. */
   private fit(pose: OrbitPose | null) {
     const { clientWidth, clientHeight } = this.canvas
-    const plan = this.plan
+    const subject = this.subject
 
-    if (!plan || !clientWidth || !clientHeight) {
+    if (!subject || (Array.isArray(subject) && subject.length === 0) || !clientWidth || !clientHeight) {
       return
     }
 
+    const box = Array.isArray(subject) ? placedBounds(subject) : new THREE.Box3(new THREE.Vector3(), new THREE.Vector3(subject.width, subject.height, subject.length))
+    const middle = box.getCenter(new THREE.Vector3())
     const aspect = clientWidth / clientHeight
     const vertical = THREE.MathUtils.degToRad(O.fov) / 2
     const field = Math.min(vertical, Math.atan(Math.tan(vertical) * aspect))
-    const radius = Math.hypot(plan.width, plan.length, plan.height) / 2
+    const radius = box.getSize(new THREE.Vector3()).length() / 2
     const { azimuth, polar, zoom } = pose ?? { azimuth: O.azimuth, polar: O.polar, zoom: 1 }
 
     this.fitDistance = (radius * O.margin) / Math.sin(field)
     this.controls.minDistance = this.fitDistance / O.maxZoom
     this.controls.maxDistance = this.fitDistance / O.minZoom
-    this.controls.target.set(plan.width / 2, plan.height / 2, plan.length / 2)
+    this.controls.target.copy(middle)
     this.camera.aspect = aspect
     this.camera.near = radius / 100
     this.camera.far = this.controls.maxDistance + radius * 2
@@ -131,8 +136,12 @@ export class RoomOrbit {
       this.frame = requestAnimationFrame(() => {
         this.frame = 0
 
-        if (this.plan) {
-          this.renderer.renderOrbit(this.plan, this.camera, this.canvas.clientWidth, this.canvas.clientHeight)
+        const subject = this.subject
+
+        if (Array.isArray(subject)) {
+          this.renderer.renderFloorOrbit(subject, this.camera, this.canvas.clientWidth, this.canvas.clientHeight)
+        } else if (subject) {
+          this.renderer.renderOrbit(subject, this.camera, this.canvas.clientWidth, this.canvas.clientHeight)
         }
       })
     }

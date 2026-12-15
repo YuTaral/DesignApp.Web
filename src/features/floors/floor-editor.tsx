@@ -1,15 +1,25 @@
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { Link } from "@tanstack/react-router"
 import { BoxIcon, ImageIcon, PlusIcon, RotateCwIcon, XIcon } from "lucide-react"
 
+import { ModeToggle } from "@/components/mode-toggle"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
+import type { OrbitPose } from "@/features/builder/scene/room-orbit"
+import { OrbitView } from "@/features/builder/views/orbit-view"
 import { BUILD_KIND, LIMITS, ROOM_TYPE_NAMES, ROUTES } from "@/lib/constants"
 import { AddBuiltRoomDialog } from "./add-built-room-dialog"
 import { useAddFloorRoom, useFloorPlans, useSaveFloor, usePlanSummaries } from "./api"
 import { FloorCanvas } from "./floor-canvas"
+import { placedOnFloor } from "./floor-geometry"
 import { FloorPhotosDialog } from "./floor-photos-dialog"
 import type { Floor, FloorPlace } from "./types"
+
+/** How a floor is shown: its plan, to arrange the rooms, or in 3D. */
+const VIEWS = [
+  { id: "plan", name: "Plan" },
+  { id: "orbit", name: "Orbit" },
+] as const
 
 /**
  * One floor: its plan view and its rooms.
@@ -28,6 +38,8 @@ export function FloorEditor({ floor, floors, onOpen }: { floor: Floor; floors: F
   const [chosen, setChosen] = useState<string | null>(null)
   const [picking, setPicking] = useState(false)
   const [looking, setLooking] = useState<string | null>(null)
+  const [wanted, setView] = useState<(typeof VIEWS)[number]["id"]>("plan")
+  const pose = useRef<OrbitPose | null>(null)
   const rooms = places.flatMap((place) => {
     const plan = plans.find((p) => p.id === place.planId)
 
@@ -36,6 +48,8 @@ export function FloorEditor({ floor, floors, onOpen }: { floor: Floor; floors: F
   const picked = rooms.find((room) => room.plan.id === chosen)
   const full = floor.rooms.length >= LIMITS.floor.rooms
   const look = onOpen ?? setLooking
+  // An empty floor has nothing to see in 3D.
+  const view = rooms.length > 0 ? wanted : "plan"
   // The rooms' floor area, from their outlines (the shoelace formula).
   const area = rooms.reduce((total, { plan }) => {
     const twice = plan.outline.reduce((sum, p, i) => {
@@ -56,18 +70,27 @@ export function FloorEditor({ floor, floors, onOpen }: { floor: Floor; floors: F
   return (
     <div className="motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-300" data-floor={floor.id}>
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_16rem]">
-        <div className="relative h-[60dvh] min-h-80 overflow-hidden rounded-2xl border bg-muted/40 shadow-soft">
+        <div className="relative flex h-[60dvh] min-h-80 flex-col overflow-hidden rounded-2xl border bg-muted/40 shadow-soft">
+          {rooms.length > 0 && (
+            <div className="flex pt-2">
+              <ModeToggle label="Floor view" modes={[...VIEWS]} value={view} onPick={setView} data="floor-view" />
+            </div>
+          )}
           {(loading || summaries.isPending) && rooms.length === 0 ? (
             <Skeleton className="size-full" />
+          ) : view === "orbit" ? (
+            <div className="min-h-0 flex-1 pt-1" data-floor-orbit>
+              <OrbitView subject={rooms.map(placedOnFloor)} pose={pose} />
+            </div>
           ) : (
-            <>
+            <div className="relative min-h-0 flex-1">
               <FloorCanvas floorId={floor.id} name={floor.name} rooms={rooms} chosen={chosen} onChoose={setChosen} onPlace={place} onOpen={onOpen} />
               {places.length === 0 && (
                 <p className="pointer-events-none absolute inset-0 grid place-items-center p-6 text-center text-sm text-muted-foreground" data-floor-empty>
                   No rooms here yet. A room shows once you’ve generated a photo of it.
                 </p>
               )}
-            </>
+            </div>
           )}
         </div>
 

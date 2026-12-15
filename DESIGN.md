@@ -152,6 +152,8 @@ photo page of a room on a floor has "View floor". Rooms are drawn as on a room's
 object names, front and back marks or handles; each has its name and size across it. Dragging snaps edges to neighbours, leaving one shared
 wall; the chosen room has a `primary` outline, overlapping rooms a `destructive` one. The chosen room's Turn, Open room
 and Take off floor buttons sit under the list.
+A Plan | Orbit switch (`components/mode-toggle.tsx`, as the 3D view's Photo | Orbit) above the plan shows the floor's rooms
+together in 3D, a cutaway turned and zoomed like a room's Orbit; it appears once the floor has a room.
 
 ## 6. Motion
 

@@ -3,15 +3,14 @@ import { MaximizeIcon, RotateCcwIcon, RotateCwIcon, ZoomInIcon, ZoomOutIcon } fr
 
 import { Button } from "@/components/ui/button"
 import { BUILDER, MESSAGES } from "@/lib/constants"
-import type { Plan } from "../types"
-import { RoomOrbit, type OrbitPose } from "../scene/room-orbit"
+import { RoomOrbit, type OrbitPose, type OrbitSubject } from "../scene/room-orbit"
 
 /**
- * Interactive cutaway of the room with mouse, touch and keyboard controls.
- * @param props.plan - The current room.
- * @param props.pose - The orbit to restore after a trip to Photo view.
+ * Interactive cutaway of a room, or of a floor's rooms, with mouse, touch and keyboard controls.
+ * @param props.subject - The current room, or a floor's rooms where they stand.
+ * @param props.pose - The orbit to restore after a trip to another view.
  */
-export function OrbitView({ plan, pose }: { plan: Plan; pose: RefObject<OrbitPose | null> }) {
+export function OrbitView({ subject, pose }: { subject: OrbitSubject; pose: RefObject<OrbitPose | null> }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const viewer = useRef<RoomOrbit | null>(null)
   const [zoom, setZoom] = useState(1)
@@ -44,8 +43,8 @@ export function OrbitView({ plan, pose }: { plan: Plan; pose: RefObject<OrbitPos
   }, [pose])
 
   useLayoutEffect(() => {
-    viewer.current?.show(plan)
-  }, [plan, pose])
+    viewer.current?.show(subject)
+  }, [subject, pose])
 
   if (failed) {
     return <p className="p-3 text-center text-sm text-muted-foreground" role="status">{MESSAGES.guideFailed}</p>
@@ -56,7 +55,7 @@ export function OrbitView({ plan, pose }: { plan: Plan; pose: RefObject<OrbitPos
       <canvas
         ref={canvas}
         tabIndex={0}
-        aria-label="Orbit the room. Use the arrow keys to rotate, plus and minus to zoom, or Home to reset."
+        aria-label={`Orbit the ${Array.isArray(subject) ? "floor" : "room"}. Use the arrow keys to rotate, plus and minus to zoom, or Home to reset.`}
         data-orbit-canvas
         className="min-h-0 w-full flex-1 touch-none cursor-grab rounded-xl bg-muted/50 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:cursor-grabbing"
         onKeyDown={(event) => {

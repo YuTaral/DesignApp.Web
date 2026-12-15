@@ -82,6 +82,8 @@ export class PlanScene {
   private readonly renderer: THREE.WebGLRenderer
   private camera: THREE.PerspectiveCamera | null = null
   private orbit: { plan: Plan; scene: THREE.Scene; walls: CutawayWalls; detail: THREE.DirectionalLight; camera: THREE.PerspectiveCamera; width: number; height: number } | null = null
+  // The floor drawn in Orbit: its rooms, kept so moving the camera only draws them again.
+  private floorOrbit: (FloorScene & { rooms: PlacedRoom[]; camera: THREE.PerspectiveCamera; width: number; height: number }) | null = null
   // The last room drawn, kept so a zoom only draws it again (building it is the slow part).
   private last: { plan: Plan; scene: THREE.Scene; width: number; height: number; tilt: number; ratio: number; crop: Frame; sketch: boolean; interactive: boolean; detail: THREE.DirectionalLight | null } | null = null
   // Stops listening for uploaded products' images, which draw the last room again once they have loaded.
@@ -106,9 +108,12 @@ export class PlanScene {
     this.stopImages = onProductImageLoaded(() => {
       const last = this.last
       const orbit = this.orbit
+      const floor = this.floorOrbit
 
       if (orbit) {
         this.renderOrbit(orbit.plan, orbit.camera, orbit.width, orbit.height, true)
+      } else if (floor) {
+        this.renderFloorOrbit(floor.rooms, floor.camera, floor.width, floor.height, true)
       } else if (last) {
         this.render(last.plan, last.width, last.height, last.ratio, last.tilt, last.crop, last.sketch, last.interactive)
       }
@@ -221,6 +226,50 @@ export class PlanScene {
     }
   }
 
+  /**
+   * Draws a floor's rooms together with an independent orbit camera, as `renderOrbit` does one room: each room's walls
+   * between the camera and its inside are left out.
+   * @param rooms - The rooms where they stand on the floor.
+   * @param view - The orbit camera.
+   * @param width - CSS width of its canvas.
+   * @param height - CSS height of its canvas.
+   * @param refresh - Rebuilds the scene when a product image finishes loading.
+   */
+  renderFloorOrbit(rooms: PlacedRoom[], view: THREE.PerspectiveCamera, width: number, height: number, refresh = false) {
+    const previous = this.floorOrbit
+    const current = !refresh && previous && samePlaces(previous.rooms, rooms) ? previous : null
+    const built = current ?? floorScene(rooms, this.renderer.capabilities.getMaxAnisotropy(), this.studio())
+    const local = new THREE.Vector3()
+    let redrawShadows = !current
+
+    if (previous?.width !== width || previous?.height !== height) {
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, BUILDER.orbit.maxPixelRatio))
+      this.renderer.setSize(width, height, false)
+    }
+
+    for (const { group, walls: cutaway } of built.parts) {
+      // The camera in the room's own metres, where its walls are.
+      group.worldToLocal(local.copy(view.position))
+
+      for (const [wall, part] of cutaway) {
+        const visible = (local.x - wall.start.x / 100) * wall.nx + (local.z - wall.start.y / 100) * wall.ny >= 0
+
+        redrawShadows ||= part.visible !== visible
+        part.visible = visible
+      }
+    }
+
+    this.floorOrbit = { ...built, rooms, camera: view, width, height }
+    aimRoomDetail(built.detail, view)
+    this.renderer.shadowMap.autoUpdate = false
+    this.renderer.shadowMap.needsUpdate ||= redrawShadows
+    this.renderer.render(built.scene, view)
+
+    if (!current && previous) {
+      dispose(previous.scene)
+    }
+  }
+
   /** Frees the last room drawn. */
   private forget() {
     if (this.last) {
@@ -315,6 +364,11 @@ export class PlanScene {
     if (this.orbit) {
       dispose(this.orbit.scene)
       this.orbit = null
+    }
+
+    if (this.floorOrbit) {
+      dispose(this.floorOrbit.scene)
+      this.floorOrbit = null
     }
 
     this.environment?.dispose()
@@ -853,25 +907,127 @@ function ceilingFixture(plan: Plan, item: PlanItem, on: boolean) {
  * The room's sun and fixtures still cast the shadows. The extra key and reflections follow its time of day.
  */
 function roomDetailLight(scene: THREE.Scene, plan: Plan) {
-  const settings = BUILDER.scene.roomDetail
-  const mood = BUILDER.scene.moods[plan.finish.timeOfDay]
-  const daylight = mood.sky / BUILDER.scene.moods.Midday.sky
-  const key = new THREE.DirectionalLight(BUILDER.scene.sky, settings.key * daylight)
-
   for (const light of scene.children) {
     if (light instanceof THREE.HemisphereLight) {
-      light.intensity *= settings.sky
+      light.intensity *= BUILDER.scene.roomDetail.sky
       windowFill(light, plan)
     } else if (light instanceof THREE.DirectionalLight && light.castShadow) {
-      fitRoomShadow(light, plan)
+      fitRoomShadow(light, new THREE.Box3(new THREE.Vector3(), new THREE.Vector3(plan.width, plan.height, plan.length)))
     }
   }
+
+  return detailKey(scene, plan)
+}
+
+/**
+ * The viewer's extra key light and reflections, which follow a room's time of day, and the art in its frames.
+ * @param scene - The scene to light.
+ * @param plan - The room whose time of day it takes.
+ * @returns The key light, to aim with `aimRoomDetail`.
+ */
+function detailKey(scene: THREE.Scene, plan: Plan) {
+  const settings = BUILDER.scene.roomDetail
+  const daylight = BUILDER.scene.moods[plan.finish.timeOfDay].sky / BUILDER.scene.moods.Midday.sky
+  const key = new THREE.DirectionalLight(BUILDER.scene.sky, settings.key * daylight)
 
   scene.environmentIntensity += settings.reflection * daylight
   scene.add(key)
   showPrints(scene)
 
   return key
+}
+
+/** A room placed on a floor: its plan, where its own corner (0, 0) stands in metres, and its clockwise turn in degrees. */
+export type PlacedRoom = { plan: Plan; x: number; z: number; turn: number }
+
+/** A floor's rooms drawn together: each room's part of the scene with its walls, and the viewer's key light. */
+type FloorScene = { scene: THREE.Scene; parts: { group: THREE.Group; walls: CutawayWalls }[]; detail: THREE.DirectionalLight }
+
+/**
+ * Whether two lists put the same rooms in the same places.
+ * @param a - One list.
+ * @param b - The other.
+ */
+function samePlaces(a: PlacedRoom[], b: PlacedRoom[]) {
+  return a.length === b.length && a.every((room, i) => room.plan === b[i].plan && room.x === b[i].x && room.z === b[i].z && room.turn === b[i].turn)
+}
+
+/**
+ * The box a floor's rooms fill, in metres.
+ * @param rooms - The rooms where they stand.
+ */
+export function placedBounds(rooms: PlacedRoom[]) {
+  const box = new THREE.Box3()
+  const up = new THREE.Vector3(0, 1, 0)
+
+  for (const { plan, x, z, turn } of rooms) {
+    const angle = THREE.MathUtils.degToRad(-turn)
+
+    for (const [across, along] of [[0, 0], [plan.width, 0], [0, plan.length], [plan.width, plan.length]]) {
+      box.expandByPoint(new THREE.Vector3(across, plan.height, along).applyAxisAngle(up, angle).add(new THREE.Vector3(x, 0, z)))
+    }
+
+    box.expandByPoint(new THREE.Vector3(x, 0, z))
+  }
+
+  return box
+}
+
+/**
+ * A floor's rooms as one cutaway scene. Each room is drawn as in Orbit and set in its place; they share the first
+ * room's daylight, its sun's shadow spread over them all, and each keeps its own lamps.
+ * @param rooms - The rooms where they stand, at least one.
+ * @param anisotropy - The sharpest texture filtering the GPU offers.
+ * @param environment - The soft studio light around the rooms.
+ */
+function floorScene(rooms: PlacedRoom[], anisotropy: number, environment: THREE.Texture): FloorScene {
+  const scene = new THREE.Scene()
+  const box = placedBounds(rooms)
+  const middle = box.getCenter(new THREE.Vector3())
+  const parts = rooms.map(({ plan, x, z, turn }, index) => {
+    const walls: CutawayWalls = new Map()
+    const room = buildScene(plan, anisotropy, true, environment, walls)
+    const group = new THREE.Group()
+    const sunTargets = new Set(room.children.flatMap((child) => (child instanceof THREE.DirectionalLight ? [child.target] : [])))
+
+    group.position.set(x, 0, z)
+    group.rotation.y = THREE.MathUtils.degToRad(-turn)
+
+    for (const child of [...room.children]) {
+      const daylight = child instanceof THREE.HemisphereLight || child instanceof THREE.AmbientLight || child instanceof THREE.DirectionalLight || sunTargets.has(child)
+
+      if (!daylight) {
+        group.add(child)
+      } else if (index === 0) {
+        scene.add(child)
+      }
+    }
+
+    if (index === 0) {
+      scene.environment = room.environment
+      scene.environmentIntensity = room.environmentIntensity
+    }
+
+    dispose(room)
+    scene.add(group)
+
+    return { group, walls }
+  })
+
+  for (const light of scene.children) {
+    if (light instanceof THREE.HemisphereLight) {
+      light.intensity *= BUILDER.scene.roomDetail.sky
+    } else if (light instanceof THREE.DirectionalLight && light.castShadow) {
+      // The sun keeps its direction, shining on the middle of the floor.
+      light.position.sub(light.target.position).add(middle)
+      light.target.position.copy(middle)
+      fitRoomShadow(light, box)
+    }
+  }
+
+  scene.updateMatrixWorld()
+
+  return { scene, parts, detail: detailKey(scene, rooms[0].plan) }
 }
 
 /** Bias diffuse skylight toward the largest opening without a point reflection or an additional light. */
@@ -905,10 +1061,10 @@ function showPrints(root: THREE.Object3D) {
   })
 }
 
-/** Fits the existing shadow map to the room in light space, so more of its texels cover object details. */
-function fitRoomShadow(light: THREE.DirectionalLight, plan: Plan) {
+/** Fits the existing shadow map to the room (or floor) in light space, so more of its texels cover object details. */
+function fitRoomShadow(light: THREE.DirectionalLight, room: THREE.Box3) {
   const shadow = light.shadow
-  const bounds = new THREE.Box3(new THREE.Vector3(), new THREE.Vector3(plan.width, plan.height, plan.length))
+  const bounds = room.clone()
 
   light.updateMatrixWorld()
   light.target.updateMatrixWorld()

@@ -1,4 +1,5 @@
 import { contains } from "@/features/builder/room/room-outline"
+import type { PlacedRoom } from "@/features/builder/scene/scene-3d"
 import type { OutlinePoint, Plan } from "@/features/builder/types"
 import { FLOOR_PLAN } from "@/lib/constants"
 import type { FloorPlace } from "./types"
@@ -39,6 +40,16 @@ export function toFloor(point: OutlinePoint, plan: Sized, place: FloorPlace): Ou
           : point
 
   return { x: place.x + turned.x, y: place.y + turned.y }
+}
+
+/**
+ * A room where it stands on the floor, in the 3D view's metres (the floor's y runs along its z).
+ * @param room - The room and its place.
+ */
+export function placedOnFloor({ plan, place }: { plan: Plan; place: FloorPlace }): PlacedRoom {
+  const origin = toFloor({ x: 0, y: 0 }, plan, place)
+
+  return { plan, x: origin.x / 100, z: origin.y / 100, turn: place.turn }
 }
 
 /**
