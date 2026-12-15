@@ -30,7 +30,7 @@ export const PANORAMA = {
   startReach: 60,
   /** The viewer's lens across its height, at the start and its limits, in degrees (API Constants.Panoramas.MinFov / MaxFov). */
   startFov: 75,
-  minFov: 35,
+  minFov: 23,
   maxFov: 90,
   /** The viewer's tilt at the start, and its limit, in degrees (a wide lens tilts less: `maxTilt`). */
   startPitch: -6,
@@ -121,8 +121,8 @@ export const BUILDER = {
    * the angle it is first seen from (radians: up from straight down, and round from the front), how much room it is
    * given in the picture, and how near and far it can be zoomed (shares of the distance that fits it).
    */
-  orbit: { fov: 40, azimuth: 0.65, polar: 0.9, minPolar: 0.02, maxPolar: 1.48, margin: 1.12, minZoom: 0.7, maxZoom: 3, zoomStep: 1.2, turn: Math.PI / 12, maxPixelRatio: 1.5 },
-  preview: { wallFurnitureGap: 12, wallSwing: 0.42, wallMinPolar: 1.25, wallPolar: 1.5, fov: 35, sky: 0.55, sun: 1.3, environment: 0.45, sunAt: [2, 4, 3] as [number, number, number], polar: 1.2, azimuth: 0.6, margin: 1.1, closest: 0.45, farthest: 3 },
+  orbit: { fov: 40, azimuth: 0.65, polar: 0.9, minPolar: 0.02, maxPolar: 1.48, margin: 1.12, minZoom: 0.7, maxZoom: 4.5, zoomStep: 1.2, turn: Math.PI / 12, maxPixelRatio: 1.5 },
+  preview: { wallFurnitureGap: 12, wallSwing: 0.42, wallMinPolar: 1.25, wallPolar: 1.5, fov: 35, sky: 0.55, sun: 1.3, environment: 0.45, sunAt: [2, 4, 3] as [number, number, number], polar: 1.2, azimuth: 0.6, margin: 1.1, closest: 0.3, farthest: 3 },
   /** What names a seat with a curved back wrapping round the sitter (a barrel or horseshoe back). */
   curvedBackWords: /\b(curved|barrel|horseshoe|round)[- ]back/i,
   /** What names a Windsor (spindle-back) seat: a wooden back of thin spindles under a curved rail. */

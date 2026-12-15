@@ -133,8 +133,8 @@ export const LIMITS = {
   floor: { name: 80, rooms: 30 },
   /** Api Constants.Accounts.MinPasswordLength. */
   minPasswordLength: 8,
-  /** How far a view zooms: from the whole picture to 8 times, 1.5 times per button press, and per pixel of a wheel turn. */
-  zoom: { min: 1, max: 8, step: 1.5, wheel: 0.0015 },
+  /** How far a view zooms: from the whole picture to 12 times, 1.5 times per button press, and per pixel of a wheel turn. */
+  zoom: { min: 1, max: 12, step: 1.5, wheel: 0.0015 },
   /** A press that moves less than this (CSS px) is a tap, not a drag. */
   tapSlop: 5,
   /** Failed room and built-room loads tried again (a 404 never is). */
