@@ -142,7 +142,7 @@ function DesignCard({ design }: { design: Design }) {
       </Link>
       <div className="flex items-start gap-2 p-4">
         <div className="min-w-0 flex-1">
-          <Link {...link} className="block truncate font-medium outline-none hover:underline focus-visible:underline">
+          <Link {...link} className="block truncate leading-7 font-medium outline-none hover:underline focus-visible:underline">
             {design.name}
           </Link>
           {design.description && <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{design.description}</p>}

@@ -16,6 +16,7 @@ import { errorMessage } from "@/lib/api"
  * @param props.pending - Whether a change is being saved.
  * @param props.onChange - Saves the new state; it resolves when done, or throws.
  * @param props.size - The button's size.
+ * @param props.className - Extra classes for the button (to match the height of what sits beside it).
  */
 export function ShareToggle({
   isPublic,
@@ -24,6 +25,7 @@ export function ShareToggle({
   pending,
   onChange,
   size = "default",
+  className,
 }: {
   isPublic: boolean
   subject: "design" | "room"
@@ -31,6 +33,7 @@ export function ShareToggle({
   pending: boolean
   onChange: (isPublic: boolean) => Promise<unknown>
   size?: "default" | "sm"
+  className?: string
 }) {
   const [asking, setAsking] = useState(false)
   const change = async (next: boolean) => {
@@ -48,6 +51,7 @@ export function ShareToggle({
       <Button
         variant="outline"
         size={size}
+        className={className}
         disabled={pending}
         aria-pressed={isPublic}
         title={isPublic ? "Shown in the gallery. Click to make it private." : "Show it in the gallery for everyone."}

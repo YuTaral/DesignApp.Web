@@ -57,7 +57,7 @@ export function RoomPhotos({
         <div className="flex min-w-48 flex-1 items-center gap-2">{children}</div>
         {/* Beside the room's name on a phone (the links wrap under both), after the links from tablet width up. */}
         {actions && <div className="flex gap-2 sm:order-last">{actions}</div>}
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {views.length > 1 && <RoomViewSwitch value={view} options={views} onPick={setView} />}
           <ShareToggle
             isPublic={room.isPublic}
@@ -66,9 +66,10 @@ export function RoomPhotos({
             pending={setPublic.isPending}
             onChange={(isPublic) => setPublic.mutateAsync({ id: room.id, isPublic })}
             size="sm"
+            className="h-[2.125rem] rounded-xl px-3"
           />
-          {/* As tall as the view switch beside it. */}
-          <Button variant="outline" size="sm" className="h-[2.125rem] self-start rounded-xl px-3" asChild>
+          {/* Both buttons as tall as the view switch beside them, all on one centre line. */}
+          <Button variant="outline" size="sm" className="h-[2.125rem] rounded-xl px-3" asChild>
             <Link to={ROUTES.photos} params={{ roomId: room.id }} data-room-photos-page>
               <WandSparklesIcon data-icon="inline-start" />
               Edit
