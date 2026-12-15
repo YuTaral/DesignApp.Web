@@ -14,6 +14,8 @@ import { DesignRoomsView } from "@/features/designs/design-rooms-view"
 import { dateFormat, roomCount } from "@/features/designs/format"
 import { latestPhotos } from "@/features/designs/rooms"
 import { useFloors } from "@/features/floors/api"
+import { useSetDesignPublic } from "@/features/gallery/api"
+import { ShareToggle } from "@/features/gallery/share-toggle"
 import { ApiError, errorMessage } from "@/lib/api"
 import { BUILD_KIND, BUILD_STEP, HTTP_STATUS, LIMITS, MESSAGES, PATHS, ROUTES } from "@/lib/constants"
 
@@ -88,6 +90,7 @@ export function DesignPage() {
  */
 function DesignView({ design }: { design: Design }) {
   const navigate = useNavigate()
+  const setPublic = useSetDesignPublic()
   const [dialog, setDialog] = useState<"edit" | "delete" | null>(null)
   const { floor: shown } = useSearch({ from: ROUTES.design })
   const floors = (useFloors().data ?? []).filter((f) => f.designId === design.id)
@@ -129,6 +132,13 @@ function DesignView({ design }: { design: Design }) {
                 </Link>
               </Button>
             )}
+            <ShareToggle
+              isPublic={design.isPublic}
+              subject="design"
+              explains="Its name, description and all of its rooms' photos will be shown."
+              pending={setPublic.isPending}
+              onChange={(isPublic) => setPublic.mutateAsync({ id: design.id, isPublic })}
+            />
             <Button variant="outline" onClick={() => setDialog("edit")}>
               <PencilIcon data-icon="inline-start" />
               Edit details

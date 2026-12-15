@@ -8,7 +8,7 @@ const plan = (id: string, name: string, designId: string | null = null, photos =
   id, name, designId, roomType: ROOM_TYPE.Kitchen, width: 3, length: 4, items: 2, photos, updatedAt: "",
 })
 const design = (id: string, rooms: { roomId: string; photoUrl: string; planId?: string }[]) => ({
-  id, name: id, description: "", createdAt: "", updatedAt: "", rooms,
+  id, name: id, description: "", createdAt: "", updatedAt: "", isPublic: false, rooms,
 })
 const house = design("house", [{ roomId: "r1", photoUrl: "/a", planId: "p1" }, { roomId: "r2", photoUrl: "/b" }, { roomId: "r3", photoUrl: "/c", planId: "p1" }])
 const flat = design("flat", [{ roomId: "r4", photoUrl: "/d", planId: "p3" }])

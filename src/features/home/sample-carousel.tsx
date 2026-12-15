@@ -57,7 +57,7 @@ export function SampleCarousel({ designId }: { designId?: string }) {
         {cards.map(({ house, room }) => (
           <li key={`${house.id}-${room.id}`} className="w-64 shrink-0 snap-start sm:w-72">
             <Link
-              to={ROUTES.library}
+              to={ROUTES.samples}
               search={{ design: designId, house: house.id }}
               className="group block overflow-hidden rounded-2xl border bg-card shadow-soft outline-none transition-all hover:-translate-y-0.5 hover:shadow-float focus-visible:ring-3 focus-visible:ring-ring/50"
             >

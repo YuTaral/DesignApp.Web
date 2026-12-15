@@ -25,7 +25,7 @@ export function SampleStrip({ designId }: { designId?: string }) {
 
   return (
     <Link
-      to={ROUTES.library}
+      to={ROUTES.samples}
       search={{ design: designId, house: undefined }}
       className="group flex items-center gap-4 rounded-2xl border bg-card p-3 shadow-soft outline-none transition-all hover:-translate-y-0.5 hover:shadow-float focus-visible:ring-3 focus-visible:ring-ring/50"
     >

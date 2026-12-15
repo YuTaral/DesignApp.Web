@@ -44,6 +44,14 @@ export const API = {
   /** A view of a room's 360° photo, saved as one of its photos. */
   roomPanoramaViews: (id: string) => `/api/rooms/${id}/panorama/views`,
   library: "/api/library",
+  /** The public gallery's list (queries: q, kind, roomType, sort, page). */
+  gallery: "/api/gallery",
+  galleryDesign: (id: string) => `/api/gallery/designs/${id}`,
+  galleryRoom: (id: string) => `/api/gallery/rooms/${id}`,
+  /** Makes a design public or private. */
+  designPublic: (id: string) => `/api/designs/${id}/public`,
+  /** Makes a room's photos public or private. */
+  roomPublic: (id: string) => `/api/rooms/${id}/public`,
   libraryLayoutPlan: (designId: string, roomId: string, layoutId: string) => `/api/library/${designId}/${roomId}/${layoutId}/plan`,
 } as const
 
@@ -74,7 +82,12 @@ export const ROUTES = {
   photos: "/rooms/$roomId/photos",
   designs: "/designs",
   design: "/designs/$designId",
+  /** The public gallery of designs and rooms people shared. */
   library: "/library",
+  libraryDesign: "/library/designs/$designId",
+  libraryRoom: "/library/rooms/$roomId",
+  /** The sample houses, to build in 3D from. */
+  samples: "/samples",
   build: "/build",
   plan: "/build/$planId",
   forgotPassword: "/forgot-password",
@@ -101,6 +114,11 @@ export const QUERY_KEYS = {
   /** A room's "Change with AI" while it runs (a mutation key), so the photo page can show it on the photo. */
   roomTakeChange: (id: string) => ["rooms", id, "take-change"] as const,
   library: ["library"] as const,
+  /** The gallery lists, whatever their search (cleared when something is shared or unshared). */
+  gallery: ["gallery"] as const,
+  galleryList: (search: string) => ["gallery", "list", search] as const,
+  galleryDesign: (id: string) => ["gallery", "designs", id] as const,
+  galleryRoom: (id: string) => ["gallery", "rooms", id] as const,
   palettes: ["palettes"] as const,
   /** The list of built rooms (summaries). */
   plans: ["plans"] as const,
@@ -190,6 +208,18 @@ export const PRODUCT_PLACEMENTS = [
 
 /** My designs: how many designs one page shows. */
 export const DESIGNS = { pageSize: 9 } as const
+
+/** The public gallery (API Application Constants.Gallery). */
+export const GALLERY = {
+  /** How many entries a page holds. */
+  pageSize: 20,
+  /** The longest search text, in characters (the API cuts more off). */
+  maxSearch: 100,
+  /** How long to wait after a key press before searching, in milliseconds. */
+  searchDelayMs: 350,
+  /** How long a loaded page counts as fresh, in milliseconds. */
+  staleMs: 30_000,
+} as const
 
 /** Marking a product on a photo, and the limits of what is shared (Domain Constants.Products). */
 export const PRODUCTS = {
@@ -320,6 +350,13 @@ export const MESSAGES = {
   designLoadFailed: "We couldn't load this design",
   designMaybeDeleted: "It may have been deleted.",
   designsLoadFailed: "We couldn't load your designs",
+  galleryLoadFailed: "Couldn't load the gallery",
+  galleryEmpty: "Nothing shared yet",
+  galleryEmptyHint: "Designs and rooms appear here when their makers make them public.",
+  galleryNoMatch: "Nothing matches",
+  galleryNoMatchHint: "Try another word, or clear the filters.",
+  galleryGone: "This isn't shared",
+  galleryGoneHint: "Its maker may have made it private again.",
   noDesigns: "No designs yet",
   noDesignsHint: "Build a room in the Builder, or start from a photo: its photos are saved to a design.",
   roomNotFound: "We couldn't find that room",

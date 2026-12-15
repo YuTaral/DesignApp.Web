@@ -155,6 +155,14 @@ and Take off floor buttons sit under the list.
 A Plan | Orbit switch (`components/mode-toggle.tsx`, as the 3D view's Photo | Orbit) above the plan shows the floor's rooms
 together in 3D, a cutaway turned and zoomed like a room's Orbit; it appears once the floor has a room.
 
+## 5d. The gallery (`/library`)
+
+Open to guests. A toolbar (search field, All / Designs / Rooms tabs, room type and order selects), then a grid of cards
+(`aspect-[4/3]` cover, kind and room type badges, title, count and date; the whole card is one link) and a `Pager` of 20
+entries a page. Everything the visitor chose lives in the address (`?q=&kind=&roomType=&sort=&page=`). A shared design or room
+opens on `PhotoGrid`: small photos, one opens large in a dialog with arrows. The owner's `ShareToggle` (Private / Public)
+asks before making something public.
+
 ## 6. Motion
 
 - Subtle only: cards lift 2 px on hover, arrows nudge right, the home sections fade up (motion). Everything respects

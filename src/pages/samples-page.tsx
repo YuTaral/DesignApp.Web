@@ -25,13 +25,13 @@ import { LoaderCard } from "@/components/loader-card"
 type Choosing = { house: LibraryDesign; room: LibraryRoom }
 
 /**
- * Route `/library`: the sample houses, one card each with a cover of its rooms; `?house=` shows that house's rooms.
+ * Route `/samples`: the sample houses, one card each with a cover of its rooms; `?house=` shows that house's rooms.
  * Trying a room reads its photo into a 3D plan, as for an uploaded photo, and opens it in the builder; a room with
  * several layouts asks which one first. With `?design=` (Add room on a design's page) the plan's photos go into that
  * design.
  */
-export function LibraryPage() {
-  const { design: designId, house: houseId } = useSearch({ from: "/library" })
+export function SamplesPage() {
+  const { design: designId, house: houseId } = useSearch({ from: "/samples" })
   const { target } = useTargetDesign(designId)
   const library = useLibrary()
   const availability = useAiAvailability().data
@@ -121,7 +121,7 @@ export function LibraryPage() {
       {opened && (
         <>
           <Button variant="ghost" size="sm" className="mt-6 -ml-2" asChild>
-            <Link to={ROUTES.library} search={{ design: designId }}>
+            <Link to={ROUTES.samples} search={{ design: designId }}>
               <ArrowLeftIcon data-icon="inline-start" />
               All houses
             </Link>
@@ -156,7 +156,7 @@ function HouseCard({ house, designId }: { house: LibraryDesign; designId: string
 
   return (
     <Link
-      to={ROUTES.library}
+      to={ROUTES.samples}
       search={{ design: designId, house: house.id }}
       data-house={house.id}
       className="group block overflow-hidden rounded-2xl border bg-card shadow-soft outline-none transition-all hover:-translate-y-0.5 hover:shadow-float focus-visible:ring-3 focus-visible:ring-ring/50"

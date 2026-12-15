@@ -6,6 +6,8 @@ export const HOME = {
   countSeconds: 1.1,
   /** The room cards under the hero: sample-house room ids, in order (a missing one is skipped). */
   roomCardIds: ["living-room", "kitchen", "bedroom", "bathroom", "dining-room"] as string[],
+  /** How many tiles the gallery mosaic shows: one big and four around it. */
+  galleryTiles: 5,
   /** How many rooms the carousel shows. */
   carouselCount: 12,
   /** The share of the carousel's visible width one arrow press scrolls. */

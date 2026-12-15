@@ -94,7 +94,7 @@ try {
     `${withTwo.rooms.length} rooms`)
 
   // 5. A sample room, tried from the library for the design, goes into it too.
-  await page.goto(`${WEB}/library?design=${design}`, { waitUntil: 'networkidle0' })
+  await page.goto(`${WEB}/samples?design=${design}`, { waitUntil: 'networkidle0' })
   await page.waitForSelector('main a[data-house]')
   await page.click('main a[data-house]')
   await page.waitForSelector('main button[data-room]')

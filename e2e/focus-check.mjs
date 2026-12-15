@@ -102,7 +102,7 @@ try {
   step('Design page › Remove room, closed with Cancel: focus goes back to its button', removeInside && removeAfter === removeOpener, `${removeOpener} → ${removeAfter}`)
 
   // The library's layout chooser, by mouse and by keyboard.
-  await page.goto(`${WEB}/library?house=minimalist`, { waitUntil: 'networkidle0' })
+  await page.goto(`${WEB}/samples?house=minimalist`, { waitUntil: 'networkidle0' })
   await until(page, () => document.querySelectorAll('main button[data-room]').length > 0, { label: 'tiles' })
   const chooserOpener = await pressOn('main button[data-room="bedroom"]')
 

@@ -27,6 +27,8 @@ export type Room = {
   photoSetId: string | null
   /** Its 360° photo (API PanoramaResponse), whose views can be saved as its photos; null when it has none. */
   panorama: RoomPanorama | null
+  /** Whether everyone can see its photos in the gallery. */
+  isPublic: boolean
 }
 
 /**

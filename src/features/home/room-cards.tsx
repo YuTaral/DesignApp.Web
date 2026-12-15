@@ -38,7 +38,7 @@ export function RoomCards({ designId }: { designId?: string }) {
           return (
             <li key={room.id} className={cn(wide && "col-span-2 md:col-span-1")}>
               <Link
-                to={ROUTES.library}
+                to={ROUTES.samples}
                 search={{ design: designId, house: undefined }}
                 className={cn("group relative block overflow-hidden rounded-2xl border bg-card shadow-soft outline-none transition-all hover:-translate-y-0.5 hover:shadow-float focus-visible:ring-3 focus-visible:ring-ring/50", wide ? "aspect-[2/1] md:aspect-[3/4]" : "aspect-[3/4]")}
               >

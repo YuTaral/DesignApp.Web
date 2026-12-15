@@ -5,6 +5,7 @@ import { motion } from "motion/react"
 
 import { Reveal } from "@/components/reveal"
 import { Button } from "@/components/ui/button"
+import { GallerySection } from "@/features/home/gallery-section"
 import { RoomShowcase } from "@/features/home/room-showcase"
 import { Marquee } from "@/features/home/marquee"
 import { RoomCards } from "@/features/home/room-cards"
@@ -98,7 +99,7 @@ export function HomePage() {
               </Link>
             </Button>
             <Button size="lg" variant="outline" asChild>
-              <Link to={ROUTES.library} search={{}}>
+              <Link to={ROUTES.samples} search={{}}>
                 <LayoutGridIcon data-icon="inline-start" />
                 Try a sample house
               </Link>
@@ -140,6 +141,10 @@ export function HomePage() {
 
       <Reveal>
         <SampleCarousel designId={target?.id} />
+      </Reveal>
+
+      <Reveal>
+        <GallerySection />
       </Reveal>
 
       {!target && <Reveal>{uploadSection}</Reveal>}

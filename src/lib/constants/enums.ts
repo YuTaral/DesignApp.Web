@@ -8,6 +8,19 @@ export const AI_MODE = { Fake: "Fake", Real: "Real" } as const
 
 export type AiMode = (typeof AI_MODE)[keyof typeof AI_MODE]
 
+/** What a gallery entry is (Domain Constants.GalleryKind): a whole design or one room's photos. */
+export const GALLERY_KIND = { Design: "Design", Room: "Room" } as const
+
+export type GalleryKind = (typeof GALLERY_KIND)[keyof typeof GALLERY_KIND]
+
+/** The orders the gallery lists in (Domain Constants.GallerySort), with how each is shown. */
+export const GALLERY_SORT = { Newest: "Newest", Oldest: "Oldest", Title: "Title" } as const
+
+export type GallerySort = (typeof GALLERY_SORT)[keyof typeof GALLERY_SORT]
+
+/** How each gallery order is shown to the user. */
+export const GALLERY_SORT_NAMES: Record<GallerySort, string> = { Newest: "Newest first", Oldest: "Oldest first", Title: "Title, A to Z" }
+
 /** The kinds of room the builder makes (Domain Constants.RoomType), each with its own common objects. */
 export const ROOM_TYPE = {
   LivingRoom: "LivingRoom", Bedroom: "Bedroom", Kitchen: "Kitchen", Bathroom: "Bathroom",

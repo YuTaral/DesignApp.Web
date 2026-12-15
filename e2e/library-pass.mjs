@@ -26,7 +26,7 @@ try {
   await until(page, () => document.body.innerText.includes('No photo? Try a sample house'), { label: 'sample strip' })
   step('Home shows the sample-house strip and the header link', await hasText('Sample houses'))
   await page.click('::-p-text(No photo? Try a sample house)')
-  await until(page, () => location.pathname === '/library', { label: 'library page' })
+  await until(page, () => location.pathname === '/samples', { label: 'library page' })
   const houses = await page.evaluate(() => fetch('/api/library').then((r) => r.json()))
   const house = houses[0]
 
@@ -113,7 +113,7 @@ try {
 
   // 8. Phone layout: no sideways scrolling.
   await page.setViewport({ width: 390, height: 844 })
-  await page.goto(`${WEB}/library`, { waitUntil: 'networkidle0' })
+  await page.goto(`${WEB}/samples`, { waitUntil: 'networkidle0' })
   await until(page, () => document.querySelectorAll('main a[data-house]').length > 0, { label: 'house cards on phone' })
   const phoneCards = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
 

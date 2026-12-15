@@ -1,9 +1,10 @@
 import { useRef, useState } from "react"
 import { Link, useSearch } from "@tanstack/react-router"
-import { ChevronLeftIcon, ChevronRightIcon, LayoutGridIcon, LogInIcon, MoreHorizontalIcon, PencilIcon, Trash2Icon, TriangleAlertIcon } from "lucide-react"
+import { LayoutGridIcon, LogInIcon, MoreHorizontalIcon, PencilIcon, Trash2Icon, TriangleAlertIcon } from "lucide-react"
 
 import { EmptyState } from "@/components/empty-state"
 import { Page, PageTitle } from "@/components/page"
+import { Pager } from "@/components/pager"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -87,57 +88,22 @@ export function DesignsPage() {
               <DesignCard key={design.id} design={design} />
             ))}
           </CardGrid>
-          {pages > 1 && <Pager page={page} pages={pages} />}
+          {pages > 1 && (
+            <Pager
+              page={page}
+              pages={pages}
+              label="Pages of designs"
+              link={(to, content) => (
+                <Link to={ROUTES.designs} search={{ page: to > 1 ? to : undefined }}>
+                  {content}
+                </Link>
+              )}
+              data-designs-pager
+            />
+          )}
         </>
       )}
     </Page>
-  )
-}
-
-/**
- * The buttons to the previous and next page of designs, around where the list is.
- * @param props.page - The page shown, from 1.
- * @param props.pages - How many there are.
- */
-function Pager({ page, pages }: { page: number; pages: number }) {
-  return (
-    <nav aria-label="Pages of designs" className="mt-8 flex items-center justify-center gap-3" data-designs-pager>
-      <PageLink to={page - 1} disabled={page === 1}>
-        <ChevronLeftIcon data-icon="inline-start" />
-        Previous
-      </PageLink>
-      <p className="text-sm text-muted-foreground tabular-nums" aria-live="polite">
-        Page {page} of {pages}
-      </p>
-      <PageLink to={page + 1} disabled={page === pages}>
-        Next
-        <ChevronRightIcon data-icon="inline-end" />
-      </PageLink>
-    </nav>
-  )
-}
-
-/**
- * A button that opens a page of designs; the first page has a clean address.
- * @param props.to - The page, from 1.
- * @param props.disabled - Whether there is no such page.
- * @param props.children - The label.
- */
-function PageLink({ to, disabled, children }: { to: number; disabled: boolean; children: React.ReactNode }) {
-  if (disabled) {
-    return (
-      <Button variant="outline" disabled>
-        {children}
-      </Button>
-    )
-  }
-
-  return (
-    <Button variant="outline" asChild>
-      <Link to={ROUTES.designs} search={{ page: to > 1 ? to : undefined }}>
-        {children}
-      </Link>
-    </Button>
   )
 }
 

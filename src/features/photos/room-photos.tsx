@@ -6,6 +6,8 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { SwapIn } from "@/components/swap-in"
 import { usePlan } from "@/features/builder/api"
+import { useSetRoomPublic } from "@/features/gallery/api"
+import { ShareToggle } from "@/features/gallery/share-toggle"
 import { PlanPreview } from "@/features/builder/views/plan-preview"
 import type { PhotoTake, Room } from "@/features/rooms/types"
 import { ROUTES } from "@/lib/constants"
@@ -38,6 +40,7 @@ export function RoomPhotos({
   const [shownId, setShownId] = useState<string | null>(null)
   const [view, setView] = useState<RoomView>("photos")
   const plan = usePlan(room.planId ?? undefined)
+  const setPublic = useSetRoomPublic()
   // Only a plan with objects: an automatic room's furniture exists just in its photos.
   const has3d = (plan.data?.items.length ?? 0) > 0
   const views: RoomView[] = ["photos", ...(has3d ? (["3d"] as const) : []), ...(room.panorama ? (["360"] as const) : [])]
@@ -56,6 +59,14 @@ export function RoomPhotos({
         {actions && <div className="flex gap-2 sm:order-last">{actions}</div>}
         <div className="flex flex-wrap gap-2">
           {views.length > 1 && <RoomViewSwitch value={view} options={views} onPick={setView} />}
+          <ShareToggle
+            isPublic={room.isPublic}
+            subject="room"
+            explains="Its photos will be shown."
+            pending={setPublic.isPending}
+            onChange={(isPublic) => setPublic.mutateAsync({ id: room.id, isPublic })}
+            size="sm"
+          />
           {/* As tall as the view switch beside it. */}
           <Button variant="outline" size="sm" className="h-[2.125rem] self-start rounded-xl px-3" asChild>
             <Link to={ROUTES.photos} params={{ roomId: room.id }} data-room-photos-page>

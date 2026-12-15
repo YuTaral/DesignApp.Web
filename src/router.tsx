@@ -5,7 +5,8 @@ import { AppShell } from "@/components/app-shell"
 import { EmptyState } from "@/components/empty-state"
 import { Button } from "@/components/ui/button"
 import { HomePage } from "@/pages/home-page"
-import { BUILD_KIND, BUILD_STEP, LAYOUT, isEnumValue, MESSAGES, ROOM_TYPE, ROUTES } from "@/lib/constants"
+import { BUILD_KIND, BUILD_STEP, GALLERY, GALLERY_KIND, GALLERY_SORT, LAYOUT, isEnumValue, MESSAGES, ROOM_TYPE, ROUTES } from "@/lib/constants"
+import type { GalleryFilters } from "@/features/gallery/api"
 
 /** The site's name, after each page's own name in the browser tab. */
 const SITE = "DesignApp"
@@ -48,7 +49,10 @@ const ForgotPasswordPage = lazyRouteComponent(whileHere(() => import("@/pages/pa
 const ResetPasswordPage = lazyRouteComponent(whileHere(() => import("@/pages/password-pages")), "ResetPasswordPage")
 const DesignsPage = lazyRouteComponent(whileHere(() => import("@/pages/designs-page")), "DesignsPage")
 const DesignPage = lazyRouteComponent(whileHere(() => import("@/pages/design-page")), "DesignPage")
-const LibraryPage = lazyRouteComponent(whileHere(() => import("@/pages/library-page")), "LibraryPage")
+const SamplesPage = lazyRouteComponent(whileHere(() => import("@/pages/samples-page")), "SamplesPage")
+const GalleryPage = lazyRouteComponent(whileHere(() => import("@/pages/gallery-page")), "GalleryPage")
+const GalleryDesignPage = lazyRouteComponent(whileHere(() => import("@/pages/gallery-design-page")), "GalleryDesignPage")
+const GalleryRoomPage = lazyRouteComponent(whileHere(() => import("@/pages/gallery-room-page")), "GalleryRoomPage")
 
 /** A page that failed to load (its code or a render error): says so, with a reload, inside the app shell. */
 function PageFailed() {
@@ -130,11 +134,31 @@ const routeTree = rootRoute.addChildren([
   }),
   createRoute({
     getParentRoute: () => rootRoute,
-    path: ROUTES.library,
+    path: ROUTES.samples,
     validateSearch: (search: Record<string, unknown>) => ({ design: optionalText(search.design), house: optionalText(search.house) }),
     head: () => title("Sample houses"),
-    component: LibraryPage,
+    component: SamplesPage,
   }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: ROUTES.library,
+    // The gallery's search text, filters, order and page, all in the address.
+    validateSearch: (search: Record<string, unknown>): GalleryFilters => {
+      const page = Number(search.page)
+
+      return {
+        q: optionalText(search.q)?.slice(0, GALLERY.maxSearch),
+        kind: isEnumValue(GALLERY_KIND, search.kind) ? search.kind : undefined,
+        roomType: isEnumValue(ROOM_TYPE, search.roomType) ? search.roomType : undefined,
+        sort: isEnumValue(GALLERY_SORT, search.sort) && search.sort !== GALLERY_SORT.Newest ? search.sort : undefined,
+        page: Number.isInteger(page) && page > 1 ? page : undefined,
+      }
+    },
+    head: () => title("Gallery"),
+    component: GalleryPage,
+  }),
+  createRoute({ getParentRoute: () => rootRoute, path: ROUTES.libraryDesign, head: () => title("Gallery"), component: GalleryDesignPage }),
+  createRoute({ getParentRoute: () => rootRoute, path: ROUTES.libraryRoom, head: () => title("Gallery"), component: GalleryRoomPage }),
   createRoute({
     getParentRoute: () => rootRoute,
     path: ROUTES.build,

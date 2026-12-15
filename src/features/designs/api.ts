@@ -22,6 +22,8 @@ export type Design = {
   createdAt: string
   /** When the design or one of its rooms last changed (ISO 8601). */
   updatedAt: string
+  /** Whether everyone can see it in the gallery. */
+  isPublic: boolean
   /** In the order they were added. */
   rooms: DesignRoom[]
 }
