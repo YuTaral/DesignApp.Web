@@ -1,6 +1,7 @@
 import { useRef, useState } from "react"
 
 import { ModeToggle } from "@/components/mode-toggle"
+import { PaintFirst } from "@/components/paint-first"
 import type { Plan } from "../types"
 import { OrbitView } from "./orbit-view"
 import type { OrbitPose } from "../scene/room-orbit"
@@ -24,7 +25,9 @@ export function RoomView({ plan }: { plan: Plan }) {
     <div className="absolute inset-2 flex flex-col gap-1">
       <ModeToggle label="3D camera mode" modes={[...MODES]} value={mode} onPick={setMode} data="camera-mode" />
       <div className="relative min-h-0 flex-1">
-        {mode === "orbit" ? <OrbitView subject={plan} pose={pose} /> : <View3d plan={plan} />}
+        <PaintFirst key={mode} label={mode === "orbit" ? "Opening the orbit view" : "Opening the photo view"}>
+          {mode === "orbit" ? <OrbitView subject={plan} pose={pose} /> : <View3d plan={plan} />}
+        </PaintFirst>
       </div>
     </div>
   )

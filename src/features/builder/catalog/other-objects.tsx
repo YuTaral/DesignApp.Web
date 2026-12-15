@@ -75,7 +75,7 @@ export function OtherObjects({ plan, full, wall }: { plan: Plan; full: boolean; 
 
   return (
     <section className="space-y-2" aria-label="Other objects">
-      <Button className="w-full" disabled={full} onClick={() => show(true)} data-other-objects>
+      <Button variant="outline" className="w-full border-primary dark:border-primary" disabled={full} onClick={() => show(true)} data-other-objects>
         <LayoutGridIcon data-icon="inline-start" />
         Other
       </Button>

@@ -36,6 +36,7 @@ import { ViewStage, ViewTabs, type BuilderView } from "@/features/builder/views/
 import { AI_MODE, BUILD_KIND, BUILDER, MESSAGES, ROOM_TYPE_NAMES, ROUTES } from "@/lib/constants"
 import { useFloors } from "@/features/floors/api"
 import { LoaderCard } from "@/components/loader-card"
+import { PaintFirst } from "@/components/paint-first"
 import { SwatchFan } from "@/components/swatch-fan"
 
 
@@ -288,9 +289,13 @@ function Builder({ plan }: { plan: Plan }) {
                 )}
               </div>
             ) : view === "wall" ? (
-              <WallView plan={plan} wall={wall} onWall={showWall} />
+              <PaintFirst label="Opening the wall view">
+                <WallView plan={plan} wall={wall} onWall={showWall} />
+              </PaintFirst>
             ) : view === "ceiling" ? (
-              <View3d plan={plan} tilt={BUILDER.scene.ceilingTilt} />
+              <PaintFirst label="Opening the ceiling view">
+                <View3d plan={plan} tilt={BUILDER.scene.ceilingTilt} />
+              </PaintFirst>
             ) : (
               <RoomView key={plan.id} plan={plan} />
             )}

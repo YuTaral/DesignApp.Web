@@ -2,6 +2,8 @@ import { useRef } from "react"
 import { CameraIcon } from "lucide-react"
 import { toast } from "sonner"
 
+import { cn } from "cn"
+
 import { useAccount } from "@/features/account/api"
 import { Button } from "@/components/ui/button"
 import { LIMITS, MESSAGES } from "@/lib/constants"
@@ -51,7 +53,7 @@ export function UploadProductButton({ className, onPicked }: { className?: strin
 
   return (
     <>
-      <Button className={className} onClick={choose} data-upload-product>
+      <Button variant="outline" className={cn("border-primary dark:border-primary", className)} onClick={choose} data-upload-product>
         <CameraIcon data-icon="inline-start" />
         Upload
       </Button>
