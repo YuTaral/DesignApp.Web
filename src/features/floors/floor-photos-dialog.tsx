@@ -44,7 +44,7 @@ function RoomLook({ plan }: { plan: Plan }) {
   return (
     <>
       <DialogHeader>
-        <DialogTitle className="truncate pr-8">{plan.name || ROOM_TYPE_NAMES[plan.roomType]}</DialogTitle>
+        <DialogTitle className="truncate pr-10">{plan.name || ROOM_TYPE_NAMES[plan.roomType]}</DialogTitle>
         <DialogDescription>
           {plan.width} × {plan.length} {t("unit.m")}
         </DialogDescription>

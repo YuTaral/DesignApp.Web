@@ -87,8 +87,14 @@ function DialogContent({
         {children}
         {closable && (
           <DialogPrimitive.Close asChild>
-            <Button variant="ghost" size="icon-sm" className="absolute top-4 right-4">
-              <XIcon />
+            <Button
+              variant="ghost"
+              size="icon"
+              title={t("builder.close")}
+              className="absolute top-3.5 right-3.5 size-8 rounded-full text-muted-foreground transition-colors after:absolute after:-inset-1.5 after:content-[''] hover:bg-foreground/10 hover:text-foreground active:scale-95 dark:hover:bg-foreground/15"
+              data-dialog-close
+            >
+              <XIcon className="size-4.5" />
               <span className="sr-only">{t("builder.close")}</span>
             </Button>
           </DialogPrimitive.Close>
@@ -100,7 +106,7 @@ function DialogContent({
 
 /** Top area for the title and description. Takes the props of the underlying element. */
 function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="dialog-header" className={cn("flex flex-col gap-1.5 pr-8", className)} {...props} />
+  return <div data-slot="dialog-header" className={cn("flex flex-col gap-1.5 pr-10", className)} {...props} />
 }
 
 /**

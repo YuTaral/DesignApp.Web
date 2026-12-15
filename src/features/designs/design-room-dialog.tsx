@@ -17,7 +17,7 @@ export function DesignRoomDialog({ room, label, onClose }: { room: DesignRoom | 
     <Dialog open={room !== null} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-4xl" data-design-room-dialog>
         <DialogHeader>
-          <DialogTitle className="truncate pr-8">{label}</DialogTitle>
+          <DialogTitle className="truncate pr-10">{label}</DialogTitle>
           <DialogDescription className="sr-only">{t("designs.theRoomSPhotos")}</DialogDescription>
         </DialogHeader>
         {room && <RoomLook key={room.roomId} room={room} />}
