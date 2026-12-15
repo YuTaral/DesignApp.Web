@@ -3,7 +3,8 @@ import { paletteGuide, type PhotoColors } from "../photo/photo-palettes"
 import { automaticGuide, generatePanorama, generateRoom } from "../api"
 import type { Plan, PlanShot, RunPhoto } from "../types"
 import { panoramaSpot, panoramaStartYaw } from "../scene/panorama-spot"
-import { objectBoxes, renderGuide, renderMaskPng, renderPanorama } from "../scene/scene-3d"
+import { objectBoxes, renderMaskPng } from "../scene/masks-3d"
+import { renderGuide, renderPanorama } from "../scene/renders-3d"
 
 /** Resolve after flushing dimensions. Only automatic views receive temporary furniture. */
 async function photoScene(plan: Plan, look: PhotoLook, palette?: PhotoColors) {

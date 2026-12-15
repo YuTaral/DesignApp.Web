@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react"
-import { useIsMutating, useQueryClient } from "@tanstack/react-query"
+import { useMemo, useState } from "react"
+import { useIsMutating } from "@tanstack/react-query"
 import { Link, useParams, useRouterState } from "@tanstack/react-router"
 import { ImageOffIcon, LayersIcon, LogInIcon } from "lucide-react"
 import { toast } from "sonner"
@@ -13,17 +13,19 @@ import { useAccount } from "@/features/account/api"
 import { useSetRoomPublic } from "@/features/gallery/api"
 import { ShareToggle } from "@/features/gallery/share-toggle"
 import { usePlan } from "@/features/builder/api"
-import { BuildFromPhotoButton } from "@/features/builder/photo/build-from-photo"
 import { useDesign } from "@/features/designs/api"
 import { useFloors } from "@/features/floors/api"
 import { ConfirmDialog } from "@/features/designs/components"
 import { ChangeOption, ChooseOption, DeleteOption, DescribeOption } from "@/features/photos/photo-options"
 import { PanoramaViewer } from "@/features/photos/panorama-viewer"
+import { PhotoOnly } from "@/features/photos/photo-only"
 import { PhotoViewer } from "@/features/photos/photo-viewer"
+import { useChooseTake } from "@/features/photos/use-choose-take"
+import { useSaveToPlanDesign } from "@/features/photos/use-save-to-plan-design"
 import { RoomViewSwitch, type RoomView } from "@/features/photos/room-view-switch"
 import { LoaderCard } from "@/components/loader-card"
-import { chooseRoomTake, saveRoomToPlanDesign, useDeleteTake, useRoom, useRoomTakes } from "@/features/rooms/api"
-import { apiUrl, errorMessage } from "@/lib/api"
+import { useDeleteTake, useRoom, useRoomTakes } from "@/features/rooms/api"
+import { errorMessage } from "@/lib/api"
 import { MESSAGES, QUERY_KEYS, ROOM_TYPE_NAMES, ROUTES } from "@/lib/constants"
 
 /**
@@ -36,7 +38,6 @@ import { MESSAGES, QUERY_KEYS, ROOM_TYPE_NAMES, ROUTES } from "@/lib/constants"
  */
 export function PhotosPage() {
   const { roomId } = useParams({ from: ROUTES.photos })
-  const queryClient = useQueryClient()
   const here = useRouterState({ select: (state) => state.location.href })
   const signedIn = useAccount().data?.signedIn === true
   const room = useRoom(roomId)
@@ -48,58 +49,21 @@ export function PhotosPage() {
   const [shownId, setShownId] = useState<string | null>(null)
   // The photos, or the room's 360° photo to look around and save views of.
   const [view, setView] = useState<RoomView>("photos")
-  const [choosing, setChoosing] = useState(false)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   const deleteTake = useDeleteTake(roomId)
   const setPublic = useSetRoomPublic()
   const changing = useIsMutating({ mutationKey: QUERY_KEYS.roomTakeChange(roomId) }) > 0
-  const saving = useRef(false)
   const list = useMemo(() => takes.data ?? [], [takes.data])
   const index = Math.max(0, list.findIndex((t) => t.id === (shownId ?? room.data?.chosenTakeId)))
   const shown = list[index]
+  const { choosing, choose } = useChooseTake(roomId, shown)
   const inDesign = design.data?.rooms.some((r) => r.roomId === roomId) ?? false
 
   const show = (position: number) => {
     setShownId(list[position]?.id ?? null)
   }
 
-  /** Makes the photo shown the room's photo. */
-  const choose = async () => {
-    if (!shown) {
-      return
-    }
-
-    setChoosing(true)
-
-    try {
-      const chosen = await chooseRoomTake(roomId, shown.id)
-
-      queryClient.setQueryData(QUERY_KEYS.room(roomId), chosen)
-      void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.designs })
-      toast.success(MESSAGES.roomPhotoChosen)
-    } catch (error) {
-      toast.error(errorMessage(error))
-    } finally {
-      setChoosing(false)
-    }
-  }
-
-  // A guest's photos go into the plan's design once they sign in (a signed-in user's went there as they were made, so
-  // this only runs again when that design was deleted or was full).
-  useEffect(() => {
-    if (!signedIn || !room.data?.planId || !plan.data || design.isLoading || inDesign || saving.current) {
-      return
-    }
-
-    saving.current = true
-    saveRoomToPlanDesign(roomId)
-      .then(() => {
-        void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.plan(plan.data.id) })
-        void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.designs })
-        toast.success(MESSAGES.savedToPlanDesign)
-      })
-      .catch((error: unknown) => toast.error(errorMessage(error)))
-  }, [signedIn, room.data?.planId, plan.data, design.isLoading, inDesign, roomId, queryClient])
+  useSaveToPlanDesign(roomId, signedIn, room.data?.planId, plan.data, design.isLoading, inDesign)
 
   if (room.isError || takes.isError) {
     return (
@@ -120,16 +84,7 @@ export function PhotosPage() {
   // A room with only its own photo (an upload, a sample room) has nothing to choose from: it can be built in 3D.
   if (room.data && takes.data?.length === 0) {
     return (
-      <div className="mx-auto flex w-full max-w-3xl flex-col items-center gap-5 px-4 py-10 text-center sm:px-6" data-photo-only>
-        <img src={apiUrl(room.data.photoUrl)} alt="" className="max-h-[60dvh] w-full rounded-2xl border bg-muted object-contain shadow-soft" />
-        <div className="space-y-1.5">
-          <h1 className="text-3xl font-semibold tracking-tight">Build this room in 3D</h1>
-          <p className="text-pretty text-muted-foreground">
-            The AI reads the photo into a 3D plan you can rearrange, refurnish and restyle, then photograph again.
-          </p>
-        </div>
-        <BuildFromPhotoButton roomId={room.data.id} size="lg" />
-      </div>
+      <PhotoOnly room={room.data} />
     )
   }
 

@@ -6,7 +6,8 @@ import { BUILDER, ITEM_SHAPE } from "@/lib/constants"
 import type { Plan, PlanItem } from "../types"
 import { hasParts, isWallItem, isWallShape, legSide } from "../room/builder-store"
 import { isCeilingLight } from "../room/lights"
-import { dispose, objectModel, openingWallModel } from "./scene-3d"
+import { dispose } from "./room-shell-3d"
+import { objectModel, openingWallModel } from "./objects-3d"
 
 const MODULE_OUTLINE = "#C76C42"
 

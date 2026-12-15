@@ -1,18 +1,17 @@
 import { useEffect, useState } from "react"
 import { Link, useNavigate, useParams, useSearch } from "@tanstack/react-router"
-import { AlertTriangleIcon, CheckIcon, ImageIcon, RulerIcon } from "lucide-react"
+import { AlertTriangleIcon } from "lucide-react"
 import { toast } from "sonner"
 import { cn } from "cn"
 
 import { EmptyState } from "@/components/empty-state"
-import { Breadcrumbs } from "@/components/breadcrumbs"
 import { Button } from "@/components/ui/button"
 import { useDiscardUnfinished } from "@/features/builder/hooks/use-discard-unfinished"
 import { useDesign } from "@/features/designs/api"
 import { ConfirmDialog } from "@/features/designs/components"
 import { usePlan } from "@/features/builder/api"
 import type { Plan } from "@/features/builder/types"
-import { isWallItem, useBuilderStore } from "@/features/builder/room/builder-store"
+import { useBuilderStore } from "@/features/builder/room/builder-store"
 import { useProductImages } from "@/features/products/api"
 import { ProductNav, ProductScreen } from "@/features/products/product-screen"
 import { useProductSession } from "@/features/products/product-session"
@@ -24,20 +23,14 @@ import { usePhotoAi } from "@/features/builder/hooks/use-photo-ai"
 import { useAutosave } from "@/features/builder/hooks/use-autosave"
 import { usePanoramaMaker, usePhotoMaker } from "@/features/builder/hooks/use-photo-makers"
 import { Inspector } from "@/features/builder/inspector/inspector"
-import { PlanCanvas } from "@/features/builder/views/plan-canvas"
-import { UndoButtons } from "@/features/builder/views/undo-buttons"
-import { ViewHint } from "@/features/builder/views/view-hint"
-import { View3d } from "@/features/builder/views/view-3d"
-import { RoomView } from "@/features/builder/views/room-view"
-import { ViewChoice } from "@/features/builder/views/view-choice"
 import { useBuilderShortcuts } from "@/features/builder/hooks/use-builder-shortcuts"
-import { WallView } from "@/features/builder/views/wall-view"
-import { ViewStage, ViewTabs, type BuilderView } from "@/features/builder/views/view-tabs"
-import { AI_MODE, BUILD_KIND, BUILDER, MESSAGES, ROOM_TYPE_NAMES, ROUTES } from "@/lib/constants"
+import { useBuilderView } from "@/features/builder/hooks/use-builder-view"
+import { BuilderHeader } from "@/features/builder/views/builder-header"
+import { BuilderToolbar } from "@/features/builder/views/builder-toolbar"
+import { ViewArea } from "@/features/builder/views/view-area"
+import { AI_MODE, MESSAGES, ROUTES } from "@/lib/constants"
 import { useFloors } from "@/features/floors/api"
 import { LoaderCard } from "@/components/loader-card"
-import { PaintFirst } from "@/components/paint-first"
-import { SwatchFan } from "@/components/swatch-fan"
 
 
 /**
@@ -96,10 +89,7 @@ function Builder({ plan }: { plan: Plan }) {
   const signedIn = useAccount().data?.signedIn === true
   const design = useDesign(signedIn ? (floor?.designId ?? plan.designId ?? undefined) : undefined).data
   const leaving = useDiscardUnfinished(plan.id)
-  const [view, setView] = useState<BuilderView>("plan")
-  // Room shape mode on the plan: the walls are edited instead of the objects.
-  const [shaping, setShaping] = useState(false)
-  const [wall, setWall] = useState<number>(plan.view)
+  const { view, wall, shaping, setShaping, open, showWall, select, opening } = useBuilderView(plan)
   const { automatic } = useSearch({ from: ROUTES.plan })
   // Saved rooms keep only their latest photos, so new ones replace any there are.
   const replacing = usePlanSummaries(signedIn).data?.some((p) => p.id === plan.id && p.photos > 0) === true
@@ -130,52 +120,6 @@ function Builder({ plan }: { plan: Plan }) {
 
   // Copy, paste, duplicate, delete and deselect by keyboard; off while the photo dialog is open.
   useBuilderShortcuts(asking || onUploadPage)
-  const { selected, select } = useBuilderStore()
-  const opening = plan.items[selected]
-  const openingWall = opening && isWallItem(opening) ? opening.wall : null
-
-  // Choosing a window or door shows its wall, where it is placed exactly (adjusted while rendering, when the
-  // selection changes).
-  const [shownFor, setShownFor] = useState({ selected, wall: openingWall })
-
-  if (shownFor.selected !== selected || shownFor.wall !== openingWall) {
-    setShownFor({ selected, wall: openingWall })
-
-    if (openingWall !== null) {
-      setWall(openingWall)
-      setView("wall")
-    }
-  }
-
-  /**
-   * Opens a tab; on the Wall tab an object selected on the floor is let go, so the right column shows the wall's.
-   * @param next - The tab.
-   */
-  const open = (next: BuilderView) => {
-    if ((next === "wall" && opening && !isWallItem(opening)) || (next === "ceiling" && opening)) {
-      select(-1)
-    }
-
-    // Room shape mode belongs to the plan: coming back (as Add a floor area in 3D does) shows the objects.
-    if (next !== "plan") {
-      setShaping(false)
-    }
-
-    setView(next)
-  }
-
-  /**
-   * Shows another wall; a window or door selected on the wall left behind is let go.
-   * @param next - The wall.
-   */
-  const showWall = (next: number) => {
-    if (openingWall !== null && openingWall !== next) {
-      select(-1)
-    }
-
-    setWall(next)
-  }
-
   return (
     <>
     <ConfirmDialog
@@ -197,110 +141,20 @@ function Builder({ plan }: { plan: Plan }) {
       </aside>
 
       <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <Breadcrumbs trailing>
-            {design ? (
-              <Link to={ROUTES.designs}>My designs</Link>
-            ) : (
-              <Link to={ROUTES.build} search={{ kind: BUILD_KIND.Room }} data-builder-back={floor ? undefined : ""}>
-                Builder
-              </Link>
-            )}
-            {design && (
-              <Link to={ROUTES.design} params={{ designId: design.id }} data-builder-back={floor ? undefined : ""}>
-                {design.name}
-              </Link>
-            )}
-            {floor && (
-              <Link to={ROUTES.design} params={{ designId: floor.designId }} search={{ floor: floor.id }} data-builder-back="">
-                {floor.name}
-              </Link>
-            )}
-          </Breadcrumbs>
-          <h1 className="min-w-0 truncate font-sans text-sm font-medium tracking-normal">
-            {plan.name || ROOM_TYPE_NAMES[plan.roomType]} · {plan.width} × {plan.length} m
-          </h1>
-          {/* A fixed width, so "Saving…", "Saved" and "Not saved" don't move the buttons beside it under the pointer. */}
-          <span
-            className={cn("flex w-20 shrink-0 items-center gap-1 text-xs", failed || gone ? "text-destructive" : "text-muted-foreground")}
-            aria-live="polite"
-            data-save-state={gone ? "gone" : failed ? "failed" : saving ? "saving" : "saved"}
-          >
-            {failed || gone ? (
-              <AlertTriangleIcon className="size-3" aria-hidden />
-            ) : saving ? (
-              <SwatchFan className="size-3.5" />
-            ) : (
-              <CheckIcon className="size-3" aria-hidden />
-            )}
-            {gone ? "Deleted" : failed ? "Not saved" : saving ? "Saving…" : "Saved"}
-          </span>
-        </div>
-        {/*
-          Centred rows: the view's hint, undo and redo, Room shape (on the plan only) and Generate photo, then the tabs
-          under them, right over the view. On a phone Room shape shows only its icon, so the row stays one line and the
-          tabs don't move when it comes and goes.
-        */}
-        <div className="flex flex-col items-center gap-2">
-          <div className="flex flex-wrap items-center justify-center gap-2">
-            <ViewHint focus={view === "plan" && shaping ? "shape" : view} />
-            <UndoButtons />
-            {view === "plan" && (
-              <Button
-                variant={shaping ? "default" : "outline"}
-                aria-pressed={shaping}
-                data-shape-toggle
-                onClick={() => {
-                  select(-1)
-                  setShaping(!shaping)
-                }}
-              >
-                <RulerIcon data-icon="inline-start" />
-                <span className="max-sm:sr-only">{shaping ? "Done shaping" : "Room shape"}</span>
-              </Button>
-            )}
-            <Button disabled={!autoDesign && plan.items.length === 0} onClick={() => setAsking(true)}>
-              <ImageIcon data-icon="inline-start" />
-              Generate photo
-            </Button>
-          </div>
-          <ViewTabs view={view} onOpen={open} />
-        </div>
+        <BuilderHeader plan={plan} design={design} floor={floor} saving={saving} failed={failed} gone={gone} />
+        <BuilderToolbar
+          view={view}
+          shaping={shaping}
+          canGenerate={autoDesign || plan.items.length > 0}
+          onShaping={() => {
+            select(-1)
+            setShaping(!shaping)
+          }}
+          onOpen={open}
+          onGenerate={() => setAsking(true)}
+        />
         {/* The 3D view needs room for its 4:3 picture and the choices under it, which wrap on a phone. */}
-        <div className={cn("relative min-h-80 flex-1 overflow-hidden rounded-2xl border bg-muted/40 p-2 shadow-soft lg:min-h-0", (view === "3d" || view === "ceiling") && "min-h-[28rem]", view === "3d" && "max-[430px]:min-h-[32rem]")}>
-          <ViewStage view={view}>
-            {view === "plan" ? (
-              // The plan, and under it the view the photo takes (marked on the plan), as under the 3D view.
-              <div className="flex size-full flex-col gap-3">
-                <div className="min-h-0 flex-1">
-                  <PlanCanvas
-                    plan={plan}
-                    shaping={shaping}
-                    onWall={(next) => {
-                      showWall(next)
-                      open("wall")
-                    }}
-                  />
-                </div>
-                {!shaping && (
-                  <div className="pb-2" data-plan-view-choice>
-                    <ViewChoice plan={plan} place="view" />
-                  </div>
-                )}
-              </div>
-            ) : view === "wall" ? (
-              <PaintFirst label="Opening the wall view">
-                <WallView plan={plan} wall={wall} onWall={showWall} />
-              </PaintFirst>
-            ) : view === "ceiling" ? (
-              <PaintFirst label="Opening the ceiling view">
-                <View3d plan={plan} tilt={BUILDER.scene.ceilingTilt} />
-              </PaintFirst>
-            ) : (
-              <RoomView key={plan.id} plan={plan} />
-            )}
-          </ViewStage>
-        </div>
+        <ViewArea plan={plan} view={view} wall={wall} shaping={shaping} onWall={showWall} onOpen={open} />
         <p className="text-xs text-muted-foreground">
           {autoDesign ? "Automatic design adds furniture to the photos. Place an object to use your own 3D layout instead."
             : plan.items.length === 0 ? "Add furniture to save a view of the room."

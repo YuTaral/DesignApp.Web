@@ -20,7 +20,7 @@ import { PHOTO_PALETTES, type PhotoColors } from "./photo-palettes"
 import { PhotoResults, type PhotoResult } from "./photo-results"
 import { PhotoStyleChoice } from "./photo-style-choice"
 import { cameraPlaces, cameraSpotOf, walls } from "../room/room-outline"
-import { drawViewPictures } from "../scene/scene-3d"
+import { drawViewPictures } from "../scene/renders-3d"
 import { ViewPicker } from "../views/view-picker"
 
 /**
