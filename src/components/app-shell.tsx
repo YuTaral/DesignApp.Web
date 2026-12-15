@@ -1,5 +1,5 @@
 import { HeadContent, Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router"
-import { HouseIcon, LayoutGridIcon, LogInIcon, LogOutIcon, MenuIcon, UserRoundIcon, RulerIcon, ImagesIcon } from "lucide-react"
+import { LayoutGridIcon, LogInIcon, LogOutIcon, MenuIcon, UserRoundIcon, RulerIcon, ImagesIcon } from "lucide-react"
 import { toast } from "sonner"
 
 import { BusyOverlay } from "@/components/busy-overlay"
@@ -22,7 +22,6 @@ import { MESSAGES, ROUTES } from "@/lib/constants"
 
 /** The main pages, in the header (and its phone menu) and the footer. */
 const NAV = [
-  { to: ROUTES.home, label: "Home", icon: HouseIcon, exact: true },
   { to: ROUTES.library, label: "Gallery", icon: ImagesIcon, exact: false },
   { to: ROUTES.build, label: "Builder", icon: RulerIcon, exact: false },
   { to: ROUTES.designs, label: "My designs", icon: LayoutGridIcon, exact: false },

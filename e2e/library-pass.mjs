@@ -24,7 +24,7 @@ try {
   // 1. The home page leads to the library.
   await page.goto(WEB, { waitUntil: 'networkidle0' })
   await until(page, () => document.body.innerText.includes('No photo? Try a sample house'), { label: 'sample strip' })
-  step('Home shows the sample-house strip and the header link', await hasText('Sample houses'))
+  step('Home shows the sample-house strip', await hasText('No photo? Try a sample house'))
   await page.click('::-p-text(No photo? Try a sample house)')
   await until(page, () => location.pathname === '/samples', { label: 'library page' })
   const houses = await page.evaluate(() => fetch('/api/library').then((r) => r.json()))

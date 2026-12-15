@@ -8,9 +8,6 @@ import { Button } from "@/components/ui/button"
 import { GallerySection } from "@/features/home/gallery-section"
 import { RoomShowcase } from "@/features/home/room-showcase"
 import { Marquee } from "@/features/home/marquee"
-import { RoomCards } from "@/features/home/room-cards"
-import { SampleCarousel } from "@/features/home/sample-carousel"
-import { StatRow } from "@/features/home/stat-row"
 import { PhotoStart } from "@/features/builder/photo/photo-start"
 import { TargetBanner } from "@/features/designs/target-banner"
 import { useTargetDesign } from "@/features/designs/use-target-design"
@@ -130,18 +127,6 @@ export function HomePage() {
           </motion.div>
         ))}
       </section>
-
-      <Reveal>
-        <StatRow />
-      </Reveal>
-
-      <Reveal>
-        <RoomCards designId={target?.id} />
-      </Reveal>
-
-      <Reveal>
-        <SampleCarousel designId={target?.id} />
-      </Reveal>
 
       <Reveal>
         <GallerySection />
