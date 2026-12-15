@@ -1,14 +1,27 @@
 import { BUILDER, ITEM_FORM, ITEM_SHAPE } from "@/lib/constants"
+import { t } from "@/lib/i18n"
 import type { PlanItem } from "../types"
 
 /** The independently selectable outlines for a tabletop. Older catalog shapes are resolved below. */
 export const TABLE_TOP_NAMES = {
-  [ITEM_FORM.Rectangular]: "Rectangle",
-  [ITEM_FORM.Square]: "Square",
-  [ITEM_FORM.Circular]: "Circle",
-  [ITEM_FORM.Oval]: "Oval",
-  [ITEM_FORM.Hexagonal]: "Hexagon",
-  [ITEM_FORM.Octagonal]: "Octagon",
+  get [ITEM_FORM.Rectangular]() {
+    return t("builder.tableRectangle")
+  },
+  get [ITEM_FORM.Square]() {
+    return t("builder.tableSquare")
+  },
+  get [ITEM_FORM.Circular]() {
+    return t("builder.tableCircle")
+  },
+  get [ITEM_FORM.Oval]() {
+    return t("builder.tableOval")
+  },
+  get [ITEM_FORM.Hexagonal]() {
+    return t("builder.tableHexagon")
+  },
+  get [ITEM_FORM.Octagonal]() {
+    return t("builder.tableOctagon")
+  },
 } as const
 
 /** A tabletop outline a user can choose independently of the catalog variant. */
@@ -53,7 +66,7 @@ export function tableDisplayLabel(item: Pick<PlanItem, "label" | "form">) {
 export function tableTopName(item: TableOutline) {
   const form = tableTopForm(item)
 
-  return form === ITEM_FORM.LShaped ? "L-shaped" : TABLE_TOP_NAMES[form]
+  return form === ITEM_FORM.LShaped ? t("builder.lShaped") : TABLE_TOP_NAMES[form]
 }
 
 /** The explicit shapes that stay square or circular when resized. */

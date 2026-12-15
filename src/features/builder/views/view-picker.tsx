@@ -7,7 +7,7 @@ import { MESSAGES, VIEW_CORNER_NAMES } from "@/lib/constants"
 import type { Plan, PlanShot } from "../types"
 import { keyOf, viewName, type Picture } from "../scene/generate-views"
 import { wallName, walls } from "../room/room-outline"
-import { t } from "@/lib/i18n"
+import { t, tn } from "@/lib/i18n"
 
 /**
  * The Generate photo screen's views: a small picture of each, grouped by wall, to pick one or more of; a blocked view
@@ -75,7 +75,7 @@ export function ViewPicker({
       <div className={cn("grid gap-x-4 gap-y-3 sm:grid-cols-2", failed && "hidden")}>
         {walls(plan).map((wall) => (
           <div key={wall.index} className="space-y-1.5" data-view-wall={wall.index}>
-            <p className="text-xs font-medium text-muted-foreground">Looking at the {wallName(plan, wall.index).toLowerCase()}</p>
+            <p className="text-xs font-medium text-muted-foreground">{t("builder.viewsLookingAtWall", { wall: wallName(plan, wall.index).toLowerCase() })}</p>
             <div className="grid grid-cols-3 gap-2">
               {shots
                 .filter((shot) => shot.view === wall.index)
@@ -113,7 +113,7 @@ function ViewTile({ plan, picture, on, onToggle }: { plan: Plan; picture: Pictur
       type="button"
       role="checkbox"
       aria-checked={on}
-      aria-label={`${viewName(plan, picture.shot)}${picture.blocking ? `, blocked by the ${picture.blocking.label}` : ""}`}
+      aria-label={`${viewName(plan, picture.shot)}${picture.blocking ? t("builder.blockedBy", { name: tn(picture.blocking.label) }) : ""}`}
       data-view-pick={keyOf(picture.shot)}
       onClick={onToggle}
       className={cn(
@@ -131,7 +131,7 @@ function ViewTile({ plan, picture, on, onToggle }: { plan: Plan; picture: Pictur
         {picture.blocking && (
           <span
             className="absolute inset-x-0 bottom-0 flex items-center gap-1 bg-black/65 px-1.5 py-0.5 text-[11px] leading-tight text-amber-300"
-            title={t("builder.blocking", { label: picture.blocking.label })}
+            title={t("builder.blocking", { label: tn(picture.blocking.label) })}
             data-view-blocked-badge
           >
             <AlertTriangleIcon className="size-3 shrink-0" aria-hidden />

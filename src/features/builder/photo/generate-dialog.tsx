@@ -294,7 +294,7 @@ export function GenerateDialog({
                 <div className="h-full rounded-full bg-primary transition-[width] duration-700 ease-out" style={{ width: `${total ? (readyCount / total) * 100 : 0}%` }} />
               </div>
               <p className="shrink-0 text-xs font-medium text-muted-foreground tabular-nums" role="status" data-results-count>
-                {readyCount} of {total} ready
+                {t("builder.readyOfTotal", { ready: readyCount, total })}
               </p>
             </div>
             <PhotoResults photos={results} />

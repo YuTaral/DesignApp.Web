@@ -7,7 +7,7 @@ import type { Plan } from "../types"
 import { useBuilderStore } from "../room/builder-store"
 import { isCeilingLight } from "../room/lights"
 import { extent, fitInside } from "../room/room-outline"
-import { t } from "@/lib/i18n"
+import { t, tn } from "@/lib/i18n"
 
 /**
  * The room's ceiling lights in the Ceiling tab: each one by name (clicking it selects it, to change it here or drag it on
@@ -46,7 +46,7 @@ export function CeilingLightList({ plan, heading = true }: { plan: Plan; heading
               onClick={() => select(index)}
               data-ceiling-light={index}
             >
-              {item.label}
+              {tn(item.label)}
             </Button>
           ))}
         </div>

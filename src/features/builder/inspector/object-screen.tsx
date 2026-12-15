@@ -29,7 +29,7 @@ import { nearestWall, wallLength, wallName, wallPoint } from "../room/room-outli
 import { hasCustomTableTop, hasEqualTableSides, hasTableTop, TABLE_TOP_NAMES, tableDisplayLabel, tableTopForm, type TableTopForm } from "../room/table-top"
 import { backsplashTilePattern } from "../room/tile-pattern"
 import { WorktopFields } from "./worktop-fields"
-import { t } from "@/lib/i18n"
+import { t, tn } from "@/lib/i18n"
 
 /** The plan item an edit changes, which of its catalog variants it is, and what saves the draft. */
 export type EditSource = { item: PlanItem; variantIndex: number; onSave: (item: PlanItem) => void }
@@ -89,7 +89,8 @@ export function ObjectScreen({ plan, object, wall, edit, onClose }: {
   const material = draft.material ?? ""
   const materials = [...new Set([...(variant?.materials ?? object?.materials ?? []), ...(material ? [material] : [])])]
   const displayLabel = tableDisplayLabel(draft)
-  const name = displayLabel.charAt(0).toUpperCase() + displayLabel.slice(1)
+  const shown = tn(displayLabel)
+  const name = shown.charAt(0).toUpperCase() + shown.slice(1)
   const maxWidth = edit && draft.wall != null ? Math.round(wallLength(plan, draft.wall)) : BUILDER.item.max
   const maxHeight = edit && onWall ? Math.round(plan.height * 100) : BUILDER.item.max
   const update = (change: Partial<PlanItem>) => {
@@ -174,7 +175,7 @@ export function ObjectScreen({ plan, object, wall, edit, onClose }: {
         { photoInstructions: note.trim() || null, decorations: draft.decorations ?? [], ...(draft.kitchen ? { kitchen: draft.kitchen, worktop: draft.worktop } : {}) })
 
       if (onWall) {
-        toast.success(MESSAGES.wallItemAdded(variant.label, wallName(plan, wall)))
+        toast.success(MESSAGES.wallItemAdded(tn(variant.label), wallName(plan, wall)))
       }
     }
 
@@ -190,7 +191,7 @@ export function ObjectScreen({ plan, object, wall, edit, onClose }: {
             <NativeSelect aria-label={t("builder.type")} title={kitchen ? t("builder.pickingReplaces") : undefined} value={variant.key} onChange={(event) => choose(event.target.selectedIndex)}>
               {variants.map((v) => (
                 <option key={v.key} value={v.key} data-object-type={v.key}>
-                  {v.name} · {v.width} × {isWallShape(v.shape) ? v.height : v.depth} {t("unit.cm")}
+                  {tn(v.name)} · {v.width} × {isWallShape(v.shape) ? v.height : v.depth} {t("unit.cm")}
                 </option>
               ))}
             </NativeSelect>
@@ -201,7 +202,7 @@ export function ObjectScreen({ plan, object, wall, edit, onClose }: {
           {object ? (
             <NativeSelect aria-label={t("builder.material")} value={material} onChange={(event) => update(pickedMaterial(event.target.value))}>
               <option value="">{t("builder.none")}</option>
-              {materials.map((made) => <option key={made} value={made}>{made}</option>)}
+              {materials.map((made) => <option key={made} value={made}>{tn(made)}</option>)}
             </NativeSelect>
           ) : (
             <Input aria-label={t("builder.material")} value={material} maxLength={BUILDER.materialLength} onChange={(event) => update({ material: event.target.value })} />
@@ -260,7 +261,7 @@ export function ObjectScreen({ plan, object, wall, edit, onClose }: {
 
   const steps = [
     {
-      title: kitchen ? "Layout" : "Design",
+      title: kitchen ? t("builder.stepLayout") : t("builder.design"),
       body: (
         <>
           {edit && (
@@ -279,7 +280,7 @@ export function ObjectScreen({ plan, object, wall, edit, onClose }: {
 
   if (kitchen) {
     steps.push({
-      title: "Units",
+      title: t("builder.stepUnits"),
       body: (
         <KitchenFields layout={kitchen} color={draft.color} height={draft.height} maxWidth={maxWidth}
           selected={pickedModules} onPick={pickModule} onSelect={setPickedModules}
@@ -288,7 +289,7 @@ export function ObjectScreen({ plan, object, wall, edit, onClose }: {
     })
   } else if (draft.shape === ITEM_SHAPE.Window) {
     steps.push({
-      title: "Curtains",
+      title: t("builder.stepCurtains"),
       body: (
         <fieldset className="min-w-0 space-y-2 rounded-xl border px-3 py-2">
           <legend className="px-1 text-sm font-medium">{t("builder.curtainsAmpBlinds")}</legend>
@@ -299,7 +300,7 @@ export function ObjectScreen({ plan, object, wall, edit, onClose }: {
   }
 
   steps.push({
-    title: kitchen ? "Finishes" : "Details",
+    title: kitchen ? t("builder.stepFinishes") : t("builder.details"),
     body: (
       <>
         {kitchen && (
@@ -316,7 +317,7 @@ export function ObjectScreen({ plan, object, wall, edit, onClose }: {
     ),
   })
 
-  const title = edit ? t("builder.editLabel", { label: table ? displayLabel : edit.item.label }) : t("builder.addLabel", { label: withArticle(displayLabel) })
+  const title = edit ? t("builder.editLabel", { label: tn(table ? displayLabel : edit.item.label) }) : t("builder.addLabel", { label: withArticle(tn(displayLabel)) })
   const actions = (
     <>
       {kitchen && (

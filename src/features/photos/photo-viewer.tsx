@@ -149,7 +149,7 @@ export function PhotoViewer({
     <figure ref={rootRef} className="flex min-h-0 min-w-0 flex-col gap-2" data-photo-viewer>
       <figcaption className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
         <span className="tabular-nums">
-          {shown + 1} of {takes.length}
+          {t("photos.xOfY", { n: shown + 1, total: takes.length })}
         </span>
         <span className="min-w-0 truncate">{take.note}</span>
         {children}

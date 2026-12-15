@@ -150,17 +150,17 @@ function DesignView({ design }: { design: Design }) {
             </Button>
           </div>
           {full ? (
-            <p className="text-xs text-muted-foreground">This design is full: it holds up to {LIMITS.design.rooms} rooms.</p>
+            <p className="text-xs text-muted-foreground">{t("designs.fullHoldsUpTo", { count: LIMITS.design.rooms })}</p>
           ) : (
             <p className="text-xs text-muted-foreground">
-              Builds a room in 3D for this design, or{" "}
+              {t("designs.buildsRoomOr")}{" "}
               {floor ? (
                 <Link to={ROUTES.build} search={{ kind: BUILD_KIND.Room, design: design.id, floor, step: BUILD_STEP.Photo }} className="font-medium text-foreground underline-offset-4 hover:underline" data-upload-room>
-                  start from a photo
+                  {t("designs.startFromPhoto")}
                 </Link>
               ) : (
                 <Link to={ROUTES.home} search={{ design: design.id }} className="font-medium text-foreground underline-offset-4 hover:underline" data-upload-room>
-                  start from a photo
+                  {t("designs.startFromPhoto")}
                 </Link>
               )}
               .

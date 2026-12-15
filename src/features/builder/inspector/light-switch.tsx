@@ -4,13 +4,13 @@ import type { Plan, PlanItem } from "../types"
 import { ChoiceChips } from "./choice-chips"
 import { PanelSection } from "./panel-section"
 import { givesLight, isLightOn } from "../room/lights"
-import { t } from "@/lib/i18n"
+import { lazyList, t } from "@/lib/i18n"
 
 /** The switch's two positions as chips. */
-const SWITCH_CHIPS = [
-  { value: "on", name: "On" },
-  { value: "off", name: "Off" },
-]
+const SWITCH_CHIPS = lazyList(() => [
+  { value: "on", name: t("builder.switchOn") },
+  { value: "off", name: t("builder.switchOff") },
+])
 
 /**
  * The On and Off switch of something that gives light (a lamp, a ceiling light, a wall sconce, a piece with a table lamp,
@@ -30,12 +30,12 @@ export function LightSwitch({ plan, item, onChange }: { plan: Plan; item: PlanIt
   }
 
   return (
-    <PanelSection name="settings-light-switch" title={t("builder.light")} summary={on ? "on" : "off"}>
+    <PanelSection name="settings-light-switch" title={t("builder.light")} summary={on ? t("builder.switchOn").toLowerCase() : t("builder.switchOff").toLowerCase()}>
       <div className="space-y-1.5" data-light-switch={on ? "on" : "off"}>
         <ChoiceChips label={t("builder.switch")} chips={SWITCH_CHIPS} value={on ? "on" : "off"} onPick={(value) => onChange(value === "on")} attribute="light" />
         {following ? (
           <p className="text-xs text-muted-foreground">
-            As the time of day ({TIME_OF_DAY_NAMES[plan.finish.timeOfDay].name.toLowerCase()}): on in the evening, off by day, until you switch it.
+            {t("builder.followsTimeOfDay", { time: TIME_OF_DAY_NAMES[plan.finish.timeOfDay].name.toLowerCase() })}
           </p>
         ) : (
           <Button variant="ghost" size="xs" onClick={() => onChange(null)} data-light-follow>

@@ -1,6 +1,6 @@
 import { BUILDER } from "@/lib/constants"
 import { ChoiceChips } from "./choice-chips"
-import { t } from "@/lib/i18n"
+import { t, tn } from "@/lib/i18n"
 
 /**
  * What an object is made of, as chips: the materials offered, then "None" (its color alone says). Hidden when there
@@ -14,7 +14,7 @@ export function MaterialChips({ materials, value, onPick }: { materials: string[
     return null
   }
 
-  const chips = [...materials.map((name) => ({ value: name, name })), { value: BUILDER.none, name: "None" }]
+  const chips = [...materials.map((name) => ({ value: name, name: tn(name) })), { value: BUILDER.none, name: t("builder.none") }]
 
   return (
     <ChoiceChips

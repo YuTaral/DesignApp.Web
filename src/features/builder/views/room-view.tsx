@@ -10,8 +10,8 @@ import { t } from "@/lib/i18n"
 
 /** The 3D view's camera modes. */
 const MODES = [
-  { id: "photo", name: "Photo" },
-  { id: "orbit", name: "Orbit" },
+  { id: "photo", get name() { return t("builder.modePhoto") } },
+  { id: "orbit", get name() { return t("builder.modeOrbit") } },
 ] as const
 
 /**

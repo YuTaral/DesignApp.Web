@@ -40,7 +40,7 @@ export function PlanWalls({
           viewed && !shaping ? "stroke-primary" : "stroke-black/35 hover:stroke-primary/60"
         )}
         data-plan-wall={wall.index}
-        aria-label={shaping ? `${name}: drag to push or pull it` : `${name}: open it and look at it`}
+        aria-label={shaping ? t("builder.wallDragPush", { name }) : t("builder.wallOpenLook", { name })}
         onPointerDown={(event) => onDown(event, wall)}
         onPointerMove={(event) => onHover(event, wall)}
       >

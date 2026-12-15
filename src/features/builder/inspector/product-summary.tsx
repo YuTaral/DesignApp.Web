@@ -16,7 +16,7 @@ import { PanelSection } from "./panel-section"
 import { wallName } from "../room/room-outline"
 import { backsplashTilePattern } from "../room/tile-pattern"
 import { hasTableTop, tableDisplayLabel, tableTopName } from "../room/table-top"
-import { t } from "@/lib/i18n"
+import { t, tn } from "@/lib/i18n"
 
 /** Shows the selected product's saved choices and keeps plan actions available. */
 export function ProductSummary({ plan, index }: { plan: Plan; index: number }) {
@@ -33,11 +33,11 @@ export function ProductSummary({ plan, index }: { plan: Plan; index: number }) {
   const covering = item.covering
   const parts = partsOf(item)
   const rows: { name: string; value: ReactNode }[] = [
-    { name: t("summary.type"), value: found?.object.variants[found.index].name ?? item.label },
+    { name: t("summary.type"), value: tn(found?.object.variants[found.index].name ?? item.label) },
     ...(hasTableTop(item) ? [{ name: t("summary.tabletopShape"), value: tableTopName(item) }] : []),
     { name: t("summary.style"), value: item.style ? objectStyleName(item.label, item.style) : t("builder.catalogOriginal") },
     { name: t("summary.color"), value: <ColorValue color={item.color} /> },
-    { name: t("summary.material"), value: item.material || t("summary.none") },
+    { name: t("summary.material"), value: item.material ? tn(item.material) : t("summary.none") },
     { name: t("summary.sheen"), value: item.sheen ? SHEEN_NAMES[item.sheen] : t("summary.any") },
     { name: t("summary.width"), value: item.width + " " + t("unit.cm") },
   ]
@@ -80,7 +80,7 @@ export function ProductSummary({ plan, index }: { plan: Plan; index: number }) {
     rows.push({ name: t("summary.modules"), value: kitchenSummary(item.kitchen) })
   }
   if (worktop || found?.object.worktop) {
-    rows.push({ name: t("summary.worktop"), value: worktop?.material ?? t("summary.none") })
+    rows.push({ name: t("summary.worktop"), value: worktop ? tn(worktop.material) : t("summary.none") })
     if (worktop) {
       rows.push({ name: t("summary.worktopColor"), value: <ColorValue color={worktop.color} /> },
         { name: t("summary.backsplash"), value: BACKSPLASH_NAMES[worktop.backsplash] })
@@ -93,7 +93,7 @@ export function ProductSummary({ plan, index }: { plan: Plan; index: number }) {
     }
   }
   if (!hanging && item.shape !== ITEM_SHAPE.Archway) {
-    rows.push({ name: t("summary.decorations"), value: item.decorations?.join(", ") || t("summary.none") })
+    rows.push({ name: t("summary.decorations"), value: item.decorations?.map(tn).join(", ") || t("summary.none") })
   }
 
   if (item.photoInstructions) {
@@ -103,7 +103,7 @@ export function ProductSummary({ plan, index }: { plan: Plan; index: number }) {
   return (
     <div className="space-y-5" data-inspector-item={index} data-inspector-opening={wall != null ? "" : undefined}>
       <header className="flex items-start justify-between gap-3">
-        <h2 className="min-w-0 self-center font-sans text-sm font-semibold tracking-normal wrap-anywhere first-letter:uppercase">{tableDisplayLabel(item)}</h2>
+        <h2 className="min-w-0 self-center font-sans text-sm font-semibold tracking-normal wrap-anywhere first-letter:uppercase">{tn(tableDisplayLabel(item))}</h2>
         <EditSelectedObject key={plan.id + "/" + index} plan={plan} item={item} />
       </header>
       {hanging && (

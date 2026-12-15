@@ -9,7 +9,7 @@ import { floorTileUrl } from "../scene/floor-texture"
 import { ResizeHandle } from "./resize-handle"
 import { wallOf, wallPoint } from "../room/room-outline"
 import type { Part } from "../hooks/use-plan-gestures"
-import { t } from "@/lib/i18n"
+import { t, tn } from "@/lib/i18n"
 
 /** Round or flat shapes that look the same from every side, so they get no front and back marks. */
 const SIDELESS = new Set<string>([
@@ -476,7 +476,7 @@ export function Hung({ plan, item, index, chosen, clashing, onSelect, part }: Wa
   if (part === "hit") {
     return (
       <polygon points={points} fill="transparent" className="cursor-pointer" data-hung-hit={index} onPointerDown={onSelect}>
-        <title>{`${item.label}, ${Math.round(item.elevation)} cm above the floor`}</title>
+        <title>{`${tn(item.label)}, ${Math.round(item.elevation)} cm above the floor`}</title>
       </polygon>
     )
   }

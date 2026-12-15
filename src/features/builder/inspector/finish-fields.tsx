@@ -93,8 +93,8 @@ export function FinishFields({
   // The paint's sheen matters only where a wall is painted.
   const painted = finish.walls === WALL_FINISH.Paint || finish.ownWalls.some((w) => w.finish === WALL_FINISH.Paint)
   const wallChips = [
-    { value: BUILDER.allWalls, name: "All" },
-    ...walls(plan).map(({ index }) => ({ value: String(index), name: wallName(plan, index).replace(" wall", "") })),
+    { value: BUILDER.allWalls, name: t("builder.allWalls") },
+    ...walls(plan).map(({ index }) => ({ value: String(index), name: wallName(plan, index).replace(/ (wall|стена)(?= |$)/i, "") })),
   ]
   const set = (change: Partial<RoomFinish>) => {
     setRoom({ finish: { ...finish, ...change } })
@@ -162,7 +162,7 @@ export function FinishFields({
 
     return (
       <EditorSteps label={t("builder.ceilingSettings")} active={step} onStep={setStep}
-        steps={[{ title: "Design", body: design }, { title: "Lighting", body: lighting }]} />
+        steps={[{ title: t("builder.design"), body: design }, { title: t("builder.lightingStep"), body: lighting }]} />
     )
   }
 
@@ -190,7 +190,7 @@ export function FinishFields({
       )}
       <ChoiceChips label={t("builder.finish")} chips={FINISH_CHIPS} value={look} onPick={(next) => pick({ finish: next })} attribute="wall-finish" />
       {look === WALL_FINISH.Tiles && <WallTileShapeChoice plan={plan} color={color} />}
-      <ColorChoice label={wall === null ? "Walls" : wallName(plan, wall)} value={color} colors={BUILDER.wallColors} onPick={(next) => pick({ color: next })} />
+      <ColorChoice label={wall === null ? t("builder.wallsStep") : wallName(plan, wall)} value={color} colors={BUILDER.wallColors} onPick={(next) => pick({ color: next })} />
       {painted && (
         <ChoiceChips label={t("builder.paintSheen")} chips={PAINT_SHEEN_CHIPS} value={finish.wallSheen} onPick={(wallSheen) => set({ wallSheen })} attribute="paint-sheen" />
       )}
@@ -206,13 +206,13 @@ export function FinishFields({
     <>
       {showWalls && (
         <EditorSteps label={t("builder.wallSettings")} active={step} onStep={setStep}
-          steps={[{ title: "Walls", body: surface }, { title: "Trim", body: <TrimFields finish={finish} onChange={set} /> }]} />
+          steps={[{ title: t("builder.wallsStep"), body: surface }, { title: t("builder.trimStep"), body: <TrimFields finish={finish} onChange={set} /> }]} />
       )}
       {showLight && (
         <PanelSection
           name="settings-light"
           title={t("builder.lightMood")}
-          summary={`${TIME_OF_DAY_NAMES[finish.timeOfDay].name}, ${LIGHT_TONE_NAMES[finish.tone].name.toLowerCase()} light`}
+          summary={t("builder.timeAndTone", { time: TIME_OF_DAY_NAMES[finish.timeOfDay].name, tone: LIGHT_TONE_NAMES[finish.tone].name.toLowerCase() })}
           attributes={{ "data-finish-section": "light" }}
           toggleAttributes={{ "data-finish-toggle": "light" }}
         >

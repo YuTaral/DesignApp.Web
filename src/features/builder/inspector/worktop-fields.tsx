@@ -6,7 +6,7 @@ import { ColorChoice } from "./fields"
 import { naturalColor } from "../room/materials"
 import { PanelSection } from "./panel-section"
 import { TileShapeChoice } from "./tile-shape-choice"
-import { t } from "@/lib/i18n"
+import { t, tn } from "@/lib/i18n"
 import { lazyList } from "@/lib/i18n"
 
 /** The backsplashes as chips. */
@@ -34,7 +34,7 @@ export function WorktopFields({ worktop, known, tileDefault, backsplashHeight, o
   const spot = known ?? (worktop ? (worktop.backsplash === BACKSPLASH.None ? WORKTOP_SPOT.Island : WORKTOP_SPOT.Wall) : null)
   // A material typed elsewhere is still shown, as picked.
   const materials = [...new Set([...WORKTOP.materials, ...(worktop ? [worktop.material] : [])])]
-  const chips = [{ value: BUILDER.none, name: "None" }, ...materials.map((material) => ({ value: material, name: material }))]
+  const chips = [{ value: BUILDER.none, name: t("builder.none") }, ...materials.map((material) => ({ value: material, name: tn(material) }))]
   const ownColor = worktop?.backsplash === BACKSPLASH.Tiles || worktop?.backsplash === BACKSPLASH.Glass
   const pickBacksplash = (value: string) => {
     const backsplash = value as Backsplash
@@ -93,7 +93,7 @@ export function WorktopFields({ worktop, known, tileDefault, backsplashHeight, o
   return (
     <>
       {backsplashHeight && backsplash}
-      <PanelSection name="settings-worktop" title={t("builder.worktop")} summary={worktop?.material ?? "none"}>
+      <PanelSection name="settings-worktop" title={t("builder.worktop")} summary={worktop ? tn(worktop.material) : t("builder.none").toLowerCase()}>
         <div className="space-y-3" data-worktop-fields>
           <ChoiceChips label={t("builder.material")} chips={chips} value={worktop?.material ?? BUILDER.none} onPick={pickMaterial} attribute="worktop" />
           {worktop && (

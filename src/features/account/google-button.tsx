@@ -73,7 +73,7 @@ export function GoogleButton({ redirect, done, onSubmitted }: { redirect?: strin
     <div className="mt-4 space-y-4" data-google-sign-in>
       <div className="flex items-center gap-3 text-xs text-muted-foreground">
         <span className="h-px flex-1 bg-border" />
-        or
+        {t("common.orDivider")}
         <span className="h-px flex-1 bg-border" />
       </div>
       <Button

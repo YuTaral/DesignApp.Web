@@ -2,6 +2,7 @@ import { useId, useRef, type ReactNode } from "react"
 import { ArrowLeftIcon, ArrowRightIcon } from "lucide-react"
 import { cn } from "cn"
 
+import { t } from "@/lib/i18n"
 import { Button } from "@/components/ui/button"
 
 /** Non-linear editor steps. Keep the fields mounted so switching preserves drafts and expanded groups. */
@@ -54,12 +55,12 @@ export function EditorSteps({ steps, active, onStep, label }: {
       <div className="flex items-center justify-between gap-2">
         {current > 0 && (
           <Button type="button" variant="ghost" onClick={() => go(current - 1)} data-editor-back>
-            <ArrowLeftIcon data-icon="inline-start" />Back
+            <ArrowLeftIcon data-icon="inline-start" />{t("builder.back")}
           </Button>
         )}
         {current < steps.length - 1 && (
           <Button type="button" variant="outline" className="ml-auto" onClick={() => go(current + 1)} data-editor-next>
-            Next · {steps[current + 1].title}<ArrowRightIcon data-icon="inline-end" />
+            {t("builder.stepNext", { title: steps[current + 1].title })}<ArrowRightIcon data-icon="inline-end" />
           </Button>
         )}
       </div>

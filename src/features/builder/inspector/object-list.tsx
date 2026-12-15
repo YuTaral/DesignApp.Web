@@ -1,3 +1,4 @@
+import { tn } from "@/lib/i18n"
 import type { ReactNode } from "react"
 
 import type { CatalogObject } from "../types"
@@ -51,7 +52,7 @@ export function ObjectList({
               <span className="size-5 shrink-0 rounded-md border border-foreground/20 shadow-soft" style={{ backgroundColor: object.color }} aria-hidden />
             )}
             <span className="min-w-0 flex-1">
-              <span className="block truncate first-letter:uppercase">{object.label}</span>
+              <span className="block truncate first-letter:uppercase">{tn(object.label)}</span>
               {note && <span className="block text-xs text-muted-foreground">{note(object)}</span>}
             </span>
             {object.variants.length <= 1 && (

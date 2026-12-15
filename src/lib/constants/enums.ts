@@ -64,11 +64,11 @@ export const ITEM_SHAPE = {
 
 /** The ceiling lights the Ceiling tab adds, each its catalog object and its name there, in that order. */
 export const CEILING_LIGHTS = [
-  { shape: ITEM_SHAPE.PendantLight, key: "pendant-light", name: "Pendant" },
-  { shape: ITEM_SHAPE.Spotlight, key: "spotlights", name: "Spotlights" },
-  { shape: ITEM_SHAPE.Chandelier, key: "chandelier", name: "Chandelier" },
-  { shape: ITEM_SHAPE.CeilingLamp, key: "ceiling-lamp", name: "Flush lamp" },
-  { shape: ITEM_SHAPE.TrackLight, key: "track-light", name: "Track" },
+  { shape: ITEM_SHAPE.PendantLight, key: "pendant-light", get name() { return t("builder.lightPendant") } },
+  { shape: ITEM_SHAPE.Spotlight, key: "spotlights", get name() { return t("builder.lightSpotlights") } },
+  { shape: ITEM_SHAPE.Chandelier, key: "chandelier", get name() { return t("builder.lightChandelier") } },
+  { shape: ITEM_SHAPE.CeilingLamp, key: "ceiling-lamp", get name() { return t("builder.lightFlush") } },
+  { shape: ITEM_SHAPE.TrackLight, key: "track-light", get name() { return t("builder.lightTrack") } },
 ] as const
 
 /**

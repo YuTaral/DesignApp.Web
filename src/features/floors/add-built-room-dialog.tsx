@@ -70,7 +70,7 @@ function RoomPicker({ designId, floorId, floors, onPick }: { designId: string; f
   if (plans.isError || designs.isError) {
     return (
       <p className="text-sm text-destructive" role="alert">
-        Your rooms couldn&apos;t be loaded. Close this and try again.
+        {t("designs.roomsLoadFailed")}
       </p>
     )
   }

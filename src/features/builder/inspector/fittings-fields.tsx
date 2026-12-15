@@ -52,7 +52,7 @@ export function FittingsFields({ plan }: { plan: Plan }) {
   const summary = [
     ...(cabinets ? [`${CABINET_FRONTS_NAMES[fittings.fronts].name}, ${HARDWARE_NAMES[fittings.hardware].name.toLowerCase()}`] : []),
     ...(!cabinets && metal ? [HARDWARE_NAMES[fittings.hardware].name] : []),
-    ...(tiles ? [`${TILE_PATTERN_NAMES[fittings.tiles].name.toLowerCase()} tiles`] : []),
+    ...(tiles ? [t("builder.tilesSummary", { pattern: TILE_PATTERN_NAMES[fittings.tiles].name.toLowerCase() })] : []),
   ].join(" · ")
   const set = (change: Partial<RoomFittings>) => {
     setRoom({ finish: { ...plan.finish, fittings: { ...fittings, ...change } } })

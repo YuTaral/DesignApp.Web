@@ -51,7 +51,7 @@ function RoomLook({ plan }: { plan: Plan }) {
       </DialogHeader>
       {failed ? (
         <p className="text-sm text-destructive" role="alert">
-          This room&apos;s photos couldn&apos;t be loaded. Close this and try again.
+          {t("designs.roomPhotosLoadFailed")}
         </p>
       ) : loading ? (
         <Skeleton className="aspect-[4/3] w-full" />

@@ -5,7 +5,7 @@ import { BUILDER, FLOOR_MATERIALS, FLOOR_TYPE, FLOOR_TYPE_NAMES, TILE_PATTERN, t
 import { ChoiceChips } from "./choice-chips"
 import { ColorChoice } from "./fields"
 import { paintFloor } from "../scene/floor-texture"
-import { t } from "@/lib/i18n"
+import { t, tn } from "@/lib/i18n"
 
 /**
  * What the floor is made of within its type, as chips: Any (not said), then the type's species, stones or kinds.
@@ -14,7 +14,7 @@ import { t } from "@/lib/i18n"
  * @param props.onPick - Picks one; empty for any.
  */
 export function FloorMaterialChoice({ type, value, onPick }: { type: FloorType; value: string; onPick: (material: string) => void }) {
-  const chips = [{ value: BUILDER.none, name: "Any" }, ...FLOOR_MATERIALS[type].map((name) => ({ value: name, name }))]
+  const chips = [{ value: BUILDER.none, name: t("summary.any") }, ...FLOOR_MATERIALS[type].map((name) => ({ value: name, name: tn(name) }))]
 
   return (
     <ChoiceChips

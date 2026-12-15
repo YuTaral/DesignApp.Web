@@ -18,7 +18,7 @@ import { Collapse } from "../inspector/collapse"
 import { FoldToggle } from "../inspector/fold-toggle"
 import { ObjectList } from "../inspector/object-list"
 import { UploadedGroup } from "./uploaded-group"
-import { t } from "@/lib/i18n"
+import { t, tn } from "@/lib/i18n"
 
 /** The group of the objects every room type has (windows, doors and most things to hang). */
 const EVERY_ROOM = "every-room"
@@ -71,7 +71,7 @@ export function OtherObjects({ plan, full, wall }: { plan: Plan; full: boolean; 
     { name: EVERY_ROOM, objects: every },
     ...catalogs.map((catalog, n) => ({ name: types[n] as string, objects: (catalog.data ?? []).filter((o) => counts.get(o.key) !== types.length) })),
   ]
-    .map((group) => ({ ...group, objects: group.objects.filter((o) => matchesSearch(o, query)).sort((a, b) => a.label.localeCompare(b.label)) }))
+    .map((group) => ({ ...group, objects: group.objects.filter((o) => matchesSearch(o, query)).sort((a, b) => tn(a.label).localeCompare(tn(b.label))) }))
     .filter((group) => group.objects.length > 0)
 
   return (

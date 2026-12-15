@@ -8,7 +8,7 @@ import { ObjectScreen } from "@/features/builder/inspector/object-screen"
 import type { Plan } from "@/features/builder/types"
 import { MarkScreen } from "./mark-screen"
 import { useProductSession, type ProductSession } from "./product-session"
-import { t } from "@/lib/i18n"
+import { t, tn } from "@/lib/i18n"
 
 /** The height of the navigation bar above the pages (see {@link ProductNav}). */
 const NAV = "2.5rem"
@@ -19,7 +19,7 @@ function tabOf(session: ProductSession) {
     return { title: session.product ? t("builder.editProduct") : t("builder.uploadProducts"), Icon: ImageUpIcon }
   }
 
-  const label = session.edit ? session.edit.item.label : session.object?.label ?? t("builder.objectWord")
+  const label = tn(session.edit ? session.edit.item.label : session.object?.label ?? t("builder.objectWord"))
 
   return { title: session.edit ? t("builder.editLabel", { label }) : t("builder.addLabel", { label }), Icon: session.edit ? PencilIcon : PlusIcon }
 }

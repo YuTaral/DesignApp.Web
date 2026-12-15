@@ -10,7 +10,7 @@ import { blockingItem } from "../scene/masks-3d"
 import { usePlanScene } from "../hooks/use-plan-scene"
 import { useViewZoom } from "../hooks/use-view-zoom"
 import { ViewChoice } from "./view-choice"
-import { t } from "@/lib/i18n"
+import { t, tn } from "@/lib/i18n"
 
 /**
  * The room in 3D, from where the photo will be taken: the middle of the wall opposite the one in view, at a
@@ -172,7 +172,7 @@ export function View3d({ plan, tilt = 0 }: { plan: Plan; tilt?: number }) {
         <ViewChoice plan={plan} place="view" />
         {blocking && (
           <p className="max-w-md text-center text-xs text-warning" role="status" data-view-blocked>
-            {t("builder.blockingFull", { label: blocking.label })}
+            {t("builder.blockingFull", { label: tn(blocking.label) })}
           </p>
         )}
       </div>

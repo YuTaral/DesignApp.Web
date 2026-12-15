@@ -1,6 +1,6 @@
 import { BUILDER } from "@/lib/constants"
 import { PanelSection } from "./panel-section"
-import { t } from "@/lib/i18n"
+import { t, tn } from "@/lib/i18n"
 
 /** Keep saved and preset accessories available even after deselection, including names outside the catalog. */
 export function DecorationChoices({ options = [], original = [], selected = [], onChange }: {
@@ -17,7 +17,7 @@ export function DecorationChoices({ options = [], original = [], selected = [], 
 
   return (
     <div className="rounded-xl border px-3 py-2">
-      <PanelSection name="decorations" title={t("builder.decorations")} summary={selected.length ? selected.join(", ") : "None"}
+      <PanelSection name="decorations" title={t("builder.decorations")} summary={selected.length ? selected.map(tn).join(", ") : t("builder.none")}
         hint={t("builder.addedToYourPhotos")} defaultOpen>
         <div className="flex flex-wrap gap-2">
           {[...choices.values()].map((name) => {
@@ -28,7 +28,7 @@ export function DecorationChoices({ options = [], original = [], selected = [], 
                 <input type="checkbox" className="size-4 shrink-0 accent-primary focus-visible:ring-3 focus-visible:ring-ring/50"
                   checked={checked} disabled={!checked && selected.length >= BUILDER.maxDecorations}
                   onChange={() => onChange(checked ? selected.filter((item) => item !== name) : [...selected, name])} />
-                <span className="wrap-anywhere first-letter:uppercase">{name}</span>
+                <span className="wrap-anywhere first-letter:uppercase">{tn(name)}</span>
               </label>
             )
           })}

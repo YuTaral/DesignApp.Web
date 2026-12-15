@@ -1,3 +1,4 @@
+import { tn } from "@/lib/i18n"
 import { OBJECT_STYLE, OBJECT_STYLES, type ObjectStyle } from "@/lib/constants"
 import { kitchenDesigns, kitchenFamilies } from "./kitchen-designs"
 import { bedroomDesigns, bedroomFamilies, bedroomFamilyForStyle } from "./bedroom-designs"
@@ -228,8 +229,8 @@ export function catalogDesign(label: string, style?: ObjectStyle | null) {
   return index < 0 ? null : { family, index }
 }
 
-/** Uses product terminology where two catalog pieces share the same construction. */
-export function objectStyleName(label: string, style: ObjectStyle) {
+/** The English name of a style, which uses product terminology where two catalog pieces share the same construction. */
+function englishStyleName(label: string, style: ObjectStyle) {
   if (/^glass-front upper cabinets$/i.test(label)) {
     const glassNames: Partial<Record<ObjectStyle, string>> = {
       SlabBarFront: "Glass doors · long bar pulls",
@@ -290,4 +291,13 @@ export function objectStyleName(label: string, style: ObjectStyle) {
   }
 
   return OBJECT_STYLES[style]
+}
+
+/**
+ * A style's name in the language in use (the English name is what the AI is given).
+ * @param label - The object's name.
+ * @param style - The style.
+ */
+export function objectStyleName(label: string, style: ObjectStyle) {
+  return tn(englishStyleName(label, style))
 }

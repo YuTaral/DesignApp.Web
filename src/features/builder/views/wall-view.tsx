@@ -18,7 +18,7 @@ import { archedPath, archRadius } from "../room/trim"
 import { isCeilingLight } from "../room/lights"
 import { behindUnit, splashHeight } from "../room/worktop"
 import { backsplashTilePattern, wallTilePattern } from "../room/tile-pattern"
-import { t } from "@/lib/i18n"
+import { t, tn } from "@/lib/i18n"
 
 /** Room around the wall in the drawing, in centimetres (for the measurements and the handles). */
 const MARGIN = 60
@@ -192,7 +192,7 @@ export function WallView({ plan, wall, onWall }: { plan: Plan; wall: number; onW
           className="size-full touch-none select-none"
           style={{ cursor: zoom.scale > 1 ? "grab" : undefined }}
           role="application"
-          aria-label={`${wallName(plan, wall)}, ${Math.round(length)} by ${Math.round(height)} centimetres. Drag a window or door to move it; drag a corner handle to resize it from that corner.`}
+          aria-label={t("builder.wallViewAria", { name: wallName(plan, wall), length: Math.round(length), height: Math.round(height) })}
           onPointerDown={zoom.down}
           onPointerMove={(event) => zoom.moveOn(event, move)}
           onPointerUp={(event) => zoom.endOn(event, end, () => select(-1))}
@@ -284,7 +284,7 @@ export function WallView({ plan, wall, onWall }: { plan: Plan; wall: number; onW
           {/* The objects in front of the wall (clicks pass through them to the windows and doors behind); a ceiling light hangs from the ceiling. */}
           {standing.map(({ item, along, across, gap, fronted }, n) => {
             const hangs = isCeilingLight(item.shape)
-            const label = !hangs && item.height > text * 1.4 ? fitLabel(item.label, across, text * 0.8) : null
+            const label = !hangs && item.height > text * 1.4 ? fitLabel(tn(item.label), across, text * 0.8) : null
             // A label a nearer object (drawn later, on top) would cover is left out rather than shown cut.
             const middle = height - item.height / 2
             const covered =
@@ -515,7 +515,7 @@ function HungFront({
   // A fitted cabinet shows its fronts; another wall box wider than a door gets one seam per 60 cm.
   const fitted = isCabinet(item) && h > 20
   const doors = item.shape === ITEM_SHAPE.WallBox && h > 20 && !fitted ? Math.max(1, Math.round(w / 60)) : 1
-  const label = h > text * 1.4 ? fitLabel(item.label, w, text * 0.8) : null
+  const label = h > text * 1.4 ? fitLabel(tn(item.label), w, text * 0.8) : null
 
   return (
     <g data-item={index} data-hung={item.shape} data-clash={clashing || undefined} className="cursor-move" onPointerDown={onStart}>
