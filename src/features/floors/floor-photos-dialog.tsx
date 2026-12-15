@@ -73,7 +73,7 @@ function RoomLook({ plan }: { plan: Plan }) {
             {view === "3d" ? (
               <PlanScenePicture plan={plan} />
             ) : (
-              <PhotoViewer takes={takes} shown={index} onShow={(position) => setShownId(takes[position]?.id ?? null)} imageClassName="max-h-[55dvh]" />
+              <PhotoViewer takes={takes} shown={index} onShow={(position) => setShownId(takes[position]?.id ?? null)} imageClassName="max-h-[55dvh]" archiveName={plan.name} />
             )}
           </SwapIn>
         </div>

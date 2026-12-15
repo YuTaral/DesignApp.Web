@@ -84,7 +84,7 @@ export function RoomPhotos({
         ) : room.panorama && view === "360" ? (
           <PanoramaViewer roomId={room.id} panorama={room.panorama} />
         ) : (
-          <PhotoViewer takes={takes} shown={index} onShow={show} keys="focus" imageClassName="max-h-[60dvh]">
+          <PhotoViewer takes={takes} shown={index} onShow={show} keys="focus" imageClassName="max-h-[60dvh]" archiveName={plan.data?.name || undefined}>
             {takes[index].id === room.chosenTakeId && <Badge variant="secondary">{t("photos.roomAposSPhoto")}</Badge>}
           </PhotoViewer>
         )}

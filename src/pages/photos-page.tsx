@@ -162,6 +162,7 @@ export function PhotosPage() {
             shown={index}
             onShow={show}
             imageClassName="max-h-[70dvh]"
+            archiveName={title}
             overlay={
               changing && (
                 <div className="absolute inset-0 grid place-items-center bg-background/45 backdrop-blur-[2px]" data-photo-changing>

@@ -575,3 +575,20 @@ export const MESSAGES = {
     return t("msg.deleteFloorText")
   },
 } as const
+
+/** The Copy link and Download buttons of a photo: file types and names, and how long the tick and the download address last. */
+export const PHOTO_ACTIONS = {
+  /** The file extension of each image type the API serves. */
+  extensions: { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" } as Record<string, string>,
+  /** The extension when the type is none of those. */
+  defaultExtension: "jpg",
+  /** Characters a file name can't hold. */
+  unsafeName: /[\\/:*?"<>|]/g,
+  /** The longest file name, before its extension. */
+  nameLength: 80,
+  /** How long (ms) the link button shows a tick after copying. */
+  tickMs: 1800,
+  /** How long (ms) the temporary download address is kept after the click. */
+  revokeMs: 10000,
+} as const
+

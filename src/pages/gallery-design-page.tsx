@@ -34,6 +34,8 @@ export function GalleryDesignPage() {
   }
 
   const data = design.data
+  // What "all photos" saves: every room's, each in a folder of its room's name.
+  const everyPhoto = data.rooms.flatMap((room) => room.photos.map((photo) => ({ url: photo.url, note: photo.note, group: room.title })))
 
   return (
     <Page className="sm:py-10">
@@ -59,7 +61,7 @@ export function GalleryDesignPage() {
               <h2 className="text-lg font-semibold">{room.title}</h2>
               {room.roomType && <RoomTypeBadge type={room.roomType} />}
             </div>
-            <PhotoGrid photos={room.photos} title={`${data.name}, ${room.title}`} columns="two" />
+            <PhotoGrid photos={room.photos} title={`${data.name}, ${room.title}`} columns="two" everyPhoto={everyPhoto} archiveName={data.name} />
             </section>
           </Reveal>
         ))}

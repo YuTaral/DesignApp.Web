@@ -5,6 +5,7 @@ import { cn } from "cn"
 import { Button } from "@/components/ui/button"
 import type { PhotoTake } from "@/features/rooms/types"
 import { apiUrl } from "@/lib/api"
+import { PhotoActions } from "./photo-actions"
 import { PhotoStrip } from "./photo-strip"
 import { t } from "@/lib/i18n"
 
@@ -17,6 +18,14 @@ const arrowClass = "absolute inset-y-0 my-auto rounded-full bg-background/85 sha
 
 /** How long (ms) a photo takes to slide in, and how far (px) it slides. */
 const SLIDE = { ms: 380, distance: 28, waitForPicture: 350 }
+
+/**
+ * A photo as the Copy link and Download buttons take it.
+ * @param take - The photo.
+ */
+function asShown(take: PhotoTake) {
+  return { url: take.photoUrl, note: take.note }
+}
 
 /**
  * A position in a list that goes round: one before the first is the last, one after the last the first.
@@ -37,6 +46,7 @@ function around(index: number, count: number) {
  * has several viewers, only while the focus or the pointer is on this one.
  * @param props.imageClassName - Extra classes for the big photo (its height limit).
  * @param props.children - More about the shown photo, after its note (badges).
+ * @param props.archiveName - What the photos are of: the name of the zip file when all of them are downloaded.
  * @param props.overlay - Shown over the big photo (a loader while it is being changed), if anything.
  */
 export function PhotoViewer({
@@ -47,6 +57,7 @@ export function PhotoViewer({
   imageClassName,
   children,
   overlay,
+  archiveName,
 }: {
   takes: PhotoTake[]
   shown: number
@@ -55,6 +66,7 @@ export function PhotoViewer({
   imageClassName?: string
   children?: ReactNode
   overlay?: ReactNode
+  archiveName?: string
 }) {
   const rootRef = useRef<HTMLElement>(null)
   const pictureRef = useRef<HTMLImageElement>(null)
@@ -153,6 +165,7 @@ export function PhotoViewer({
         </span>
         <span className="min-w-0 truncate">{take.note}</span>
         {children}
+        <PhotoActions photo={asShown(take)} all={takes.map(asShown)} archiveName={archiveName} className="ml-auto" />
       </figcaption>
       <div className="relative overflow-hidden rounded-2xl border bg-muted">
         <img

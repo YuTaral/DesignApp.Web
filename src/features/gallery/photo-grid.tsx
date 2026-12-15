@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { apiUrl } from "@/lib/api"
 import { GALLERY } from "@/lib/constants"
+import { PhotoActions, type ShownPhoto } from "@/features/photos/photo-actions"
 import type { GalleryPhoto } from "./api"
 import { t } from "@/lib/i18n"
 
@@ -13,9 +14,11 @@ import { t } from "@/lib/i18n"
  * A room's photos as small pictures; one opens large, with arrows (and the arrow keys) to the others.
  * @param props.photos - The photos; at least one.
  * @param props.title - What they are of, for the large view's heading.
+ * @param props.everyPhoto - What "all photos" in Download saves, when that is more than this room's (a design's photos of every room); this room's photos by default.
+ * @param props.archiveName - The zip file's name; the title by default.
  * @param props.columns - "three" (default) fills a wide page up to three across; "two" is for a half-width column.
  */
-export function PhotoGrid({ photos, title, columns = "three" }: { photos: GalleryPhoto[]; title: string; columns?: "two" | "three" }) {
+export function PhotoGrid({ photos, title, columns = "three", everyPhoto, archiveName }: { photos: GalleryPhoto[]; title: string; columns?: "two" | "three"; everyPhoto?: ShownPhoto[]; archiveName?: string }) {
   const [open, setOpen] = useState<number | null>(null)
   const shown = open === null ? null : photos[open]
   // Which way the large photo last moved, so the next one slides in from that side.
@@ -90,8 +93,9 @@ export function PhotoGrid({ photos, title, columns = "three" }: { photos: Galler
               )}
             </AnimatePresence>
           </div>
-          <div className="flex items-center justify-between gap-3 px-1">
-            <p className="min-w-0 truncate text-sm text-muted-foreground">{shown?.note || title}</p>
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-1">
+            <p className="min-w-0 flex-1 basis-40 truncate text-sm text-muted-foreground">{shown?.note || title}</p>
+            {shown && <PhotoActions photo={shown} all={everyPhoto ?? photos} archiveName={archiveName ?? title} />}
             {photos.length > 1 && (
               <div className="flex shrink-0 items-center gap-2">
                 <Button variant="outline" size="icon" aria-label={t("gallery.previousPhoto")} onClick={() => move(-1)}>
