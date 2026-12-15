@@ -35,7 +35,7 @@ export function GalleryDesignPage() {
 
   const data = design.data
   // What "all photos" saves: every room's, each in a folder of its room's name.
-  const everyPhoto = data.rooms.flatMap((room) => room.photos.map((photo) => ({ url: photo.url, note: photo.note, group: room.title })))
+  const everyPhoto = data.rooms.flatMap((room) => room.photos.map((photo) => ({ ...photo, group: room.title })))
 
   return (
     <Page className="sm:py-10">

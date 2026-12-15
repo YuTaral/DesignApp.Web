@@ -1,31 +1,37 @@
 import { useState } from "react"
-import { AnimatePresence, motion, MotionConfig } from "motion/react"
-import { ChevronLeftIcon, ChevronRightIcon, ExpandIcon } from "lucide-react"
+import { motion, MotionConfig } from "motion/react"
+import { ExpandIcon } from "lucide-react"
 
-import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { apiUrl } from "@/lib/api"
 import { GALLERY } from "@/lib/constants"
-import { PhotoActions, type ShownPhoto } from "@/features/photos/photo-actions"
 import type { GalleryPhoto } from "./api"
+import { PhotoLightbox, type LightboxPhoto } from "./photo-lightbox"
 import { t } from "@/lib/i18n"
 
 /**
  * A room's photos as small pictures; one opens large, with arrows (and the arrow keys) to the others.
  * @param props.photos - The photos; at least one.
  * @param props.title - What they are of, for the large view's heading.
- * @param props.everyPhoto - What "all photos" in Download saves, when that is more than this room's (a design's photos of every room); this room's photos by default.
+ * @param props.everyPhoto - What the large view moves through and Download's "all photos" saves, when that is more than this room's (a design's photos of every room); this room's photos by default.
  * @param props.archiveName - The zip file's name; the title by default.
  * @param props.columns - "three" (default) fills a wide page up to three across; "two" is for a half-width column.
  */
-export function PhotoGrid({ photos, title, columns = "three", everyPhoto, archiveName }: { photos: GalleryPhoto[]; title: string; columns?: "two" | "three"; everyPhoto?: ShownPhoto[]; archiveName?: string }) {
+export function PhotoGrid({ photos, title, columns = "three", everyPhoto, archiveName }: { photos: GalleryPhoto[]; title: string; columns?: "two" | "three"; everyPhoto?: LightboxPhoto[]; archiveName?: string }) {
   const [open, setOpen] = useState<number | null>(null)
-  const shown = open === null ? null : photos[open]
+  // What the large view moves through: this room's photos, or a design's photos of every room.
+  const sequence: LightboxPhoto[] = everyPhoto ?? photos
   // Which way the large photo last moved, so the next one slides in from that side.
   const [direction, setDirection] = useState(1)
   const move = (by: number) => {
     setDirection(by)
-    setOpen((current) => (current === null ? null : (current + by + photos.length) % photos.length))
+    setOpen((current) => (current === null ? null : (current + by + sequence.length) % sequence.length))
+  }
+  const jump = (position: number) => {
+    setDirection(position >= (open ?? 0) ? 1 : -1)
+    setOpen(position)
+  }
+  const openPhoto = (photo: GalleryPhoto) => {
+    setOpen(Math.max(0, sequence.findIndex((other) => other.url === photo.url)))
   }
 
   return (
@@ -48,7 +54,7 @@ export function PhotoGrid({ photos, title, columns = "three", everyPhoto, archiv
               type="button"
               className="group relative block w-full overflow-hidden rounded-xl border bg-muted outline-none transition-shadow duration-300 hover:shadow-float focus-visible:ring-3 focus-visible:ring-ring/50"
               aria-label={t("gallery.openPhoto", { n: i + 1, total: photos.length, title })}
-              onClick={() => setOpen(i)}
+              onClick={() => openPhoto(photo)}
               data-gallery-photo
             >
               <img src={apiUrl(photo.url)} alt="" width={photo.width} height={photo.height} loading="lazy" decoding="async" className="aspect-[4/3] w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.06] motion-reduce:transition-none" />
@@ -62,56 +68,16 @@ export function PhotoGrid({ photos, title, columns = "three", everyPhoto, archiv
           </motion.li>
         ))}
       </ul>
-      <Dialog open={shown !== null && shown !== undefined} onOpenChange={(next) => !next && setOpen(null)}>
-        <DialogContent
-          className="max-w-4xl [--dialog-pad:--spacing(3)]"
-          onKeyDown={(event) => {
-            if (photos.length > 1 && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
-              move(event.key === "ArrowLeft" ? -1 : 1)
-            }
-          }}
-        >
-          <DialogTitle className="sr-only">{title}</DialogTitle>
-          <DialogDescription className="sr-only">
-            {t("gallery.photoOf", { n: (open ?? 0) + 1, total: photos.length })}
-          </DialogDescription>
-          <div className="grid overflow-hidden rounded-xl bg-muted">
-            <AnimatePresence initial={false} mode="popLayout" custom={direction}>
-              {shown && (
-                <motion.img
-                  key={shown.url}
-                  custom={direction}
-                  initial={{ opacity: 0, x: direction * 60, scale: 0.97 }}
-                  animate={{ opacity: 1, x: 0, scale: 1 }}
-                  exit={{ opacity: 0, x: direction * -60, scale: 0.97 }}
-                  transition={{ duration: 0.3, ease: "easeOut" }}
-                  src={apiUrl(shown.url)}
-                  alt={t("gallery.photoAlt", { title, n: (open ?? 0) + 1, total: photos.length })}
-                  className="max-h-[75vh] w-full object-contain"
-                  data-gallery-large
-                />
-              )}
-            </AnimatePresence>
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-1">
-            <p className="min-w-0 flex-1 basis-40 truncate text-sm text-muted-foreground">{shown?.note || title}</p>
-            {shown && <PhotoActions photo={shown} all={everyPhoto ?? photos} archiveName={archiveName ?? title} />}
-            {photos.length > 1 && (
-              <div className="flex shrink-0 items-center gap-2">
-                <Button variant="outline" size="icon" aria-label={t("gallery.previousPhoto")} onClick={() => move(-1)}>
-                  <ChevronLeftIcon />
-                </Button>
-                <span className="text-sm text-muted-foreground tabular-nums">
-                  {(open ?? 0) + 1} / {photos.length}
-                </span>
-                <Button variant="outline" size="icon" aria-label={t("gallery.nextPhoto")} onClick={() => move(1)}>
-                  <ChevronRightIcon />
-                </Button>
-              </div>
-            )}
-          </div>
-        </DialogContent>
-      </Dialog>
+      <PhotoLightbox
+        photos={sequence}
+        index={open}
+        direction={direction}
+        title={title}
+        archiveName={archiveName ?? title}
+        onMove={move}
+        onJump={jump}
+        onClose={() => setOpen(null)}
+      />
     </MotionConfig>
   )
 }
