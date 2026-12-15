@@ -80,7 +80,7 @@ export function FloorEditor({ floor, floors, onOpen }: { floor: Floor; floors: F
             <Skeleton className="size-full" />
           ) : view === "orbit" ? (
             <div className="min-h-0 flex-1 pt-1" data-floor-orbit>
-              <OrbitView subject={rooms.map(placedOnFloor)} pose={pose} />
+              <OrbitView subject={rooms.map(placedOnFloor)} pose={pose} marked={chosen} />
             </div>
           ) : (
             <div className="relative min-h-0 flex-1">

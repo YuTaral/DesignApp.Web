@@ -154,6 +154,9 @@ wall; the chosen room has a `primary` outline, overlapping rooms a `destructive`
 and Take off floor buttons sit under the list.
 A Plan | Orbit switch (`components/mode-toggle.tsx`, as the 3D view's Photo | Orbit) above the plan shows the floor's rooms
 together in 3D, a cutaway turned and zoomed like a room's Orbit; it appears once the floor has a room.
+Orbit also moves sideways (Move left / Move right buttons, Shift + arrows, right-drag or two fingers; it stops at the
+floor's edge), and choosing a room in the list marks its footprint on the floor for 2.5 s (a pulsing outline and fill on
+an overlay canvas); choosing another room restarts it.
 
 ## 5d. The gallery (`/library`)
 
