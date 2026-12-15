@@ -79,6 +79,8 @@ export const BUILDER = {
   descriptionLength: 300,
   /** The longest extra instructions for the photo (Application Constants.Builder.MaxInstructionsLength). */
   instructionsLength: 500,
+  /** The longest description of a photo (the API's MaxTakeNoteLength). */
+  noteLength: 500,
   gridCm: 10,
   /** The drag-and-drop type of an object dragged from the catalog onto the plan. */
   dragType: "application/x-designapp-object",

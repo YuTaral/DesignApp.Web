@@ -122,6 +122,22 @@ export function useChangeTake(roomId: string) {
 }
 
 /**
+ * Writes or changes the description of one of a room's photos; the gallery shows it under the photo.
+ * @param roomId - The room.
+ */
+export function useDescribeTake(roomId: string) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: ({ takeId, note }: { takeId: string; note: string }) => sendJson<PhotoTake>("PUT", API.roomTakeNote(roomId, takeId), { note }),
+    onSuccess: (take) => {
+      queryClient.setQueryData<PhotoTake[]>(QUERY_KEYS.roomTakes(roomId), (takes) => takes?.map((t) => (t.id === take.id ? take : t)))
+      void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.gallery })
+    },
+  })
+}
+
+/**
  * Deletes one of a room's photos; when it was the room's photo, the next one becomes it. Keeps the room, its photos and
  * the designs (whose cover may change) up to date.
  * @param roomId - The room.

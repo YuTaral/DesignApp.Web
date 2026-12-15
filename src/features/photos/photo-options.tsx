@@ -1,12 +1,12 @@
 import { useState, type ReactNode } from "react"
-import { CheckIcon, ImageIcon, Trash2Icon, WandSparklesIcon, type LucideIcon } from "lucide-react"
+import { CheckIcon, ImageIcon, PencilLineIcon, Trash2Icon, WandSparklesIcon, type LucideIcon } from "lucide-react"
 import { toast } from "sonner"
 import { cn } from "cn"
 
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import { useChangeTake } from "@/features/rooms/api"
+import { useChangeTake, useDescribeTake } from "@/features/rooms/api"
 import type { PhotoTake, Room } from "@/features/rooms/types"
 import { errorMessage } from "@/lib/api"
 import { AI_MODE, BUILDER, MESSAGES } from "@/lib/constants"
@@ -155,6 +155,60 @@ export function ChooseOption({ room, take, busy, onChoose }: { room: Room; take:
       onClick={onChoose}
       name="choose"
     />
+  )
+}
+
+/**
+ * "Describe this photo": a text box with the photo's description, saved with a button. The description shows under the
+ * photo in the gallery. The box starts over with each photo shown.
+ * @param props.room - The room.
+ * @param props.take - The photo shown.
+ */
+export function DescribeOption({ room, take }: { room: Room; take: PhotoTake }) {
+  const describe = useDescribeTake(room.id)
+  const [open, setOpen] = useState(false)
+
+  return (
+    <OptionButton
+      icon={PencilLineIcon}
+      title="Describe this photo"
+      text={take.note ? "Change what people read under this photo." : "Add a few words people read under this photo."}
+      open={open}
+      busy={describe.isPending}
+      onClick={() => setOpen(!open)}
+      name="describe"
+    >
+      <DescribeForm key={take.id} take={take} pending={describe.isPending} onSave={(note) => describe.mutate({ takeId: take.id, note }, { onSuccess: () => toast.success(MESSAGES.photoDescribed), onError: (error) => toast.error(errorMessage(error)) })} />
+    </OptionButton>
+  )
+}
+
+/**
+ * The description box and its Save button; the text restarts from the photo's description for each photo.
+ * @param props.take - The photo.
+ * @param props.pending - Whether a save is running.
+ * @param props.onSave - Saves the text.
+ */
+function DescribeForm({ take, pending, onSave }: { take: PhotoTake; pending: boolean; onSave: (note: string) => void }) {
+  const [words, setWords] = useState(take.note)
+
+  return (
+    <>
+      <div className="space-y-1.5">
+        <Label htmlFor="photo-describe">Description</Label>
+        <Textarea
+          id="photo-describe"
+          rows={3}
+          value={words}
+          maxLength={BUILDER.noteLength}
+          placeholder="Such as: morning light, green velvet sofa"
+          onChange={(event) => setWords(event.target.value)}
+        />
+      </div>
+      <Button className="w-full" once disabled={words.trim() === take.note || pending} onClick={() => onSave(words.trim())} data-save-description>
+        Save description
+      </Button>
+    </>
   )
 }
 

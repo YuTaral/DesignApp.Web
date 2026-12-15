@@ -54,6 +54,7 @@ export function PhotoGrid({ photos, title, columns = "three" }: { photos: Galler
                 </span>
               </span>
             </button>
+            {photo.note && <p className="mt-1.5 line-clamp-2 px-1 text-sm text-muted-foreground" data-gallery-photo-note>{photo.note}</p>}
           </motion.li>
         ))}
       </ul>

@@ -100,6 +100,17 @@ try {
   step('Use as the room\'s photo makes the shown photo the room\'s, and says so',
     offered.includes("Use as the room's photo") && chosen.chosenTakeId === takes[1].id && marked.includes("Room's photo") && !('status' in chosen), marked)
 
+  // 4b. Describe this photo: the words are saved, shown in the caption, and kept after a reload.
+  await page.click('[data-photo-option=describe] button')
+  await page.type('#photo-describe', ' Evening view from the door')
+  await page.click('[data-save-description]')
+  await until(page, () => document.querySelector('[data-photo-viewer] figcaption')?.textContent.includes('Evening view from the door'), { label: 'description shown' })
+  const described = (await page.evaluate(async (id) => (await fetch(`/api/rooms/${id}/takes`)).json(), roomId)).some((t) => t.note.startsWith('Evening view from the door'))
+
+  const below = await page.$eval('[data-photo-description]', (p) => p.textContent).catch(() => '')
+
+  step('Describe this photo saves the words and shows them in the caption and under the photo', described && below.startsWith('Evening view from the door'), below)
+
   // 5. Delete this photo, with the changed one shown: it asks, the photo goes, the room keeps its own photo.
   await page.click('[data-photo-strip] li:nth-child(3) [data-photo-thumb]')
   await sleep(200)

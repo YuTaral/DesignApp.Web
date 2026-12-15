@@ -10,12 +10,14 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useAccount } from "@/features/account/api"
+import { useSetRoomPublic } from "@/features/gallery/api"
+import { ShareToggle } from "@/features/gallery/share-toggle"
 import { usePlan } from "@/features/builder/api"
 import { BuildFromPhotoButton } from "@/features/builder/photo/build-from-photo"
 import { useDesign } from "@/features/designs/api"
 import { useFloors } from "@/features/floors/api"
 import { ConfirmDialog } from "@/features/designs/components"
-import { ChangeOption, ChooseOption, DeleteOption } from "@/features/photos/photo-options"
+import { ChangeOption, ChooseOption, DeleteOption, DescribeOption } from "@/features/photos/photo-options"
 import { PanoramaViewer } from "@/features/photos/panorama-viewer"
 import { PhotoViewer } from "@/features/photos/photo-viewer"
 import { RoomViewSwitch, type RoomView } from "@/features/photos/room-view-switch"
@@ -49,6 +51,7 @@ export function PhotosPage() {
   const [choosing, setChoosing] = useState(false)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   const deleteTake = useDeleteTake(roomId)
+  const setPublic = useSetRoomPublic()
   const changing = useIsMutating({ mutationKey: QUERY_KEYS.roomTakeChange(roomId) }) > 0
   const saving = useRef(false)
   const list = useMemo(() => takes.data ?? [], [takes.data])
@@ -173,6 +176,16 @@ export function PhotosPage() {
                 </Link>
               </Button>
             )}
+            {signedIn && (
+              <ShareToggle
+                isPublic={room.data.isPublic}
+                subject="room"
+                explains="Its photos will be shown."
+                pending={setPublic.isPending}
+                onChange={(isPublic) => setPublic.mutateAsync({ id: room.data.id, isPublic })}
+                size="sm"
+              />
+            )}
             {!signedIn && (
               <Button variant="outline" size="sm" asChild>
                 <Link to={ROUTES.signIn} search={{ redirect: here }} data-photos-sign-in>
@@ -204,11 +217,17 @@ export function PhotosPage() {
             {shown.id === room.data.chosenTakeId && <Badge variant="secondary">Room&apos;s photo</Badge>}
           </PhotoViewer>
         )}
+        {shown.note && !(room.data.panorama && view === "360") && (
+          <p className="max-w-prose text-sm whitespace-pre-line" data-photo-description>
+            {shown.note}
+          </p>
+        )}
       </section>
 
       <aside className="flex flex-col gap-3" aria-label="What to do with this photo">
         <ChangeOption room={room.data} take={shown} onChanged={(made) => setShownId(made.id)} />
         <ChooseOption room={room.data} take={shown} busy={choosing} onChoose={() => void choose()} />
+        <DescribeOption room={room.data} take={shown} />
         <DeleteOption only={list.length < 2} busy={deleteTake.isPending} onDelete={() => setConfirmingDelete(true)} />
       </aside>
 

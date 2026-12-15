@@ -25,6 +25,8 @@ export const API = {
   roomTakes: (id: string) => `/api/rooms/${id}/takes`,
   roomTakeChange: (id: string, takeId: string) => `/api/rooms/${id}/takes/${takeId}/change`,
   roomTakeChoice: (id: string, takeId: string) => `/api/rooms/${id}/takes/${takeId}/choose`,
+  /** Writes a photo's description (PUT { note }). */
+  roomTakeNote: (id: string, takeId: string) => `/api/rooms/${id}/takes/${takeId}/note`,
   roomTake: (id: string, takeId: string) => `/api/rooms/${id}/takes/${takeId}`,
   roomPlanDesign: (id: string) => `/api/rooms/${id}/plan-design`,
   /** Reads an uploaded room's photo into a new room plan. */
@@ -298,6 +300,7 @@ export const MESSAGES = {
   fileTooLarge: `That photo is over ${LIMITS.photoMegabytes} MB. Try a smaller one.`,
   signedOut: "Signed out",
   photoChanged: "The changed photo is ready.",
+  photoDescribed: "Description saved.",
   /** A photo of a room was deleted. */
   photoDeleted: "The photo was deleted.",
   /** Asks before deleting one of a room's photos. */

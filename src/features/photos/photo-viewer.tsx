@@ -150,7 +150,7 @@ export function PhotoViewer({
         <span className="tabular-nums">
           {shown + 1} of {takes.length}
         </span>
-        <span className="min-w-0 truncate">{take.changedFrom ? `Changed: ${take.note}` : take.note}</span>
+        <span className="min-w-0 truncate">{take.note}</span>
         {children}
       </figcaption>
       <div className="relative overflow-hidden rounded-2xl border bg-muted">
