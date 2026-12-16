@@ -229,6 +229,23 @@ export function catalogDesign(label: string, style?: ObjectStyle | null) {
   return index < 0 ? null : { family, index }
 }
 
+/**
+ * The construction of a catalog piece that has no model but its presets (a wall clock, a wall sconce): the chosen style's,
+ * or the usual one while none is chosen.
+ * @param label - The object's name.
+ * @param style - The chosen style, if any.
+ */
+export function presetDesign(label: string, style?: ObjectStyle | null) {
+  const family = familyFor(label, style)
+  const chosen = catalogDesign(label, style)
+
+  if (chosen || (family !== "clock" && family !== "lamp")) {
+    return chosen
+  }
+
+  return { family, index: family === "clock" && /station/i.test(label) ? 1 : 0 }
+}
+
 /** The English name of a style, which uses product terminology where two catalog pieces share the same construction. */
 function englishStyleName(label: string, style: ObjectStyle) {
   if (/^glass-front upper cabinets$/i.test(label)) {

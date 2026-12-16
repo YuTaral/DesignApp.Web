@@ -4,7 +4,7 @@ import { ITEM_FORM } from "@/lib/constants"
 import type { PlanItem } from "../types"
 import type { Block } from "./cabinet-3d"
 import { shade } from "../scene/floor-texture"
-import { catalogDesign } from "../catalog/catalog-designs"
+import { catalogDesign, presetDesign } from "../catalog/catalog-designs"
 import type { WallSize } from "./model-parts"
 
 /** A panel element drawn a short distance in front of the wall or glass. */
@@ -232,6 +232,9 @@ function clock(block: Block, { w, d, h, bottom }: WallSize, index: number, paint
 
   if (index === 3 || index === 4) {
     block(w, h, d * 0.85, 0, bottom + h / 2, d * 0.425, paint)
+  } else {
+    // A round case from the wall up to the dial.
+    block(1, 1, 1, 0, y, d * 0.45, paint, new THREE.CylinderGeometry(diameter / 2, diameter / 2, d * 0.90, 48)).rotation.x = Math.PI / 2
   }
 
   const texture = new THREE.CanvasTexture(dial)
@@ -260,7 +263,7 @@ function clock(block: Block, { w, d, h, bottom }: WallSize, index: number, paint
 
 /** Builds living-room wall products with the selected framing, shelving or grille construction. */
 export function livingWallPreset(block: Block, item: PlanItem, size: WallSize, paint: THREE.Material, face?: THREE.Material) {
-  const design = catalogDesign(item.label, item.style)
+  const design = presetDesign(item.label, item.style)
   const { w, d, h, bottom } = size
   const label = item.label.toLowerCase()
   const artCount = label === "pair of framed prints" ? 2 : label === "set of three framed prints" ? 3 : label === "gallery wall of framed prints" ? 6 : 0

@@ -9,7 +9,7 @@ import { hallwayWallPreset } from "../models/hallway-models"
 import { laundryWallPreset } from "../models/laundry-models"
 import { curtainHeading, isCurtains } from "../room/covering"
 import { isCabinet } from "../room/fittings"
-import { catalogDesign } from "../catalog/catalog-designs"
+import { catalogDesign, presetDesign } from "../catalog/catalog-designs"
 import { shadePreset } from "../models/living-room-light-models"
 import { kitchenHood } from "../models/kitchen-appliance-models"
 import { kitchenFittings } from "../models/kitchen-furniture-models"
@@ -436,7 +436,7 @@ export function hung(plan: Plan, item: PlanItem & { wall: number }) {
   const name = item.label.toLowerCase()
   const at = wallPoint(plan, item.wall, item.x)
 
-  const design = catalogDesign(item.label, item.style)
+  const design = presetDesign(item.label, item.style)
   const wallSize = { w, d, h, bottom, ceiling: plan.height }
 
   if (design?.family === "lamp") {

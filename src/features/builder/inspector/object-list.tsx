@@ -4,6 +4,7 @@ import type { ReactNode } from "react"
 import type { CatalogObject } from "../types"
 import { isWallShape } from "../room/builder-store"
 import { startCatalogDrag } from "../catalog/catalog-drag"
+import { ObjectThumbnail } from "./object-thumbnail"
 
 /**
  * Objects to click (which opens the dialog to choose their type, color and size) or drag onto the plan or a wall (their
@@ -44,22 +45,18 @@ export function ObjectList({
               event.dataTransfer.effectAllowed = "copy"
             }}
             onClick={() => onChoose(object)}
-            className="flex min-w-0 flex-1 cursor-grab items-center gap-3 rounded-lg px-2 py-1.5 text-left text-sm outline-none transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 active:cursor-grabbing disabled:opacity-50"
+            className="flex min-w-0 flex-1 cursor-grab items-center gap-3 rounded-lg px-2 py-1.5 text-left text-[11px] leading-snug outline-none transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 active:cursor-grabbing disabled:opacity-50"
           >
-            {object.image ? (
-              <img src={object.image} alt="" className="size-9 shrink-0 rounded-md border border-foreground/20 object-cover" loading="lazy" />
-            ) : (
-              <span className="size-5 shrink-0 rounded-md border border-foreground/20 shadow-soft" style={{ backgroundColor: object.color }} aria-hidden />
-            )}
+            <ObjectThumbnail object={object} />
             <span className="min-w-0 flex-1">
-              <span className="block truncate first-letter:uppercase">{tn(object.label)}</span>
-              {note && <span className="block text-xs text-muted-foreground">{note(object)}</span>}
+              <span className="block break-words first-letter:uppercase">{tn(object.label)}</span>
+              {note && <span className="block text-[10px] text-muted-foreground">{note(object)}</span>}
+              {object.variants.length <= 1 && (
+                <span className="block text-[10px] text-muted-foreground tabular-nums">
+                  {`${object.width}×${isWallShape(object.shape) ? object.height : object.depth}`}
+                </span>
+              )}
             </span>
-            {object.variants.length <= 1 && (
-              <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-                {`${object.width}×${isWallShape(object.shape) ? object.height : object.depth}`}
-              </span>
-            )}
           </button>
           {trailing?.(object)}
         </li>

@@ -125,6 +125,8 @@ export const BUILDER = {
    */
   orbit: { fov: 40, azimuth: 0.65, polar: 0.9, minPolar: 0.02, maxPolar: 1.48, margin: 1.12, minZoom: 0.7, maxZoom: 4.5, zoomStep: 1.2, turn: Math.PI / 12, maxPixelRatio: 1.5, panStep: 0.15, markMs: 2500, markPulses: 3 },
   preview: { wallFurnitureGap: 12, wallSwing: 0.42, wallMinPolar: 1.25, wallPolar: 1.5, fov: 35, sky: 0.55, sun: 1.3, environment: 0.45, sunAt: [2, 4, 3] as [number, number, number], polar: 1.2, azimuth: 0.6, margin: 1.1, closest: 0.3, farthest: 3 },
+  /** The catalog list's 3D pictures: their side in CSS px, and how long the renderer is kept after the last one, in ms. */
+  thumbnail: { size: 64, releaseAfter: 2000 },
   /** What names a seat with a curved back wrapping round the sitter (a barrel or horseshoe back). */
   curvedBackWords: /\b(curved|barrel|horseshoe|round)[- ]back/i,
   /** What names a Windsor (spindle-back) seat: a wooden back of thin spindles under a curved rail. */

@@ -256,3 +256,10 @@ more posts. The home page shows the newest three (`features/home/blog-section.ts
    `node tools/design-tests/ui-dialogs.mjs <out>` (dialogs at their top and bottom). Look at them; fix cut-off
    labels, overflow, wrapping and contrast.
 3. `npm run e2e`. Keep the `data-*` hooks the passes use when changing markup.
+
+## Catalog rows
+
+The builder's object lists (the left panel, Other objects, Uploaded) show one object per line: a 64 px 3D picture of it
+on the left (an uploaded product's photo when it has one), then its name at 11 px and its size or category at 10 px. The
+pictures are drawn in the browser once a row is on screen (`scene/object-thumbnails.ts`); until then the tile shows the
+object's color.

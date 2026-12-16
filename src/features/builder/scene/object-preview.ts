@@ -155,6 +155,26 @@ export class ObjectPreview {
     }
   }
 
+  /** The canvas it draws on. */
+  get canvas() {
+    return this.renderer.domElement
+  }
+
+  /**
+   * Draws an object from its first angle and returns the picture, for the catalog's thumbnails.
+   * @param plan - The room, for its ceiling, light and fittings.
+   * @param item - The object.
+   * @returns The picture as a PNG data URL.
+   */
+  snapshot(plan: Plan, item: PlanItem) {
+    this.fitted = false
+    this.show(plan, item)
+    // Read in the same task as the drawing: the buffer is cleared once the browser takes the frame.
+    this.draw()
+
+    return this.renderer.domElement.toDataURL()
+  }
+
   /** Finds the kitchen module whose geometry is visible at a point on the canvas. */
   pickKitchenModule(clientX: number, clientY: number): number | undefined {
     if (!this.shown) {
