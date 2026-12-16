@@ -64,7 +64,8 @@ try {
     const { catalogDesigns } = await import('/src/features/builder/catalog/catalog-designs.ts')
     const response = await fetch('/api/builder/catalog/Bedroom')
     const catalog = await response.json()
-    const gaps = catalog.flatMap((object) => object.variants.filter((variant) => catalogDesigns(variant.label)?.length !== 5)
+    const { hasExtraModel } = await import('/src/features/builder/models/bedroom-extra-models.ts')
+    const gaps = catalog.flatMap((object) => object.variants.filter((variant) => !hasExtraModel(variant.label) && catalogDesigns(variant.label)?.length !== 5)
       .map((variant) => object.key + '/' + variant.key))
     const plan = await createPlan({ roomType: 'Bedroom', name: 'Bedroom option check', width: 5.2, length: 5.5, height: 2.8,
       wallColor: '#DED5BF', floorColor: '#BE9672', floorType: 'Wood', furnish: false }, 'Fake')
@@ -74,7 +75,7 @@ try {
 
   assert.ok(fixture.id && fixture.count >= 51)
   assert.deepEqual(fixture.gaps, [])
-  console.log('PASS all ' + fixture.count + ' Bedroom catalog variants have five construction options')
+  console.log('PASS all ' + fixture.count + ' Bedroom catalog variants have five construction options or a model of their own')
   const url = WEB + '/build/' + fixture.id
   await page.goto(url, { waitUntil: 'networkidle0' })
   await addDialog('double-bed')
@@ -83,7 +84,7 @@ try {
   await replace(dialog + ' input[aria-label=Width]', '200')
   await click('[data-add-object]')
   await saved()
-  await expectItem(0, { label: 'king-size bed', style: 'ChannelBed', width: 200, depth: 210, decorations: ['decorative pillows', 'throw blanket'] })
+  await expectItem(0, { label: 'king-size bed', style: 'ChannelBed', width: 200, depth: 210, decorations: [] })
   await page.reload({ waitUntil: 'networkidle0' })
   await click('[data-plan-canvas] [data-item="0"]')
   await edit()

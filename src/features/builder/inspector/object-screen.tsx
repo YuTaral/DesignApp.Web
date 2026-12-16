@@ -329,7 +329,7 @@ export function ObjectScreen({ plan, object, wall, edit, onClose }: {
       {edit ? (
         <Button once onClick={confirm} data-save-object>{kitchen ? <><span className="sm:hidden">{t("builder.save")}</span><span className="hidden sm:inline">{t("builder.saveChanges")}</span></> : t("builder.saveChanges")}</Button>
       ) : (
-        <Button className="h-auto min-h-9 whitespace-normal" once onClick={confirm} data-add-object>
+        <Button className="h-auto min-h-9 min-w-0 shrink whitespace-normal" once onClick={confirm} data-add-object>
           <PlusIcon data-icon="inline-start" />
           {kitchen ? <><span className="sm:hidden">{t("builder.add")}</span><span className="hidden sm:inline">{t("builder.addLabel", { label: name })}</span></> : <>{t("builder.addLabel", { label: name })}</>}
         </Button>

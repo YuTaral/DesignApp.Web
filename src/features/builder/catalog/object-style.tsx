@@ -5,14 +5,18 @@ import { catalogDesigns, objectStyleName } from "./catalog-designs"
 import { isCeilingLight } from "../room/lights"
 import { t } from "@/lib/i18n"
 
-/** Retail style families drawn from Wayfair’s furniture and bed style guides and IKEA’s Shop by Style catalog. */
+/**
+ * The design styles offered for each kind of product: the ones designers and retailers name for 2026 and 2027 (organic
+ * modern, Japandi, quiet luxury, Art Deco, new heritage), with the lasting ones that suit the kind. Styles no longer
+ * offered (farmhouse, glam...) still show on a product saved with them.
+ */
 const families = {
-  upholstered: ["Modern", "MidCentury", "Scandinavian", "Traditional", "Coastal", "Farmhouse", "Glam", "Transitional"],
-  lighting: ["Modern", "Industrial", "MidCentury", "Traditional", "Farmhouse", "Glam"],
-  textiles: ["Modern", "Bohemian", "Traditional", "Coastal", "Scandinavian", "Rustic"],
-  cabinetry: ["Transitional", "Traditional", "Modern", "MidCentury", "Farmhouse", "Coastal"],
-  architectural: ["Modern", "Traditional", "Farmhouse", "Transitional", "Industrial"],
-  furniture: ["Modern", "MidCentury", "Scandinavian", "Traditional", "Industrial", "Farmhouse", "Coastal"],
+  upholstered: ["OrganicModern", "Japandi", "QuietLuxury", "ArtDeco", "NewHeritage", "MidCentury", "Modern"],
+  lighting: ["OrganicModern", "Japandi", "QuietLuxury", "ArtDeco", "NewHeritage", "MidCentury", "Industrial"],
+  textiles: ["OrganicModern", "Japandi", "QuietLuxury", "ArtDeco", "NewHeritage", "Bohemian"],
+  cabinetry: ["OrganicModern", "Japandi", "QuietLuxury", "NewHeritage", "ArtDeco", "Modern"],
+  architectural: ["OrganicModern", "QuietLuxury", "NewHeritage", "ArtDeco", "Modern", "Industrial"],
+  furniture: ["OrganicModern", "Japandi", "QuietLuxury", "ArtDeco", "NewHeritage", "MidCentury", "Modern", "Industrial"],
 } satisfies Record<string, ObjectStyle[]>
 
 /** Styles offered for the product being placed or edited. */

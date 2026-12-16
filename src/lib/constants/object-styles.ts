@@ -13,6 +13,11 @@ export const OBJECT_STYLES = {
   Transitional: "Transitional",
   Rustic: "Rustic",
   Glam: "Glam",
+  OrganicModern: "Organic modern",
+  Japandi: "Japandi",
+  QuietLuxury: "Quiet luxury",
+  ArtDeco: "Art Deco",
+  NewHeritage: "New heritage",
   BenchSeat: "Bench seat · slim arms",
   RolledTufted: "Rolled arms · button backs",
   PillowBack: "Loose pillow backs · wide arms",
@@ -538,6 +543,11 @@ export const STYLE_DETAILS: Partial<Record<ObjectStyle, { trim: string; finish: 
   Transitional: { trim: "#867565", finish: "oak",          profile: 1.00, taper: 0.74 },
   Rustic:       { trim: "#866546", finish: "oak",          profile: 1.42, taper: 0.95 },
   Glam:         { trim: "#C7A76A", finish: "brass",        profile: 1.20, taper: 0.46 },
+  OrganicModern: { trim: "#B89B78", finish: "oak",         profile: 1.18, taper: 0.70 },
+  Japandi:      { trim: "#7E654E", finish: "smoked oak",   profile: 0.72, taper: 0.86 },
+  QuietLuxury:  { trim: "#634C3B", finish: "walnut",       profile: 1.00, taper: 0.64 },
+  ArtDeco:      { trim: "#C29D58", finish: "brass",        profile: 1.08, taper: 0.40 },
+  NewHeritage:  { trim: "#4A2F27", finish: "walnut",       profile: 1.38, taper: 0.58 },
 }
 
 /** A persisted style key. */

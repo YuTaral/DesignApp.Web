@@ -16,6 +16,7 @@ import { kitchenAppliance } from "../models/kitchen-appliance-models"
 import { kitchenRun } from "../models/kitchen-3d"
 import { kitchenFurniture, kitchenIsland } from "../models/kitchen-furniture-models"
 import { coffeeTablePreset, mediaStandPreset } from "../models/product-models"
+import { extraModel } from "../models/bedroom-extra-models"
 import { bedroomFloorPreset } from "../models/bedroom-models"
 import { isCeilingLight, isLightOn } from "../room/lights"
 import { productTexture } from "./product-texture"
@@ -265,7 +266,7 @@ function piece(item: PieceItem, options: PieceOptions) {
     return group
   }
 
-  if (closetFloorPreset(block, item, dimensions, paint) || laundryFloorPreset(block, item, dimensions, paint) || hallwayFloorPreset(block, item, dimensions, paint) || kidsFloorPreset(block, item, dimensions, paint) || officeFloorPreset(block, item, dimensions, paint) || diningFloorPreset(block, item, dimensions, paint) || bathroomFloorPreset(block, item, dimensions, paint, options.fittings) || coffeeTablePreset(block, item, dimensions, paint) || mediaStandPreset(block, item, dimensions, paint)
+  if (extraModel(block, item, dimensions, paint) || closetFloorPreset(block, item, dimensions, paint) || laundryFloorPreset(block, item, dimensions, paint) || hallwayFloorPreset(block, item, dimensions, paint) || kidsFloorPreset(block, item, dimensions, paint) || officeFloorPreset(block, item, dimensions, paint) || diningFloorPreset(block, item, dimensions, paint) || bathroomFloorPreset(block, item, dimensions, paint, options.fittings) || coffeeTablePreset(block, item, dimensions, paint) || mediaStandPreset(block, item, dimensions, paint)
     || bedroomFloorPreset(block, item, dimensions, paint) || livingFloorPreset(block, item, dimensions, paint) || kitchenFurniture(block, item, dimensions, paint)
     || kitchenAppliance(block, item, { ...dimensions, h: bodyHeight }, paint)
     || (options.fittings && kitchenIsland(block, item, { ...dimensions, h: bodyHeight }, paint, options.fittings))) {
