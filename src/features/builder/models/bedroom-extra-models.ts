@@ -13,14 +13,14 @@ import { roomExtras } from "./room-extra-models"
 
 /** The bedroom constructions that take a style's finish all over: frames, and cabinets built into a wall. */
 const finished = new Set([
-  "vintage iron bed", "brass bed", "arched iron bed", "murphy bed", "murphy bed with shelves", "open murphy bed",
+  "vintage iron bed", "brass bed", "arched iron bed",
   "arched clothes rack", "double clothes rack", "clothes rack with shoe shelf", "arched standing mirror",
   "wavy standing mirror", "oval cheval mirror", "arched folding screen", "slatted room divider", "rattan folding screen",
 ])
 
-/** The bedroom constructions on legs of their own, which take the style's finish in place of feet. */
+/** The bedroom constructions that take no feet in a style (on legs of their own, or built in); the style's finish goes on their legs and handles. */
 const legged = new Set([
-  "daybed with bolsters", "vanity with round mirror", "hollywood vanity", "vanity with folding mirror", "vanity stool",
+  "murphy bed", "murphy bed with shelves", "open murphy bed", "daybed with bolsters", "vanity with round mirror", "hollywood vanity", "vanity with folding mirror", "vanity stool",
   "tufted vanity bench", "scroll-arm bench", "shell accent chair", "scalloped skirted table", "pet sofa bed",
 ])
 
@@ -615,7 +615,7 @@ export function extraModel(block: Block, item: Pick<PlanItem, "label" | "color" 
   const room = roomExtras[label]
 
   if (room) {
-    room.draw(styledKit(kit, room.stands === "finished", room.stands === "legged", item.style))
+    room.draw(styledKit(kit, room.stands === "finished", room.stands === "legged", item.style, room.plinth))
   } else {
     constructions[label](styledKit(kit, finished.has(label), legged.has(label), item.style))
   }

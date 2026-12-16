@@ -293,6 +293,9 @@ export function screen(k: Kit, panel: (part: Kit) => void) {
   })
 }
 
+/** The base a style raises a construction on in place of four feet: how much room it takes, in metres, and whether it is round. */
+export type Plinth = (kit: Kit) => { w: number; d: number; round: boolean }
+
 /** How tall each style's feet are, in metres, under a construction that stands flat on the floor. */
 const feet: Partial<Record<ObjectStyle, number>> = {
   Modern: 0.06, MidCentury: 0.16, Scandinavian: 0.13, Traditional: 0.09, Industrial: 0.14,
@@ -302,9 +305,9 @@ const feet: Partial<Record<ObjectStyle, number>> = {
 
 /**
  * What a construction is drawn with in a style: the style's finish on its legs, handles and frame, and the style's
- * feet under it when it would otherwise stand flat on the floor.
+ * feet under it when it would otherwise stand flat on the floor (or its plinth, when four feet would miss its base).
  */
-export function styledKit(kit: Kit, whole: boolean, ownLegs: boolean, style: ObjectStyle | null | undefined): Kit {
+export function styledKit(kit: Kit, whole: boolean, ownLegs: boolean, style: ObjectStyle | null | undefined, plinth?: Plinth): Kit {
   const details = style && STYLE_DETAILS[style]
 
   if (!details) {
@@ -327,7 +330,15 @@ export function styledKit(kit: Kit, whole: boolean, ownLegs: boolean, style: Obj
     return mesh
   }
 
-  if (lift) {
+  if (lift && plinth) {
+    const { w, d, round } = plinth(kit)
+
+    const base = kit.block(round ? 1 : w, round ? 1 : lift, round ? 1 : d, 0, lift / 2, 0, trim, round ? new THREE.CylinderGeometry(w / 2, w / 2, lift, 32) : undefined)
+
+    if (round) {
+      base.scale.z *= d / w
+    }
+  } else if (lift) {
     const size = Math.min(0.045 * details.profile, kit.w / 6, kit.d / 6)
     const inset = Math.min(0.09, kit.w * 0.14, kit.d * 0.14)
 

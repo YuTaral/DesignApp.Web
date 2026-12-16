@@ -1,6 +1,6 @@
 import * as THREE from "three"
 
-import { arch, bedding, canePanel, curve, flutes, roundSkirt, soft, squareSkirt, stadium, type Draw, type Kit } from "./extra-kit"
+import { arch, bedding, canePanel, curve, flutes, roundSkirt, soft, squareSkirt, stadium, type Draw, type Kit, type Plinth } from "./extra-kit"
 import { across, atCorners, disk, knob, rod } from "./model-parts"
 
 /*
@@ -10,7 +10,7 @@ import { across, atCorners, disk, knob, rod } from "./model-parts"
  */
 
 /** A trending product's construction: how it is drawn and how a design style treats it. */
-export type ExtraConstruction = { draw: Draw; stands: "flat" | "legged" | "finished" }
+export type ExtraConstruction = { draw: Draw; stands: "flat" | "legged" | "finished"; plinth?: Plinth }
 
 const flat = (draw: Draw): ExtraConstruction => ({ draw, stands: "flat" })
 const legged = (draw: Draw): ExtraConstruction => ({ draw, stands: "legged" })
@@ -208,6 +208,16 @@ export function shelf(rows: number, cols: number, kind: "open" | "arch" | "ladde
 /** What a table stands on. */
 type TableBase = "pedestal" | "slabs" | "trestle" | "legs" | "drum" | "fluted" | "cross" | "arches"
 
+/** Where a style raises each base that has no corners to put feet under. */
+const tablePlinths: Partial<Record<TableBase, Plinth>> = {
+  pedestal: (k) => ({ w: Math.min(k.w, k.d) * 0.58, d: Math.min(k.w, k.d) * 0.58, round: true }),
+  drum: (k) => ({ w: k.w * 0.58, d: k.d * 0.58, round: true }),
+  fluted: (k) => ({ w: k.w * 0.58, d: k.d * 0.58, round: true }),
+  cross: (k) => ({ w: Math.min(k.w, k.d) * 0.6, d: Math.min(k.w, k.d) * 0.6, round: true }),
+  slabs: (k) => ({ w: k.w * 0.6 + Math.min(0.09, k.w * 0.15), d: k.d * 0.72, round: false }),
+  arches: (k) => ({ w: k.w * 0.6 + Math.min(0.09, k.w * 0.15), d: k.d * 0.72, round: false }),
+}
+
 /** A table: a rectangular, oval or round top on one kind of base. */
 export function table(base: TableBase, top: "rect" | "oval" | "round") {
   const draw: Draw = (k) => {
@@ -277,7 +287,7 @@ export function table(base: TableBase, top: "rect" | "oval" | "round") {
     }
   }
 
-  return base === "legs" || base === "trestle" ? legged(draw) : flat(draw)
+  return base === "legs" || base === "trestle" ? legged(draw) : { ...flat(draw), plinth: tablePlinths[base] }
 }
 
 /** A seat's back. */
