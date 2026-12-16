@@ -8,7 +8,12 @@ const results = []
 const step = (name, ok, detail = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? ` — ${detail}` : ''}`)
 const { browser, page, log, shot } = await launch()
 const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
-const cards = () => page.$$eval('[data-blog-card]', (els) => els.map((el) => el.getAttribute('data-blog-card')))
+const cards = async () => {
+  // Cards leaving the list shrink away first.
+  await sleep(900)
+
+  return page.$$eval('[data-blog-card]', (els) => els.map((el) => el.getAttribute('data-blog-card')))
+}
 
 try {
   await page.goto(`${WEB}/blog`, { waitUntil: 'networkidle0' })

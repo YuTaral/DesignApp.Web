@@ -1,10 +1,12 @@
+import { useEffect, useRef } from "react"
 import { Link, useNavigate, useSearch } from "@tanstack/react-router"
+import { AnimatePresence, MotionConfig } from "motion/react"
 
 import { Page, PageTitle } from "@/components/page"
 import { Pager } from "@/components/pager"
 import { PillTabs } from "@/components/pill-tabs"
 import { useBlogReads } from "@/features/blog/api"
-import { PostCard } from "@/features/blog/post-card"
+import { AnimatedPost } from "@/features/blog/animated-post"
 import { pageOf, postsOf } from "@/features/blog/posts"
 import { BLOG_TOPICS, type BlogTopic } from "@/features/blog/types"
 import { BLOG, BLOG_TOPIC_NAMES, ROUTES } from "@/lib/constants"
@@ -19,13 +21,26 @@ export function BlogPage() {
   const search = useSearch({ from: ROUTES.blog })
   const navigate = useNavigate({ from: ROUTES.blog })
   const { reads } = useBlogReads()
+  const top = useRef<HTMLDivElement>(null)
+  const firstPage = useRef(search.page)
   const { posts, page, pages } = pageOf(postsOf(search.topic), search.page ?? 1, BLOG.pageSize)
   const tabs = [{ id: "all", name: t("blog.topicAll") }, ...BLOG_TOPICS.map((topic) => ({ id: topic, name: BLOG_TOPIC_NAMES[topic] }))]
 
+  // A new page brings the top of the list back into view, so the new cards are seen arriving.
+  useEffect(() => {
+    if (firstPage.current === search.page) {
+      return
+    }
+
+    firstPage.current = search.page
+    top.current?.scrollIntoView({ behavior: "smooth", block: "start" })
+  }, [search.page])
+
   return (
+    <MotionConfig reducedMotion="user">
     <Page>
       <PageTitle eyebrow={t("blog.eyebrow")} title={t("blog.heading")} description={t("blog.intro")} />
-      <div className="mt-8">
+      <div ref={top} className="mt-8 scroll-mt-20">
         <PillTabs
           label={t("blog.topics")}
           tabs={tabs}
@@ -40,9 +55,11 @@ export function BlogPage() {
         <p className="mt-10 text-muted-foreground">{t("blog.empty")}</p>
       ) : (
         <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3" aria-label={t("blog.postsList")} data-blog-list>
-          {posts.map((post, i) => (
-            <PostCard key={post.slug} post={post} first={i < 3} read={reads.has(post.slug)} />
-          ))}
+          <AnimatePresence mode="popLayout">
+            {posts.map((post, i) => (
+              <AnimatedPost key={post.slug} look="grid" index={i} post={post} first={i < 3} read={reads.has(post.slug)} />
+            ))}
+          </AnimatePresence>
         </div>
       )}
       {pages > 1 && (
@@ -59,5 +76,6 @@ export function BlogPage() {
         />
       )}
     </Page>
+    </MotionConfig>
   )
 }

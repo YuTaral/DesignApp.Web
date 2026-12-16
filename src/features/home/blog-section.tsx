@@ -1,11 +1,12 @@
 import { useState } from "react"
 import { Link } from "@tanstack/react-router"
+import { AnimatePresence, motion, MotionConfig } from "motion/react"
 import { ArrowRightIcon, NewspaperIcon } from "lucide-react"
 
 import { PillTabs } from "@/components/pill-tabs"
 import { Button } from "@/components/ui/button"
 import { useBlogReads } from "@/features/blog/api"
-import { PostCard } from "@/features/blog/post-card"
+import { AnimatedPost } from "@/features/blog/animated-post"
 import { POSTS, postsOf } from "@/features/blog/posts"
 import { BLOG_TOPICS, isBlogTopic } from "@/features/blog/types"
 import { HOME } from "@/features/home/home-constants"
@@ -24,6 +25,7 @@ export default function BlogSection() {
   const chips = [{ id: "all", name: t("blog.topicAll") }, ...BLOG_TOPICS.map((topic) => ({ id: topic, name: BLOG_TOPIC_NAMES[topic] }))]
 
   return (
+    <MotionConfig reducedMotion="user">
     <section aria-labelledby="blog-heading" className="space-y-5" data-home-blog>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
@@ -48,11 +50,23 @@ export default function BlogSection() {
         </div>
       </div>
 
-      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3" aria-label={t("blog.postsList")}>
-        {posts.map((post) => (
-          <PostCard key={post.slug} post={post} read={reads.has(post.slug)} />
-        ))}
-      </div>
+      {/* Keyed by the chip, as the gallery's mosaic is: a change fades the old cards out and the new ones rise in. */}
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div
+          key={chip}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.2 }}
+          className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3"
+          aria-label={t("blog.postsList")}
+        >
+          {posts.map((post, i) => (
+            <AnimatedPost key={post.slug} look="mosaic" index={i} post={post} read={reads.has(post.slug)} />
+          ))}
+        </motion.div>
+      </AnimatePresence>
     </section>
+    </MotionConfig>
   )
 }

@@ -257,6 +257,12 @@ more posts. The home page shows the newest three (`features/home/blog-section.ts
    labels, overflow, wrapping and contrast.
 3. `npm run e2e`. Keep the `data-*` hooks the passes use when changing markup.
 
+## Blog cards
+
+The posts' cards animate as the gallery's do (`features/blog/animated-post.tsx`): on the home page like the mosaic (the
+old cards fade out on a chip change, the new ones rise in one after another), on `/blog` like the gallery page (cards
+rise in staggered, shrink away when filtered out and glide to their new places). Reduced motion is respected.
+
 ## Catalog rows
 
 The builder's object lists (the left panel, Other objects, Uploaded) show one object per line: a 64 px 3D picture of it
