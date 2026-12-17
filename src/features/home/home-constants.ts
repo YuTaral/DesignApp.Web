@@ -2,6 +2,12 @@
 export const HOME = {
   /** The before/after slider's start and the keyframes of its one-time sweep, in percent from the left. */
   compare: { start: 50, sweep: [50, 80, 20, 50] as number[], sweepSeconds: 3.4, step: 1, bigStep: 10 },
+  /**
+   * The Redesign section's loop: where the sweep is (0 to 2 brings the new photo in from the top left, 2 to 4 the old
+   * one back), when each keyframe comes as a share of the loop, and where it rests with reduced motion. Then its look:
+   * half the width of the soft edge between the photos in percent, and how much closer the arriving photo starts.
+   */
+  diagonal: { keyframes: [0, 0, 2, 2, 4, 4] as number[], times: [0, 0.16, 0.46, 0.7, 0.96, 1] as number[], seconds: 9, still: 1, edge: 2.5, zoom: 0.025 },
   /** How many tiles the gallery mosaic shows: one big and four around it. */
   galleryTiles: 5,
   /** How many of the newest posts the blog section shows. */

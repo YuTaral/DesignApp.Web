@@ -72,12 +72,15 @@ async function fetchPhoto(photo: ShownPhoto) {
  * @param props.all - All the photos it belongs to (the shown one included), for "all of them"; none or one means Download saves just this one.
  * @param props.archiveName - The zip file's name, without its extension (what the photos are of).
  * @param props.className - Extra classes for the row (its place beside what is around it).
+ * @param props.iconOnly - Shows the buttons as icons alone (named for screen readers and on hover), where there is little room.
  */
-export function PhotoActions({ photo, all, archiveName, className }: { photo: ShownPhoto; all?: ShownPhoto[]; archiveName?: string; className?: string }) {
+export function PhotoActions({ photo, all, archiveName, className, iconOnly }: { photo: ShownPhoto; all?: ShownPhoto[]; archiveName?: string; className?: string; iconOnly?: boolean }) {
   const [copied, setCopied] = useState(false)
   const [saving, setSaving] = useState(false)
   const [asking, setAsking] = useState(false)
   const several = (all?.length ?? 0) > 1
+  const size = iconOnly ? "icon-sm" : "sm"
+  const icon = iconOnly ? undefined : "inline-start"
 
   const copy = async () => {
     const link = new URL(apiUrl(photo.url), window.location.href).href
@@ -139,13 +142,13 @@ export function PhotoActions({ photo, all, archiveName, className }: { photo: Sh
 
   return (
     <div className={cn("flex gap-1.5", className)} data-photo-actions>
-      <Button type="button" variant="outline" size="sm" onClick={copy} data-copy-photo-link>
-        {copied ? <CheckIcon data-icon="inline-start" /> : <LinkIcon data-icon="inline-start" />}
-        {t("photos.copyLink")}
+      <Button type="button" variant="outline" size={size} onClick={copy} title={iconOnly ? t("photos.copyLink") : undefined} aria-label={iconOnly ? t("photos.copyLink") : undefined} data-copy-photo-link>
+        {copied ? <CheckIcon data-icon={icon} /> : <LinkIcon data-icon={icon} />}
+        {!iconOnly && t("photos.copyLink")}
       </Button>
-      <Button type="button" variant="outline" size="sm" disabled={saving} onClick={() => (several ? setAsking(true) : downloadOne())} data-download-photo>
-        <DownloadIcon data-icon="inline-start" />
-        {t("photos.download")}
+      <Button type="button" variant="outline" size={size} disabled={saving} onClick={() => (several ? setAsking(true) : downloadOne())} title={iconOnly ? t("photos.download") : undefined} aria-label={iconOnly ? t("photos.download") : undefined} data-download-photo>
+        <DownloadIcon data-icon={icon} />
+        {!iconOnly && t("photos.download")}
       </Button>
       {several && (
         <Dialog open={asking} onOpenChange={setAsking}>

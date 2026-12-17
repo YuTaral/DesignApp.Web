@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react"
 import { Link, useNavigate, useSearch } from "@tanstack/react-router"
 import { AnimatePresence, motion, MotionConfig } from "motion/react"
-import { ArrowUpRightIcon, ImagesIcon, SearchIcon, TriangleAlertIcon, XIcon } from "lucide-react"
+import { ArrowUpRightIcon, ImagesIcon, SearchIcon, TriangleAlertIcon, UserRoundIcon, XIcon } from "lucide-react"
 
 import { EmptyState } from "@/components/empty-state"
 import { Page, PageTitle } from "@/components/page"
@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input"
 import { NativeSelect } from "@/components/ui/native-select"
 import { Skeleton } from "@/components/ui/skeleton"
 import { TweenNumber } from "@/components/tween-number"
+import { useOwnIds } from "@/features/gallery/use-own-ids"
 import { useGallery, type GalleryEntry, type GalleryFilters } from "@/features/gallery/api"
 import { dateFormat } from "@/features/designs/format"
 import { apiUrl, errorMessage } from "@/lib/api"
@@ -38,6 +39,7 @@ export function GalleryPage() {
   const navigate = useNavigate({ from: ROUTES.library })
   const filters: GalleryFilters = { q: search.q, kind: search.kind, roomType: search.roomType, sort: search.sort, page: search.page }
   const gallery = useGallery(filters)
+  const own = useOwnIds()
   const grid = useRef<HTMLDivElement>(null)
   const firstPage = useRef(search.page)
   const data = gallery.data
@@ -158,7 +160,7 @@ export function GalleryPage() {
           <CardGrid dimmed={gallery.isPlaceholderData}>
             <AnimatePresence mode="popLayout">
               {gallery.data.items.map((entry, i) => (
-                <EntryCard key={`${entry.kind}-${entry.id}`} entry={entry} index={i} />
+                <EntryCard key={`${entry.kind}-${entry.id}`} entry={entry} index={i} own={own.has(entry.id)} />
               ))}
             </AnimatePresence>
           </CardGrid>
@@ -264,8 +266,9 @@ const MAX_STAGGER = 0.5
  * in one after another, lift on hover, and glide to their new places when the filters change.
  * @param props.entry - The entry.
  * @param props.index - Its place on the page, for how long it waits to arrive.
+ * @param props.own - Whether the signed-in user shared it, which a badge on the cover says.
  */
-function EntryCard({ entry, index }: { entry: GalleryEntry; index: number }) {
+function EntryCard({ entry, index, own }: { entry: GalleryEntry; index: number; own: boolean }) {
   const isDesign = entry.kind === GALLERY_KIND.Design
   const label = isDesign ? t("home.roomCount", { count: entry.count }) : t("gallery.photoCount", { count: entry.count })
   const link = isDesign
@@ -285,6 +288,12 @@ function EntryCard({ entry, index }: { entry: GalleryEntry; index: number }) {
     >
       <div className="relative aspect-[4/3] overflow-hidden bg-muted">
         {entry.coverUrl && <CoverImage src={apiUrl(entry.coverUrl)} />}
+        {own && (
+          <span className="absolute top-3 left-3 flex items-center gap-1 rounded-full bg-primary px-2.5 py-1 text-xs font-medium text-primary-foreground shadow-soft" data-gallery-own>
+            <UserRoundIcon className="size-3.5" aria-hidden />
+            {t("gallery.yours")}
+          </span>
+        )}
         {/* Slides up when the card is hovered or has the focus. */}
         <span
           aria-hidden

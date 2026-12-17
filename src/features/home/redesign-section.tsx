@@ -2,12 +2,12 @@ import { Link } from "@tanstack/react-router"
 import { ArrowRightIcon, WandSparklesIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
-import { CompareSlider } from "@/features/home/compare-slider"
+import { DiagonalReveal } from "@/features/home/diagonal-reveal"
 import { ShowcasePicture } from "@/features/home/showcase-picture"
 import { ROUTES } from "@/lib/constants"
 import { t } from "@/lib/i18n"
 
-/** The home page's Redesign section, laid out like the builder's hero: the words beside a before/after photo. */
+/** The home page's Redesign section, laid out like the builder's hero: the words beside a photo turning into its redesign. */
 export function RedesignSection() {
   return (
     <section aria-labelledby="redesign-heading"
@@ -29,7 +29,7 @@ export function RedesignSection() {
           </Link>
         </Button>
       </div>
-      <CompareSlider
+      <DiagonalReveal
         className="aspect-[4/3] min-w-0 rounded-2xl border bg-muted shadow-float"
         beforeLabel={t("redesign.before")}
         afterLabel={t("redesign.after")}

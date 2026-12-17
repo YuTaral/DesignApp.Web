@@ -275,5 +275,6 @@ object's color.
 `/redesign` is one page in two steps: the dropzone, then (with `?room=`) a studio: the photo on the left, the choices
 in a card on the right (below it on phones) with the Redesign button stuck to the bottom. Room type and style are
 `NativeSelect`s: the room type starts empty, the style starts at "Current". The home page's section is laid out like the
-builder hero, with a `CompareSlider` of one real redesign (`public/showcase/Redesign-*`). A result is shown as
+builder hero, with one real redesign (`public/showcase/Redesign-*`) in a `DiagonalReveal`: a fine line of light sweeping from the top left to the
+bottom right, melting one photo into the other. A result is shown as
 `BeforeAfter`, whose line sweeps across once when it arrives; with reduced motion it starts in the middle.

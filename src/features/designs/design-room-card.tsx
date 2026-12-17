@@ -4,6 +4,7 @@ import { toast } from "sonner"
 
 import { Reveal } from "@/components/reveal"
 import { Button } from "@/components/ui/button"
+import { PhotoActions } from "@/features/photos/photo-actions"
 import { apiUrl, errorMessage } from "@/lib/api"
 import { MESSAGES } from "@/lib/constants"
 import { useRemoveDesignRoom, type Design } from "./api"
@@ -13,7 +14,7 @@ import { t } from "@/lib/i18n"
 
 /**
  * One room of a design, small: its latest photo, its name and its floor. Its photo opens all of them. It can be removed
- * unless it is the design's only one.
+ * unless it is the design's only one, and its photo's link copied or the photo downloaded.
  * @param props.design - The design.
  * @param props.room - The room.
  * @param props.number - Its place in the design, from 1, naming a photo alone.
@@ -52,6 +53,7 @@ export function DesignRoomCard({
           <span className="block truncate font-medium">{label}</span>
           <span className="block truncate text-xs text-muted-foreground">{floor ?? t("designs.notOnFloor")}</span>
         </p>
+        <PhotoActions photo={{ url: room.photoUrl, note: label }} iconOnly className="shrink-0" />
       </div>
       <Button
         variant="destructive"

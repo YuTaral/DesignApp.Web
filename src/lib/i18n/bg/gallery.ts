@@ -17,6 +17,7 @@ export const galleryBg: Record<keyof typeof gallery, Message> = {
   "gallery.searchTheGallery": "Търсене в галерията",
   "gallery.searchByName": "Търсене по име",
   "gallery.clearTheSearch": "Изчисти търсенето",
+  "gallery.yours": "Ваше",
   "gallery.view": "Виж",
   "gallery.backToTheGallery": "Обратно към галерията",
   "gallery.previousPhoto": "Предишна снимка",

@@ -14,6 +14,7 @@ export const gallery = {
   "gallery.searchTheGallery": "Search the gallery",
   "gallery.searchByName": "Search by name",
   "gallery.clearTheSearch": "Clear the search",
+  "gallery.yours": "Yours",
   "gallery.view": "View",
   "gallery.backToTheGallery": "Back to the gallery",
   "gallery.previousPhoto": "Previous photo",
