@@ -206,7 +206,7 @@ function StudioView({ room, takes, prefill }: { room: Room; takes: PhotoTake[]; 
           {result && !redesign.isPending && (
             <motion.div key="actions" {...step} className="mx-auto max-w-md space-y-2 rounded-2xl border bg-card p-4 shadow-soft" data-redesign-result>
               {result.note && <p className="text-center text-sm text-pretty break-words">{result.note}</p>}
-              <SaveToDesign roomId={room.id} takeId={result.id} name={name} />
+              <SaveToDesign roomId={room.id} takeId={result.id} chosen={room.chosenTakeId === result.id} name={name} />
               <Button variant="outline" size="lg" className="w-full" asChild>
                 <a href={apiUrl(result.photoUrl)} download>
                   <DownloadIcon data-icon="inline-start" />

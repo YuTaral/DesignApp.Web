@@ -38,6 +38,8 @@ export const redesignBg: Record<keyof typeof en, Message> = {
   "redesign.wait5": "Още малко",
   "redesign.fake": "Тестов AI: резултатът е снимката ви без промяна.",
   "redesign.save": "Запазване в дизайн",
+  "redesign.saveVersion": "Запазване на тази версия",
+  "redesign.savedState": "Запазено",
   "redesign.saveTo": "Дизайн, в който да се запази",
   "redesign.newDesign": "Нов дизайн",
   "redesign.saved": "Запазено в дизайна ви.",

@@ -35,6 +35,8 @@ export const redesign = {
   "redesign.wait5": "Almost there",
   "redesign.fake": "Test AI: the result is your photo unchanged.",
   "redesign.save": "Save to a design",
+  "redesign.saveVersion": "Save this version",
+  "redesign.savedState": "Saved",
   "redesign.saveTo": "Design to save to",
   "redesign.newDesign": "New design",
   "redesign.saved": "Saved to your design.",
