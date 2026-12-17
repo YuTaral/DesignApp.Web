@@ -28,8 +28,6 @@ export const designsBg: Record<keyof typeof designs, Message> = {
   "designs.moreFor": "Още за {name}",
   "designs.holdsUpTo": "Един дизайн побира до {count} стаи.",
   "designs.fullHoldsUpTo": "Този дизайн е пълен: побира до {count} стаи.",
-  "designs.buildsRoomOr": "Изгражда стая в 3D за този дизайн или",
-  "designs.startFromPhoto": "започнете от снимка",
   "designs.roomsLoadFailed": "Стаите ви не можаха да се заредят. Затворете това и опитайте отново.",
   "designs.roomPhotosLoadFailed": "Снимките на тази стая не можаха да се заредят. Затворете това и опитайте отново.",
   "designs.deleteDesign": "Изтрий дизайна",

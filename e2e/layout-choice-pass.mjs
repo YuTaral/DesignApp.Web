@@ -24,7 +24,6 @@ try {
     requests.length = 0
     await page.setViewport({ width, height })
     await page.goto(WEB + '/build?roomType=Kitchen', { waitUntil: 'domcontentloaded', timeout: 90000 })
-    await click('[data-build-choice=design]:enabled')
     await page.waitForSelector('[data-build-step=design]')
     await page.evaluate(dark => document.documentElement.classList.toggle('dark', dark), width === 320 || mode === 'suggested')
     assert.ok(await page.$('[data-layout=suggested]:checked'))

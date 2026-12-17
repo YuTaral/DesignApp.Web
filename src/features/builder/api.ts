@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query"
 import { API, QUERY_KEYS, type AiMode, type PhotoLook, type PhotoStyle, type RoomType } from "@/lib/constants"
 import type { Room } from "@/features/rooms/types"
 import { getJson, retryUnlessMissing, sendForm, sendJson } from "@/lib/api"
-import type { CatalogObject, DesignChoice, ItemBox, NewPlan, OutlinePoint, PhotoPlan, Plan, PlanShot } from "./types"
+import type { CatalogObject, ItemBox, NewPlan, OutlinePoint, Plan, PlanShot } from "./types"
 
 /**
  * Loads the rooms the user builds, the most recently saved first.
@@ -59,16 +59,6 @@ export function useCatalog(roomType: RoomType) {
  */
 export function createPlan(plan: NewPlan, ai?: string): Promise<Plan> {
   return sendJson<Plan>("POST", ai ? `${API.plans}?ai=${encodeURIComponent(ai)}` : API.plans, plan)
-}
-
-/**
- * Reads an uploaded room's photo into a new plan, with the room's AI.
- * @param roomId - The room.
- * @param choice - The design its photos go into, or a new one; none when empty.
- * @returns The plan and what was left out.
- */
-export function buildPlanFromRoom(roomId: string, choice: DesignChoice = {}): Promise<PhotoPlan> {
-  return sendJson<PhotoPlan>("POST", API.roomPlan(roomId), choice)
 }
 
 /**

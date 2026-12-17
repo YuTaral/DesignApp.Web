@@ -31,7 +31,7 @@ export const post: BlogPost = {
       ] },
       { type: "tip", text: "If you cannot decide, keep the light Scandinavian base and add Japandi details: low furniture, a single branch in a ceramic vase and a darker wood accent." },
       { type: "h2", text: "See both in your own room" },
-      { type: "p", text: "The easiest way to choose is to compare. Start from one of our [sample houses](/samples) or your own plan in the [room builder](/build), switch the floor and wall colors between the two palettes and look at each as a photo." },
+      { type: "p", text: "The easiest way to choose is to compare. Start a plan in the [room builder](/build), switch the floor and wall colors between the two palettes and look at each as a photo." },
     ],
   },
   bg: {
@@ -59,7 +59,7 @@ export const post: BlogPost = {
       ] },
       { type: "tip", text: "Ако не можете да решите, запазете светлата скандинавска основа и добавете джапанди детайли: ниски мебели, една клонка в керамична ваза и по-тъмен дървен акцент." },
       { type: "h2", text: "Вижте и двата в собствената си стая" },
-      { type: "p", text: "Най-лесният начин да изберете е да сравните. Започнете от някоя от нашите [примерни къщи](/samples) или от собствения си план в [конструктора на стаи](/build), сменете цветовете на пода и стените между двете палитри и погледнете всяка като снимка." },
+      { type: "p", text: "Най-лесният начин да изберете е да сравните. Започнете план в [конструктора на стаи](/build), сменете цветовете на пода и стените между двете палитри и погледнете всяка като снимка." },
     ],
   },
 }

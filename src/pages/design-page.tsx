@@ -17,12 +17,12 @@ import { useFloors } from "@/features/floors/api"
 import { useSetDesignPublic } from "@/features/gallery/api"
 import { ShareToggle } from "@/features/gallery/share-toggle"
 import { ApiError, errorMessage } from "@/lib/api"
-import { BUILD_KIND, BUILD_STEP, HTTP_STATUS, LIMITS, MESSAGES, PATHS, ROUTES } from "@/lib/constants"
+import { BUILD_KIND, HTTP_STATUS, LIMITS, MESSAGES, PATHS, ROUTES } from "@/lib/constants"
 import { t } from "@/lib/i18n"
 
 /**
  * Route `/designs/$designId`: one design with its name, description and rooms. The details can be
- * edited, rooms opened, added (a new upload) or removed, and the design deleted.
+ * edited, rooms opened, added or removed, and the design deleted.
  */
 export function DesignPage() {
   const { designId } = useParams({ from: "/designs/$designId" })
@@ -149,23 +149,7 @@ function DesignView({ design }: { design: Design }) {
               {t("designs.delete")}
             </Button>
           </div>
-          {full ? (
-            <p className="text-xs text-muted-foreground">{t("designs.fullHoldsUpTo", { count: LIMITS.design.rooms })}</p>
-          ) : (
-            <p className="text-xs text-muted-foreground">
-              {t("designs.buildsRoomOr")}{" "}
-              {floor ? (
-                <Link to={ROUTES.build} search={{ kind: BUILD_KIND.Room, design: design.id, floor, step: BUILD_STEP.Photo }} className="font-medium text-foreground underline-offset-4 hover:underline" data-upload-room>
-                  {t("designs.startFromPhoto")}
-                </Link>
-              ) : (
-                <Link to={ROUTES.home} search={{ design: design.id }} className="font-medium text-foreground underline-offset-4 hover:underline" data-upload-room>
-                  {t("designs.startFromPhoto")}
-                </Link>
-              )}
-              .
-            </p>
-          )}
+          {full && <p className="text-xs text-muted-foreground">{t("designs.fullHoldsUpTo", { count: LIMITS.design.rooms })}</p>}
         </div>
       </div>
 

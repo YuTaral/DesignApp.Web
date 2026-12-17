@@ -2,10 +2,9 @@
 // arrow keys switch photos, "Change with AI" (the fake AI) adds a changed photo and shows it, "Use as the room's photo"
 // makes the shown photo the room's, signing up saves the room into the plan's own design, whose page shows all the
 // room's photos, with the same arrows, without a click, a room with only its own photo (and the old editor address)
-// offers Build in 3D, which reads it into a plan beside its photo, and the page fits a phone.
+// offers Redesign, Build a room has no start from a photo, and the pages fit a phone.
 // Usage: node e2e/photos-pass.mjs [web url]
-import path from 'node:path'
-import { launch, sleep, until, WEB, ROOMS, signUp } from './ff.mjs'
+import { launch, sleep, until, WEB, signUp } from './ff.mjs'
 
 const results = []
 const step = (name, ok, detail = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? ` — ${detail}` : ''}`)
@@ -185,7 +184,7 @@ try {
     onDesign.thumbs === 2 && onDesign.caption.startsWith('2 of 2') && onDesign.caption.includes("Room's photo") && designNext.startsWith('1 of 2')
       && designKey.startsWith('2 of 2'), `${onDesign.thumbs} photos | ${onDesign.caption} | ${designNext} | ${designKey}`)
 
-  // 8. A room with only its own photo (an upload) has nothing to choose from: the page offers Build in 3D.
+  // 8. A room with only its own photo (an upload) has nothing to choose from: the page offers Redesign.
   const upload = await page.evaluate(async () => {
     const canvas = new OffscreenCanvas(800, 600)
     const ctx = canvas.getContext('2d')
@@ -198,63 +197,37 @@ try {
     return (await fetch('/api/rooms', { method: 'POST', body: data })).json()
   })
 
-  // The old editor's address leads to the room's photo, with Build in 3D.
+  // The old editor's address leads to the room's photo, with Redesign.
   await page.goto(`${WEB}/rooms/${upload.id}`, { waitUntil: 'networkidle0' })
-  await page.waitForSelector('[data-photo-only] [data-build-from-photo]', { timeout: 10000 })
+  await page.waitForSelector('[data-photo-only] [data-photo-redesign]', { timeout: 10000 })
   const redirected = new URL(page.url()).pathname
 
   await shot('photos-photo-only')
-  await page.click('[data-build-from-photo]')
-  await until(page, () => /^\/build\/[0-9a-f-]{36}$/.test(location.pathname), { timeout: 30000, label: 'builder from the upload' })
-  const fromUpload = await page.evaluate(async () => (await fetch(`/api/plans/${location.pathname.split('/').pop()}`)).json())
+  await page.click('[data-photo-redesign]')
+  await page.waitForSelector('[data-redesign-studio]', { timeout: 15000 })
+  step('A room with only its own photo (also at the old editor address) offers Redesign, which opens it',
+    redirected === `/rooms/${upload.id}/photos` && new URL(page.url()).searchParams.get('room') === upload.id, redirected)
 
-  step('A room with only its own photo (also at the old editor address) offers Build in 3D, which reads it into a plan',
-    redirected === `/rooms/${upload.id}/photos` && fromUpload.fromRoomId === upload.id, `${redirected}, plan from ${fromUpload.fromRoomId}`)
-
-  // 8b. Build a room starts with two choices, each described. Start from a photo reads an uploaded photo into a plan
-  //     (the fake AI), and opens it in the builder, tidied (nothing overlapping), with the photo beside the 3D view.
-  await page.goto(`${WEB}/build?kind=room`, { waitUntil: 'networkidle0' })
-  await page.waitForSelector('[data-build-choice]')
-  const choices = await page.$$eval('[data-build-choice]', (e) => e.map((c) => c.dataset.buildChoice + ': ' + c.innerText.replace(/\s+/g, ' ').trim()))
+  // 8b. Build a room has one way to start: from scratch, also at the old photo step's address.
+  await page.goto(`${WEB}/build?kind=room&step=photo`, { waitUntil: 'networkidle0' })
+  await page.waitForSelector('[data-design-select]')
+  const waited = !(await page.$('form[data-build-step]'))
 
   await shot('photos-build-choices')
-  step('Build a room offers both ways to start, each with what it does',
-    choices.length === 2 && choices.every((c) => c.length > 60), choices.join(' | '))
-  // A signed-in user picks the design the room goes into first: the choices wait for it.
-  const lockedFirst = await page.$eval('[data-build-choice=photo]', (e) => e.disabled)
   const pick = await page.$eval('[data-design-select]', (e) => [...e.options].find((o) => o.value && o.value !== 'new' && !o.disabled)?.value)
 
   await page.select('[data-design-select]', pick)
-  await until(page, () => !document.querySelector('[data-build-choice=photo]').disabled, { label: 'choices on' })
-  step('A signed-in user must choose the design first: the choices are off until one is picked', lockedFirst && Boolean(pick))
-  await page.click('[data-build-choice=photo]')
-  await page.waitForSelector('[data-photo-start]')
-  const [chooser] = await Promise.all([page.waitForFileChooser({ timeout: 5000 }), page.click('::-p-text(Choose photo)')])
-
-  await chooser.accept([path.join(ROOMS, 'minimalist_living_room.jpg')])
-  await until(page, () => /^\/build\/[0-9a-f-]{36}$/.test(location.pathname), { timeout: 30000, label: 'builder from the photo' })
-  await page.waitForSelector('[data-plan-canvas] [data-item]')
-  await sleep(500)
-  const fromPhoto = await page.evaluate(async () => (await fetch(`/api/plans/${location.pathname.split('/').pop()}`)).json())
-  const overlapping = await page.$$eval('[data-plan-canvas] [data-clash]', (e) => e.length)
-
-  await page.click('[role=tab]::-p-text(3D view)')
-  await page.waitForSelector('[data-photo-reference] img')
-  await shot('photos-build-in-3d')
-  step('Build in 3D reads the photo into a tidied plan, linked to the photo, which shows beside the 3D view',
-    fromPhoto.fromRoomId != null && fromPhoto.items.length >= 6 && overlapping === 0,
-    `${fromPhoto.items.length} objects, ${overlapping} overlapping`)
-  const spotPicked = await page.$eval('[data-corner-choice=Spot]', (e) => e.getAttribute('aria-checked'))
-
-  step('The 3D view looks from where the photo was taken (its spot is kept with the plan and picked)',
-    fromPhoto.corner === 'Spot' && fromPhoto.cameraSpot != null && spotPicked === 'true', `corner ${fromPhoto.corner}, spot ${JSON.stringify(fromPhoto.cameraSpot)}`)
+  await page.waitForSelector('form[data-build-step=design]')
+  step('A signed-in user chooses the design first, and picking one opens the first step', waited && Boolean(pick))
+  await page.goto(`${WEB}/build/${plan.id}`, { waitUntil: 'networkidle0' })
+  await page.waitForSelector('[data-plan-canvas]')
 
   // 9. The pages fit a phone: the builder with its four camera places, the photo page and the design's room photos.
   await page.setViewport({ width: 390, height: 844 })
   await page.goto(page.url(), { waitUntil: 'networkidle0' })
   await page.waitForSelector('[data-plan-canvas]')
   await page.click('[role=tab]::-p-text(3D view)')
-  await page.waitForSelector('[data-corner-choice=Spot]')
+  await page.waitForSelector('[data-corner-choice]')
   await sleep(500)
   const builderOverflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
 

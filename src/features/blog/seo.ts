@@ -165,7 +165,6 @@ export function sitemapXml(siteUrl: string, posts: BlogPost[]) {
   const entries: { path: string; lastmod?: string }[] = [
     { path: "/" },
     { path: "/library" },
-    { path: "/samples" },
     { path: BLOG_SEO.path, lastmod: posts[0]?.date },
     ...posts.map((post) => ({ path: postPath(post.slug), lastmod: post.date })),
   ]

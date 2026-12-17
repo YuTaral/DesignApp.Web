@@ -109,7 +109,7 @@ export type ItemShape = (typeof ITEM_SHAPE)[keyof typeof ITEM_SHAPE]
  * The steps of Build a room after its two ways to start, in the address (`/build?step=design`) so the browser's Back
  * goes back a step: the design, walls, floor, or a photo to read. None is the start, choosing a way.
  */
-export const BUILD_STEP = { Design: "design", Walls: "walls", Floor: "floor", Photo: "photo" } as const
+export const BUILD_STEP = { Design: "design", Walls: "walls", Floor: "floor" } as const
 
 export type BuildStep = (typeof BUILD_STEP)[keyof typeof BUILD_STEP]
 

@@ -101,26 +101,6 @@ try {
 
   step('Design page › Remove room, closed with Cancel: focus goes back to its button', removeInside && removeAfter === removeOpener, `${removeOpener} → ${removeAfter}`)
 
-  // The library's layout chooser, by mouse and by keyboard.
-  await page.goto(`${WEB}/samples?house=minimalist`, { waitUntil: 'networkidle0' })
-  await until(page, () => document.querySelectorAll('main button[data-room]').length > 0, { label: 'tiles' })
-  const chooserOpener = await pressOn('main button[data-room="bedroom"]')
-
-  await closeWith('X')
-  const chooserAfter = await active()
-
-  step('Library › layout chooser, closed with ✕: focus goes back to the room', chooserAfter === chooserOpener, `${chooserOpener} → ${chooserAfter}`)
-
-  // Picking a layout by keyboard still reads it into a plan, which opens in the builder.
-  const opener2 = await pressOn('main button[data-room="kitchen"]')
-
-  await dialogOpen()
-  await sleep(300)
-  await page.focus('[role=dialog] button[data-layout="1"]')
-  await page.keyboard.press('Enter')
-  await until(page, () => /^\/build\/[0-9a-f-]{36}$/.test(location.pathname), { label: 'builder', timeout: 30000 })
-
-  step('A layout picked by keyboard opens in the builder', !!opener2, page.url())
 } catch (error) {
   step('Unexpected stop', false, String(error.message ?? error).split('\n')[0])
 } finally {

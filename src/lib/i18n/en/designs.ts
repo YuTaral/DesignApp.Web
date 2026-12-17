@@ -25,8 +25,6 @@ export const designs = {
   "designs.moreFor": "More for {name}",
   "designs.holdsUpTo": "A design holds up to {count} rooms.",
   "designs.fullHoldsUpTo": "This design is full: it holds up to {count} rooms.",
-  "designs.buildsRoomOr": "Builds a room in 3D for this design, or",
-  "designs.startFromPhoto": "start from a photo",
   "designs.roomsLoadFailed": "Your rooms couldn't be loaded. Close this and try again.",
   "designs.roomPhotosLoadFailed": "This room's photos couldn't be loaded. Close this and try again.",
   "designs.deleteDesign": "Delete design",

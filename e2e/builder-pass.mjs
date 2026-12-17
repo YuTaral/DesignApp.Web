@@ -106,21 +106,22 @@ try {
   //    windows and doors and the room's common objects.
   await page.setViewport({ width: 1440, height: 900 })
   await page.goto(`${WEB}/build?kind=room`, { waitUntil: 'networkidle0' })
-  await page.click('[data-build-choice=design]')
+  // A guest has no design to choose, so the first step opens by itself.
   await page.waitForSelector('form[data-build-step=design]')
-  // The step is in the address, so the browser's Back goes back to the two ways to start.
-  const designStep = new URL(page.url()).search
+  await page.click('label:has([data-layout=empty])')
+  await sleep(600)
+  await page.click('form[aria-label="New room"] button[type=submit]')
+  await page.waitForSelector('form[data-build-step=walls]')
+  // The next steps are in the address, so the browser's Back goes back a step.
+  const wallsStep = new URL(page.url()).searchParams.get('step')
 
   await page.goBack()
-  await page.waitForSelector('[data-build-choice=design]')
-  const backToStart = new URL(page.url()).pathname + new URL(page.url()).search
-
-  await page.click('[data-build-choice=design]')
   await page.waitForSelector('form[data-build-step=design]')
+  await sleep(600)
   await page.click('label:has([data-layout=empty])')
   await page.click('form[aria-label="New room"] button[type=submit]')
   await page.waitForSelector('form[data-build-step=walls]')
-  step('Build a room’s steps are in the address, so Back goes back a step', designStep === '?kind=room&step=design' && backToStart === '/build?kind=room', `${designStep} then ${backToStart}`)
+  step('Build a room’s steps are in the address, so Back goes back a step', wallsStep === 'walls', wallsStep)
   await page.select('select[aria-label="Room type"]', await page.$eval('select[aria-label="Room type"] option:nth-child(2)', (o) => o.value)) // Bedroom
   await page.select('select[aria-label="Room type"]', await page.$eval('select[aria-label="Room type"] option:nth-child(1)', (o) => o.value)) // back to Living room
   const outline = await page.$eval('[data-room-size]', (e) => e.textContent.trim())

@@ -1,6 +1,6 @@
 import { lazy, Suspense, useState } from "react"
-import { Link, useSearch } from "@tanstack/react-router"
-import { ArrowRightIcon, LayoutGridIcon, RulerIcon, SofaIcon, SparklesIcon } from "lucide-react"
+import { Link } from "@tanstack/react-router"
+import { ArrowRightIcon, RulerIcon, SofaIcon, SparklesIcon } from "lucide-react"
 import { motion } from "motion/react"
 
 import { Reveal } from "@/components/reveal"
@@ -9,12 +9,6 @@ import { GallerySection } from "@/features/home/gallery-section"
 import { RoomShowcase } from "@/features/home/room-showcase"
 import { Marquee } from "@/features/home/marquee"
 import { RedesignSection } from "@/features/home/redesign-section"
-import { PhotoStart } from "@/features/builder/photo/photo-start"
-import { TargetBanner } from "@/features/designs/target-banner"
-import { useTargetDesign } from "@/features/designs/use-target-design"
-import { SampleStrip } from "@/features/library/sample-strip"
-import { useAiAvailability } from "@/features/rooms/api"
-import { useAiChoice } from "@/features/upload/use-ai-choice"
 import { ROOM_TYPE, ROUTES, type RoomType } from "@/lib/constants"
 import { t } from "@/lib/i18n"
 
@@ -41,38 +35,14 @@ const steps = [
 ] as const
 
 /**
- * Landing page: building a room comes first (the app's main thing), with a photo of a finished room; then starting
- * from a photo of a real room, which the AI reads into a 3D plan that opens in the builder. With `?design=` (Add room
- * on a design's page) the plan's photos go into that design, and the photo comes first.
+ * Landing page: building a room comes first (the app's main thing), with a photo of a finished room; then redesigning
+ * a photo of a real room, the gallery and the blog.
  */
 export function HomePage() {
-  const { design: designId } = useSearch({ from: "/" })
-  const { target } = useTargetDesign(designId)
-  const availability = useAiAvailability().data
-  const [ai] = useAiChoice(availability)
-
   const [room, setRoom] = useState<RoomType>(ROOM_TYPE.LivingRoom)
-
-  const uploadSection = (
-    <section aria-labelledby="upload-heading" className="mx-auto max-w-2xl space-y-5" data-upload-section>
-      <div className="text-center">
-        <h2 id="upload-heading" className="text-2xl font-semibold tracking-tight text-balance">
-          {target ? t("home.addFromPhoto") : t("home.orStartFromPhoto")}
-        </h2>
-        <p className="mt-2 text-pretty text-muted-foreground">
-          {t("home.uploadAPhotoThe")}
-        </p>
-      </div>
-      {target && <TargetBanner design={target} what="photo" />}
-      <PhotoStart ai={availability?.canChoose ? ai : undefined} choice={target ? { designId: target.id } : {}} />
-      <SampleStrip designId={target?.id} />
-    </section>
-  )
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-16 px-4 py-10 sm:px-6 sm:py-14">
-      {target && uploadSection}
-
       <motion.section
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
@@ -94,16 +64,10 @@ export function HomePage() {
           </p>
           <div className="mt-7 flex flex-wrap justify-center gap-3 lg:justify-start">
             <Button size="lg" asChild>
-              <Link to={ROUTES.build} search={{ roomType: room, design: designId }} data-start-building>
+              <Link to={ROUTES.build} search={{ roomType: room }} data-start-building>
                 <RulerIcon data-icon="inline-start" />
                 {t("home.openBuilder")}
                 <ArrowRightIcon data-icon="inline-end" />
-              </Link>
-            </Button>
-            <Button size="lg" variant="outline" asChild>
-              <Link to={ROUTES.samples} search={{}}>
-                <LayoutGridIcon data-icon="inline-start" />
-                {t("home.tryASampleHouse")}
               </Link>
             </Button>
           </div>
@@ -147,29 +111,25 @@ export function HomePage() {
         </Reveal>
       </Suspense>
 
-      {!target && <Reveal>{uploadSection}</Reveal>}
-
-      {!target && (
-        <section
+      <section
           aria-labelledby="closing-heading"
-          className="relative overflow-hidden rounded-3xl border bg-gradient-to-br from-accent via-accent to-teal-soft px-6 py-12 text-center shadow-soft sm:px-12"
-          data-closing-call
-        >
-          <h2 id="closing-heading" className="text-3xl font-semibold tracking-tight text-balance text-accent-foreground sm:text-4xl">
-            {t("home.yourNextRoomStarts")}
-          </h2>
-          <p className="mx-auto mt-3 max-w-xl text-pretty text-accent-foreground/80">
-            {t("home.drawItInMinutes")}
-          </p>
-          <Button size="lg" className="mt-7" asChild>
-            <Link to={ROUTES.build} search={{ roomType: room }}>
-              <RulerIcon data-icon="inline-start" />
-              {t("home.openBuilder")}
-              <ArrowRightIcon data-icon="inline-end" />
-            </Link>
-          </Button>
-        </section>
-      )}
+        className="relative overflow-hidden rounded-3xl border bg-gradient-to-br from-accent via-accent to-teal-soft px-6 py-12 text-center shadow-soft sm:px-12"
+        data-closing-call
+      >
+        <h2 id="closing-heading" className="text-3xl font-semibold tracking-tight text-balance text-accent-foreground sm:text-4xl">
+          {t("home.yourNextRoomStarts")}
+        </h2>
+        <p className="mx-auto mt-3 max-w-xl text-pretty text-accent-foreground/80">
+          {t("home.drawItInMinutes")}
+        </p>
+        <Button size="lg" className="mt-7" asChild>
+          <Link to={ROUTES.build} search={{ roomType: room }}>
+            <RulerIcon data-icon="inline-start" />
+            {t("home.openBuilder")}
+            <ArrowRightIcon data-icon="inline-end" />
+          </Link>
+        </Button>
+      </section>
     </div>
   )
 }

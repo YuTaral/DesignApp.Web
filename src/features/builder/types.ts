@@ -283,13 +283,6 @@ export type Plan = {
   cameraSpot?: OutlinePoint | null
 }
 
-/** A plan read from an uploaded room's photo, and what was left out (mirrors the API's PhotoPlanResponse). */
-export type PhotoPlan = {
-  plan: Plan
-  /** The names of the objects seen in the photo that fit nowhere. */
-  leftOut: string[]
-}
-
 /** One view of a built room to make a photo from: the wall it looks at and where the camera stands (mirrors the API's PlanShot). */
 export type PlanShot = Pick<Plan, "view" | "corner">
 

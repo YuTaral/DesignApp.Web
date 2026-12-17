@@ -37,7 +37,6 @@ export const commonBg: Record<keyof typeof common, Message> = {
   "title.photos": "Снимки",
   "title.designs": "Моите дизайни",
   "title.design": "Дизайн",
-  "title.samples": "Примерни къщи",
   "title.gallery": "Галерия",
   "title.builder": "Конструктор",
   "title.roomBuilder": "Конструктор на стаи",

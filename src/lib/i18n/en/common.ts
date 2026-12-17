@@ -34,7 +34,6 @@ export const common = {
   "title.photos": "Photos",
   "title.designs": "My designs",
   "title.design": "Design",
-  "title.samples": "Sample houses",
   "title.gallery": "Gallery",
   "title.builder": "Builder",
   "title.roomBuilder": "Room builder",

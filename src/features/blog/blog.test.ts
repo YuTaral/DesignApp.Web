@@ -10,7 +10,7 @@ const SHOWCASE = Object.keys(import.meta.glob("../../../public/showcase/*")).map
 const SITE = "https://example.com"
 const TEMPLATE = `<html><head><title>DesignApp</title><meta name="description" content="x" /></head><body><div id="root"></div></body></html>`
 /** Pages of the app a post may link to. */
-const APP_PATHS = ["/build", "/library", "/samples", "/designs", "/"]
+const APP_PATHS = ["/build", "/redesign", "/library", "/designs", "/"]
 
 /** The addresses written as links in a list of blocks. */
 function links(body: Block[]) {

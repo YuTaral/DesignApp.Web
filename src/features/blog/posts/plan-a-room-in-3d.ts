@@ -24,7 +24,7 @@ export const post: BlogPost = {
       { type: "tip", text: "Start with the biggest piece, usually the sofa or bed. Once it is in the right place, everything else has a clear spot to fit around." },
       { type: "h2", text: "6. Keep it together in a design" },
       { type: "p", text: "Group the rooms of a flat or house into one design, and lay them out together as a floor if you want to see how the rooms relate. Share a design to the [gallery](/library) if you would like feedback from others." },
-      { type: "p", text: "Prefer to start from what you already have? Upload a photo of your room and the app builds a 3D plan from it, which you can then rearrange." },
+      { type: "p", text: "Already have the room and only want a new look? Upload a photo of it to [Redesign](/redesign) and see it in new colors or a new style, no plan needed." },
     ],
   },
   bg: {
@@ -45,7 +45,7 @@ export const post: BlogPost = {
       { type: "tip", text: "Започнете с най-големия предмет, обикновено дивана или леглото. Щом е на правилното място, всичко останало има ясно място около него." },
       { type: "h2", text: "6. Съберете всичко в един дизайн" },
       { type: "p", text: "Групирайте стаите на апартамент или къща в един дизайн и ги подредете заедно като етаж, ако искате да видите как си пасват. Споделете дизайн в [галерията](/library), ако искате мнение от други хора." },
-      { type: "p", text: "Предпочитате да започнете от това, което вече имате? Качете снимка на стаята си и приложението изгражда 3D план от нея, който после можете да пренареждате." },
+      { type: "p", text: "Вече имате стаята и искате само нов вид? Качете нейна снимка в [Преобзавеждане](/redesign) и я вижте в нови цветове или нов стил, без план." },
     ],
   },
 }

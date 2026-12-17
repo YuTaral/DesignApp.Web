@@ -24,7 +24,7 @@ export const post: BlogPost = {
       ] },
       { type: "tip", text: "Start with the room you see first from the entrance. It sets the tone for the others." },
       { type: "h2", text: "Check the whole" },
-      { type: "p", text: "Look at the photos of every room together. If one stands out for the wrong reason, adjust it rather than the others. To start from a ready example, open one of the [sample houses](/samples)." },
+      { type: "p", text: "Look at the photos of every room together. If one stands out for the wrong reason, adjust it rather than the others. To see how others did it, browse the [gallery](/library)." },
     ],
   },
   bg: {
@@ -45,7 +45,7 @@ export const post: BlogPost = {
       ] },
       { type: "tip", text: "Започнете със стаята, която виждате първа от входа. Тя задава тона на останалите." },
       { type: "h2", text: "Проверете цялото" },
-      { type: "p", text: "Погледнете снимките на всички стаи заедно. Ако една се откроява по грешна причина, променете нея, а не останалите. За да тръгнете от готов пример, отворете някоя от [примерните къщи](/samples)." },
+      { type: "p", text: "Погледнете снимките на всички стаи заедно. Ако една се откроява по грешна причина, променете нея, а не останалите. За да видите как са го направили други, разгледайте [галерията](/library)." },
     ],
   },
 }

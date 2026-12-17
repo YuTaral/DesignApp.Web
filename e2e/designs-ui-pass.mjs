@@ -1,9 +1,7 @@
-// Designs with several rooms, in the browser: an account reads a photo into a 3D plan, photographs it (the plan's own
-// design is made), adds a second room from a photo on the design's page and a third from a sample house, edits the
-// details, removes a room, builds a room in 3D for the design, finds the design in My designs, deletes it, signs out;
+// Designs with several rooms, in the browser: an account photographs a room plan (the plan's own design is made),
+// photographs a second and a third plan made for that design, edits the details, removes a room, builds a room in 3D for the design, finds the design in My designs, deletes it, signs out;
 // no My rooms anywhere; phone layouts. Usage: node e2e/designs-ui-pass.mjs [web url]
-import path from 'node:path'
-import { launch, sleep, until, WEB, ROOMS, signUp } from './ff.mjs'
+import { launch, sleep, until, WEB, signUp } from './ff.mjs'
 
 const email = `dz-${Date.now()}@example.com`
 const password = 'correct horse battery'
@@ -28,17 +26,21 @@ const typeInto = async (selector, value) => {
   await page.keyboard.press('Backspace')
   await page.type(selector, value)
 }
-const builderOpen = () => until(page, () => /^\/build\/[0-9a-f-]{36}$/.test(location.pathname), { timeout: 30000, label: 'builder' })
 const planNow = () => page.evaluate(async () => (await fetch(`/api/plans/${location.pathname.split('/').at(-1)}`)).json())
-// Reads a sample photo into a plan from the home page's drop zone, and waits for the builder.
-const photoToPlan = async (file) => {
-  const [chooser] = await Promise.all([page.waitForFileChooser({ timeout: 5000 }), page.click('::-p-text(Choose photo)')])
+// Makes a furnished room plan (in the design, when one is given), opens it in the builder and returns it.
+const openPlan = async (designId) => {
+  const plan = await page.evaluate(async (designId) => {
+    const r = await fetch('/api/plans', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: '', roomType: 'Bedroom', width: 4, length: 5, height: 2.6, wallColor: '#E8E2D6', floorColor: '#B89B7A', floorType: 'Wood', furnish: true, designId }),
+    })
 
-  await chooser.accept([path.join(ROOMS, file)])
-  await builderOpen()
-  await page.waitForSelector('[data-plan-canvas]', { timeout: 15000 })
-  await page.click('[role=tab]::-p-text(3D view)')
-  await page.waitForSelector('[data-photo-reference] img', { timeout: 15000 })
+    return r.json()
+  }, designId)
+
+  await page.goto(`${WEB}/build/${plan.id}`, { waitUntil: 'networkidle0' })
+
+  return plan
 }
 // Makes a photo of the plan open in the builder (the fake AI), and returns its room's id from the photos page.
 const generate = async () => {
@@ -61,17 +63,14 @@ try {
   step('Header has no My rooms', !(await hasText('My rooms')))
   await signUp(page, email, password)
 
-  // 2. A photo from the home page is read into a plan, which opens in the builder beside the photo; its first photo
-  //    makes the plan's own design.
-  await page.goto(WEB, { waitUntil: 'networkidle0' })
-  await photoToPlan('kitchen_with_table.png')
-  const firstPlan = await planNow()
+  // 2. A new plan opens in the builder; its first photo makes the plan's own design.
+  const firstPlan = await openPlan()
   const firstRoom = await generate()
   const design = (await page.evaluate(async (id) => (await fetch(`/api/plans/${id}`)).json(), firstPlan.id)).designId
   const made = design ? await designOf(design) : null
 
-  step('A photo read into 3D and photographed goes into the plan\'s own design',
-    firstPlan.fromRoomId != null && !!made && made.rooms.some((r) => r.roomId === firstRoom), `design ${design}, ${made?.rooms.length} rooms`)
+  step('A plan that is photographed goes into its own design',
+    !!made && made.rooms.some((r) => r.roomId === firstRoom), `design ${design}, ${made?.rooms.length} rooms`)
 
   // 3. The design's page: one room, which can't be removed.
   await page.goto(`${WEB}/designs/${design}`, { waitUntil: 'networkidle0' })
@@ -81,36 +80,23 @@ try {
   step('Design page shows 1 room; its only room can\'t be removed', onlyRemove === true)
   await shot('designs-page-1')
 
-  // 4. "Start from a photo" under Add room: the photo's plan puts its photos into the design.
-  await page.click('[data-upload-room]')
-  await until(page, () => location.pathname === '/' && document.body.innerText.includes('will be added to'), { label: 'add-room banner' })
-  step('Home shows which design the photo goes into', await hasText(`The photo will be added to ${made.name}.`))
-  await photoToPlan('bedroom.png')
+  // 4. A plan made for the design is photographed into it; there is no way to start one from a photo.
+  step('The design’s page offers no Start from a photo', !(await page.$('[data-upload-room]')))
+  await openPlan(design)
   const secondPlan = await planNow()
   const secondRoom = await generate()
   const withTwo = await designOf(design)
 
-  step('A photo started from the design\'s page is photographed into it', secondPlan.designId === design && withTwo.rooms.some((r) => r.roomId === secondRoom),
+  step('A second plan made for the design is photographed into it', secondPlan.designId === design && withTwo.rooms.some((r) => r.roomId === secondRoom),
     `${withTwo.rooms.length} rooms`)
 
-  // 5. A sample room, tried from the library for the design, goes into it too.
-  await page.goto(`${WEB}/samples?design=${design}`, { waitUntil: 'networkidle0' })
-  await page.waitForSelector('main a[data-house]')
-  await page.click('main a[data-house]')
-  await page.waitForSelector('main button[data-room]')
-  await page.click('main button[data-room]')
-
-  if (await page.waitForSelector('[role=dialog] button[data-layout]', { timeout: 2000 }).catch(() => null)) {
-    await sleep(400)
-    await page.click('[role=dialog] button[data-layout]')
-  }
-
-  await builderOpen()
+  // 5. And a third.
+  await openPlan(design)
   const thirdPlan = await planNow()
   const thirdRoom = await generate()
   const withThree = await designOf(design)
 
-  step('A sample room tried for the design is photographed into it', thirdPlan.designId === design && withThree.rooms.length === 3, `${withThree.rooms.length} rooms`)
+  step('A third plan is photographed into it too', thirdPlan.designId === design && withThree.rooms.length === 3, `${withThree.rooms.length} rooms`)
 
   // 6. Edit the details.
   await page.goto(`${WEB}/designs/${design}`, { waitUntil: 'networkidle0' })
@@ -141,11 +127,8 @@ try {
   //     steps no longer repeat it in a banner), and the room made from its first photo is in the design.
   await page.goto(`${WEB}/designs/${design}`, { waitUntil: 'networkidle0' })
   await page.click('[data-add-room]')
-  await until(page, `location.pathname === '/build' && document.querySelector('[data-design-select]')?.value === '${design}'`, { label: 'design chosen' })
-  const buildBanner = await page.$eval('[data-design-select]', (e) => e.selectedOptions[0].textContent.startsWith('Flat, final'))
-
-  await page.click('[data-build-choice=design]')
   await page.waitForSelector('form[data-build-step=design]')
+  const buildBanner = new URL(page.url()).searchParams.get('design') === design
   await page.click('form[aria-label="New room"] button[type=submit]')
   await page.waitForSelector('form[data-build-step=walls]')
   const stepsBanner = !(await hasText('will be added to'))

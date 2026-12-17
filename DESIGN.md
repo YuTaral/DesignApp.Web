@@ -237,7 +237,7 @@ API as `Accept-Language`. `LanguageProvider` remounts the app on a change.
 To add a language: add it to `lib/constants/languages.ts`, copy `bg/` to a new folder, and register it in `translate.ts`. Bulgarian text is
 longer than English: check labels on a phone (375 px) and use `language-pass` (`node e2e/language-pass.mjs`).
 Data that comes from the API (catalog object descriptors in `object-styles.ts` and `catalog-designs.ts`, the gallery's user text) stays as it
-is; sample houses are translated by id (`sample.*`).
+is.
 
 ## 8c. The blog (`/blog`)
 

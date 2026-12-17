@@ -71,7 +71,6 @@ try {
   // 3. Add room goes through the normal flow of a new room, which lands on the floor.
   await click('[data-add-floor-room]')
   await page.waitForSelector('[data-for-floor]')
-  await click('[data-build-choice=design]:enabled')
   await page.waitForSelector('form[data-build-step=design]')
   for (const next of ['form[data-build-step=walls]', 'form[data-build-step=floor]', '[data-plan-canvas]']) {
     await new Promise((resolve) => setTimeout(resolve, 600))

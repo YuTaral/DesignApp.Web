@@ -1,25 +1,7 @@
-import { ArrowRightIcon, BoxIcon, ImageIcon, LayoutGridIcon, type LucideIcon } from "lucide-react"
+import { ArrowRightIcon, BoxIcon, LayoutGridIcon, type LucideIcon } from "lucide-react"
 
-import { BUILD_KIND, BUILD_STEP } from "@/lib/constants"
+import { BUILD_KIND } from "@/lib/constants"
 import { t, type MessageKey } from "@/lib/i18n"
-
-/** The two ways to start, each with what it does. */
-export const STARTS = [
-  {
-    step: BUILD_STEP.Design,
-    icon: BoxIcon,
-    title: "builder.startScratch",
-    text: "builder.startScratchText",
-    action: "builder.chooseADesign",
-  },
-  {
-    step: BUILD_STEP.Photo,
-    icon: ImageIcon,
-    title: "builder.startFromPhoto",
-    text: "photos.theAiReadsThe2",
-    action: "builder.uploadAPhoto",
-  },
-] as const
 
 /** What the Builder builds, chosen first. */
 export const KINDS = [

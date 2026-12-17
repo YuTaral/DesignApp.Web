@@ -16,8 +16,7 @@ import { LayoutChoice } from "@/features/builder/room/layout-choice"
 import { BuildProgress } from "@/features/builder/photo/build-progress"
 import { changeBuildStep } from "@/features/builder/views/build-motion"
 import { FloorChoice, FloorColorChoice } from "@/features/builder/inspector/floor-choice"
-import { ChoiceCard, KINDS, STARTS } from "@/features/builder/photo/build-choices"
-import { PhotoStart } from "@/features/builder/photo/photo-start"
+import { ChoiceCard, KINDS } from "@/features/builder/photo/build-choices"
 import { NewDesignDialog } from "@/features/designs/new-design-dialog"
 import { useAccount } from "@/features/account/api"
 import { useDesigns } from "@/features/designs/api"
@@ -34,11 +33,11 @@ import { BUILD_KIND, BUILD_MOTION, BUILD_STEP, BUILDER, FLOOR_TYPE, LAYOUT, MESS
 import { SwatchFan } from "@/components/swatch-fan"
 import { t } from "@/lib/i18n"
 
-/** The steps before the floor plan: how to start, then the design and room details, or the photo. */
+/** The steps before the floor plan: choosing the design the room goes into, when that is still open, then the room details. */
 type Step = "start" | BuildStep
 
 /** Where each step comes in Build a room, to tell going forward from going back. */
-const STEP_ORDER: Record<Step, number> = { start: 0, [BUILD_STEP.Design]: 1, [BUILD_STEP.Photo]: 1, [BUILD_STEP.Walls]: 2, [BUILD_STEP.Floor]: 3 }
+const STEP_ORDER: Record<Step, number> = { start: 0, [BUILD_STEP.Design]: 1, [BUILD_STEP.Walls]: 2, [BUILD_STEP.Floor]: 3 }
 
 /** From scratch, the design determines whether the room needs finishes or just dimensions. */
 export function BuildPage() {
@@ -79,7 +78,8 @@ export function BuildPage() {
   // A signed-in user chooses the design first (guests have none: their rooms are kept when they sign up).
   const needsChoice = signedIn && !search.design && !newDesign
   const requested = automatic && search.step === BUILD_STEP.Floor ? BUILD_STEP.Walls : search.step
-  const step: Step = needsChoice ? "start" : (requested ?? "start")
+  // With the design known (or none to choose, for a guest) there is nothing to start by hand: the first step opens.
+  const step: Step = !account || needsChoice ? "start" : (requested ?? BUILD_STEP.Design)
   const askingNew = asking || (signedIn && designs?.length === 0 && needsChoice && !dismissed)
 
   /** Goes back to the room type's own floor: a floor picked for another type, or for an earlier room, isn't kept. */
@@ -103,7 +103,17 @@ export function BuildPage() {
     const picked = "designId" in chosen ? { design: chosen.designId, newDesign: undefined, newDescription: undefined } : { design: undefined, newDesign: chosen.name, newDescription: chosen.description || undefined }
 
     setAsking(false)
-    void navigate({ to: ROUTES.build, search: { ...search, ...picked }, replace: true })
+    void changeBuildStep(BUILD_MOTION.Forward, () => navigate({ to: ROUTES.build, search: { ...search, ...picked, step: undefined } }))
+  }
+
+  /** Goes back from the first step: to choosing another design for a signed-in user, to the Builder for a guest. */
+  const leave = () => {
+    const builder = search.floor ? { kind: BUILD_KIND.Floor, floor: search.floor } : {}
+    const picker = { ...search, kind: BUILD_KIND.Room, step: undefined, design: undefined, newDesign: undefined, newDescription: undefined }
+
+    resetFloor()
+    setWallColor(BUILDER.start.wall)
+    void changeBuildStep(BUILD_MOTION.Back, () => navigate({ to: ROUTES.build, search: signedIn ? picker : builder }))
   }
 
   const start = async () => {
@@ -170,31 +180,22 @@ export function BuildPage() {
     return <FloorView designId={search.design} floorId={search.floor} />
   }
 
-  if (step === "start" || step === BUILD_STEP.Photo) {
+  if (step === "start") {
     return (
       <Page className="space-y-6" data-build-step={step}>
-        {step === "start" && (
-          <Button variant="ghost" size="sm" className="-ml-2.5" asChild>
-            <Link to={ROUTES.build} search={search.floor ? { kind: BUILD_KIND.Floor, floor: search.floor } : {}}>
-              <ArrowLeftIcon data-icon="inline-start" />
-              <span className="max-w-64 truncate">{search.floor ? floorName ?? t("photos.floorPlan") : t("nav.builder")}</span>
-            </Link>
-          </Button>
-        )}
-        <PageTitle
-          title={step === "start" ? t("builder.buildARoom") : t("builder.startFromPhoto")}
-          description={
-            step === "start"
-              ? t("builder.twoWays")
-              : t("builder.photoWorksBest")
-          }
-        />
-        {step === "start" && floorName && (
+        <Button variant="ghost" size="sm" className="-ml-2.5" asChild>
+          <Link to={ROUTES.build} search={search.floor ? { kind: BUILD_KIND.Floor, floor: search.floor } : {}}>
+            <ArrowLeftIcon data-icon="inline-start" />
+            <span className="max-w-64 truncate">{search.floor ? floorName ?? t("photos.floorPlan") : t("nav.builder")}</span>
+          </Link>
+        </Button>
+        <PageTitle title={t("builder.buildARoom")} description={t("builder.startText")} />
+        {floorName && (
           <p className="text-sm text-muted-foreground" data-for-floor>
             {t("builder.addedToFloor")} <span className="font-medium text-foreground">{floorName}</span>.
           </p>
         )}
-        {step === "start" && signedIn && designs && (
+        {signedIn && designs && (
           <DesignPicker
             designs={designs}
             designId={search.design}
@@ -203,43 +204,13 @@ export function BuildPage() {
             onNew={() => setAsking(true)}
           />
         )}
-        {step === "start" && signedIn && designsQuery.isError && (
+        {signedIn && designsQuery.isError && (
           <p className="flex flex-wrap items-center gap-2 rounded-2xl border border-destructive/40 bg-destructive/10 p-4 text-sm" role="alert" data-designs-failed>
             {t("builder.designsFailedSo", { failed: MESSAGES.designsLoadFailed })}
             <Button variant="outline" size="sm" onClick={() => void designsQuery.refetch()}>
               {t("builder.tryAgain")}
             </Button>
           </p>
-        )}
-        {step === "start" && account && !signedIn && (
-          <p className="rounded-2xl border bg-muted/40 p-4 text-sm text-muted-foreground" data-guest-design-hint>
-            <Link to={ROUTES.signIn} search={{ redirect: ROUTES.build }} className="font-medium text-foreground underline-offset-4 hover:underline">
-              {t("builder.signIn")}
-            </Link>{" "}
-            {t("builder.guestHint")}
-          </p>
-        )}
-        {step === "start" ? (
-          <div className="grid gap-5 sm:grid-cols-2">
-            {STARTS.map(({ step: next, ...card }) => (
-              <ChoiceCard
-                key={next}
-                {...card}
-                disabled={!account || needsChoice}
-                data-build-choice={next}
-                onClick={() => {
-                  resetFloor()
-                  setWallColor(BUILDER.start.wall)
-                  setStep(next)
-                }}
-              />
-            ))}
-          </div>
-        ) : (
-          <div className="max-w-3xl space-y-6">
-            <PhotoStart ai={availability?.canChoose ? ai : undefined} choice={choice} floorId={search.floor} />
-            {back("start")}
-          </div>
         )}
         <NewDesignDialog
           open={askingNew}
@@ -279,6 +250,19 @@ export function BuildPage() {
       >
         <BuildProgress step={design ? 1 : wallsStep ? 2 : 3} automatic={automatic} />
         {design && <PageTitle title={t("builder.chooseADesign")} description={t("builder.howWouldYouLike")} />}
+        {design && floorName && (
+          <p className="text-sm text-muted-foreground" data-for-floor>
+            {t("builder.addedToFloor")} <span className="font-medium text-foreground">{floorName}</span>.
+          </p>
+        )}
+        {design && !signedIn && (
+          <p className="rounded-2xl border bg-muted/40 p-4 text-sm text-muted-foreground" data-guest-design-hint>
+            <Link to={ROUTES.signIn} search={{ redirect: ROUTES.build }} className="font-medium text-foreground underline-offset-4 hover:underline">
+              {t("builder.signIn")}
+            </Link>{" "}
+            {t("builder.guestHint")}
+          </p>
+        )}
         {wallsStep && <PageTitle title={automatic ? t("builder.stepRoomSize") : t("builder.setTheWalls")} description={automatic
           ? t("builder.roomSizeText")
           : t("builder.wallsText")} />}
@@ -339,7 +323,12 @@ export function BuildPage() {
           </div>
         )}
         <div className="flex flex-wrap gap-2">
-          {back(design ? "start" : wallsStep ? BUILD_STEP.Design : BUILD_STEP.Walls)}
+          {design ? (
+            <Button type="button" size="lg" variant="outline" disabled={busy} onClick={leave}>
+              <ArrowLeftIcon data-icon="inline-start" />
+              {t("builder.back")}
+            </Button>
+          ) : back(wallsStep ? BUILD_STEP.Design : BUILD_STEP.Walls)}
           <Button key={step} type="submit" size="lg" once disabled={busy}>
             {busy && <SwatchFan icon="inline-start" />}
             {design ? nextLabel : last ? finishLabel : t("builder.nextFloor")}

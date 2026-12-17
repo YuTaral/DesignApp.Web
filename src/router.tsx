@@ -81,7 +81,6 @@ const ResetPasswordPage = lazyRouteComponent(whileHere(() => import("@/pages/pas
 const RedesignPage = lazyRouteComponent(whileHere(() => import("@/pages/redesign-page")), "RedesignPage")
 const DesignsPage = lazyRouteComponent(whileHere(() => import("@/pages/designs-page")), "DesignsPage")
 const DesignPage = lazyRouteComponent(whileHere(() => import("@/pages/design-page")), "DesignPage")
-const SamplesPage = lazyRouteComponent(whileHere(() => import("@/pages/samples-page")), "SamplesPage")
 const GalleryPage = lazyRouteComponent(whileHere(() => import("@/pages/gallery-page")), "GalleryPage")
 const GalleryDesignPage = lazyRouteComponent(whileHere(() => import("@/pages/gallery-design-page")), "GalleryDesignPage")
 const GalleryRoomPage = lazyRouteComponent(whileHere(() => import("@/pages/gallery-room-page")), "GalleryRoomPage")
@@ -124,18 +123,15 @@ const signInRoute = createRoute({ getParentRoute: () => rootRoute, path: ROUTES.
 const signUpRoute = createRoute({ getParentRoute: () => rootRoute, path: ROUTES.signUp, validateSearch: authSearch, head: () => title("title.signUp"), component: SignUpPage })
 
 /**
- * The pages: `/` home (start from a photo; `?design=` puts its plan's photos in that design), `/rooms/$roomId` (the old
+ * The pages: `/` home, `/rooms/$roomId` (the old
  * editor's address) leads to the room's photos, `/designs` the account's designs, `/rooms/$roomId/photos` a room's
- * photos, `/designs/$designId` one design, `/library` the sample houses (`?house=` one house's rooms, `?design=` adds a room
- * to that design), `/build` and `/build/$planId` the room builder (walls, then the floor plan), sign in / sign up, and
+ * photos, `/designs/$designId` one design, `/library` the gallery, `/build` and `/build/$planId` the room builder (walls, then the floor plan), sign in / sign up, and
  * the password reset pages.
  */
 const routeTree = rootRoute.addChildren([
   createRoute({
     getParentRoute: () => rootRoute,
     path: ROUTES.home,
-    // ?design= uploads the photo straight into that design ("Add room" on a design's page).
-    validateSearch: (search: Record<string, unknown>) => ({ design: optionalText(search.design) }),
     component: HomePage,
   }),
   createRoute({
@@ -185,13 +181,6 @@ const routeTree = rootRoute.addChildren([
   }),
   createRoute({
     getParentRoute: () => rootRoute,
-    path: ROUTES.samples,
-    validateSearch: (search: Record<string, unknown>) => ({ design: optionalText(search.design), house: optionalText(search.house) }),
-    head: () => title("title.samples"),
-    component: SamplesPage,
-  }),
-  createRoute({
-    getParentRoute: () => rootRoute,
     path: ROUTES.library,
     // The gallery's search text, filters, order and page, all in the address.
     validateSearch: (search: Record<string, unknown>): GalleryFilters => {
@@ -214,7 +203,7 @@ const routeTree = rootRoute.addChildren([
     getParentRoute: () => rootRoute,
     path: ROUTES.build,
     // ?kind= is a room or a floor (none: choose one), ?floor= the floor shown, or the one a new room goes on.
-    // ?step= is the step after the start (design, walls, floor or photo), so Back goes back a step; ?design= the design the room
+    // ?step= is the step after the start (design, walls or floor), so Back goes back a step; ?design= the design the room
     // is added to, or ?newDesign= (and ?newDescription=) the new design it goes into, made with its first photo.
     validateSearch: (search: Record<string, unknown>) => ({
       kind: isEnumValue(BUILD_KIND, search.kind) ? search.kind : undefined,

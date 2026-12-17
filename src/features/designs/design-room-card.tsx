@@ -4,9 +4,8 @@ import { toast } from "sonner"
 
 import { Reveal } from "@/components/reveal"
 import { Button } from "@/components/ui/button"
-import { BuildFromPhotoButton } from "@/features/builder/photo/build-from-photo"
 import { apiUrl, errorMessage } from "@/lib/api"
-import { LIMITS, MESSAGES } from "@/lib/constants"
+import { MESSAGES } from "@/lib/constants"
 import { useRemoveDesignRoom, type Design } from "./api"
 import { ConfirmDialog } from "./components"
 import { latestPhotos, roomLabel, type GroupedRoom } from "./rooms"
@@ -42,8 +41,6 @@ export function DesignRoomCard({
   const remove = useRemoveDesignRoom()
   const [confirming, setConfirming] = useState(false)
   const only = latestPhotos(design).length === 1
-  // The plan's photos go into this design while it has room for them.
-  const choice = design.rooms.length < LIMITS.design.rooms ? { designId: design.id } : {}
 
   return (
     <Reveal as="li" delay={(order % 3) * 0.06} data-design-room={room.planId ?? room.roomId} className="group relative overflow-hidden rounded-2xl border bg-card shadow-soft transition-colors hover:border-primary/60">
@@ -55,7 +52,6 @@ export function DesignRoomCard({
           <span className="block truncate font-medium">{label}</span>
           <span className="block truncate text-xs text-muted-foreground">{floor ?? t("designs.notOnFloor")}</span>
         </p>
-        {!room.planId && <BuildFromPhotoButton roomId={room.roomId} choice={choice} />}
       </div>
       <Button
         variant="destructive"

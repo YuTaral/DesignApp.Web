@@ -32,8 +32,6 @@ export const API = {
   roomTakeNote: (id: string, takeId: string) => `/api/rooms/${id}/takes/${takeId}/note`,
   roomTake: (id: string, takeId: string) => `/api/rooms/${id}/takes/${takeId}`,
   roomPlanDesign: (id: string) => `/api/rooms/${id}/plan-design`,
-  /** Reads an uploaded room's photo into a new room plan. */
-  roomPlan: (id: string) => `/api/rooms/${id}/plan`,
   roomRedesign: (id: string) => `/api/rooms/${id}/redesign`,
   palettes: "/api/palettes",
   builderCatalog: (roomType: string) => `/api/builder/catalog/${roomType}`,
@@ -49,7 +47,6 @@ export const API = {
   planPanorama: (id: string) => `/api/plans/${id}/panorama`,
   /** A view of a room's 360° photo, saved as one of its photos. */
   roomPanoramaViews: (id: string) => `/api/rooms/${id}/panorama/views`,
-  library: "/api/library",
   /** The public gallery's list (queries: q, kind, roomType, sort, page). */
   gallery: "/api/gallery",
   galleryDesign: (id: string) => `/api/gallery/designs/${id}`,
@@ -66,7 +63,6 @@ export const API = {
   designPublic: (id: string) => `/api/designs/${id}/public`,
   /** Makes a room's photos public or private. */
   roomPublic: (id: string) => `/api/rooms/${id}/public`,
-  libraryLayoutPlan: (designId: string, roomId: string, layoutId: string) => `/api/library/${designId}/${roomId}/${layoutId}/plan`,
 } as const
 
 /** The upload form's field names. */
@@ -102,8 +98,6 @@ export const ROUTES = {
   library: "/library",
   libraryDesign: "/library/designs/$designId",
   libraryRoom: "/library/rooms/$roomId",
-  /** The sample houses, to build in 3D from. */
-  samples: "/samples",
   /** The blog: its list, and one post by its address. */
   blog: "/blog",
   blogPost: "/blog/$slug",
@@ -132,7 +126,6 @@ export const QUERY_KEYS = {
   roomTakes: (id: string) => ["rooms", id, "takes"] as const,
   /** A room's "Change with AI" while it runs (a mutation key), so the photo page can show it on the photo. */
   roomTakeChange: (id: string) => ["rooms", id, "take-change"] as const,
-  library: ["library"] as const,
   /** The gallery lists, whatever their search (cleared when something is shared or unshared). */
   gallery: ["gallery"] as const,
   /** The slugs of the blog posts the signed-in user has read. */
@@ -389,9 +382,6 @@ export const MESSAGES = {
   /** A photo was made the room's photo. */
   get roomPhotoChosen() {
     return t("msg.roomPhotoChosen")
-  },
-  photoPlanLeftOut(names: string[]) {
-    return t("msg.photoPlanLeftOut", { names: names.join(", ") })
   },
   get planSaveFailed() {
     return t("msg.planSaveFailed")
