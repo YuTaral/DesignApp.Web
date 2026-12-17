@@ -5,19 +5,21 @@ import { cn } from "cn"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { PhotoActions } from "@/features/photos/photo-actions"
+import { RestyleButton } from "./restyle-button"
 import { apiUrl } from "@/lib/api"
+import type { RoomType } from "@/lib/constants"
 import type { GalleryPhoto } from "./api"
 import { t } from "@/lib/i18n"
 
-/** A photo in the large view: the room it is of too, when the photos are of several rooms (a design's). */
-export type LightboxPhoto = GalleryPhoto & { group?: string }
+/** A photo in the large view: the room it is of too, when the photos are of several rooms (a design's), and its type. */
+export type LightboxPhoto = GalleryPhoto & { group?: string; roomType?: RoomType | null }
 
 /** The round buttons over the photo's sides and top: dark glass, so they read on any picture, light or dark. */
 const glass = "rounded-full border-white/15 bg-black/45 text-white shadow-soft backdrop-blur-md hover:bg-black/65 hover:text-white dark:bg-black/45 dark:hover:bg-black/65"
 
 /**
  * The large view of a photo, in a dialog: the photo as big as the window allows on a dark stage, arrows over its sides
- * and a counter over its bottom, the room and note under it with Copy link and Download, and, when there are several,
+ * and a counter over its bottom, the room and note under it with Restyle, Copy link and Download, and, when there are several,
  * all of them as small pictures to jump between. The arrow keys move through them.
  * @param props.photos - The photos it moves through.
  * @param props.index - The one shown, by position; null while the view is closed.
@@ -107,7 +109,12 @@ export function PhotoLightbox({
             <p className="truncate font-heading text-base font-semibold tracking-tight">{shown?.group ?? title}</p>
             <p className="truncate text-sm text-muted-foreground">{shown?.note || (shown?.group ? title : "")}</p>
           </div>
-          {shown && <PhotoActions photo={shown} all={photos} archiveName={archiveName} />}
+          {shown && (
+            <div className="flex flex-wrap items-center gap-2">
+              <RestyleButton photo={shown} />
+              <PhotoActions photo={shown} all={photos} archiveName={archiveName} />
+            </div>
+          )}
         </div>
         {several && (
           <ul className="flex min-w-0 justify-center-safe gap-2 overflow-x-auto p-1 [scrollbar-width:none]" aria-label={t("photos.photos")} data-gallery-thumbs>

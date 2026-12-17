@@ -5,8 +5,9 @@ import { AppShell } from "@/components/app-shell"
 import { EmptyState } from "@/components/empty-state"
 import { Button } from "@/components/ui/button"
 import { HomePage } from "@/pages/home-page"
-import { BUILD_KIND, BUILD_STEP, GALLERY, GALLERY_KIND, GALLERY_SORT, LAYOUT, isEnumValue, MESSAGES, ROOM_TYPE, ROUTES } from "@/lib/constants"
+import { BUILD_KIND, BUILD_STEP, GALLERY, GALLERY_KIND, GALLERY_SORT, LAYOUT, isEnumValue, MESSAGES, PHOTO_STYLE, ROOM_TYPE, ROUTES } from "@/lib/constants"
 import type { GalleryFilters } from "@/features/gallery/api"
+import type { RedesignPrefill } from "@/features/redesign/choices"
 import { articleJsonLd, BLOG_SEO, postImageUrl } from "@/features/blog/seo"
 import { findPost } from "@/features/blog/posts"
 import { isBlogTopic, type BlogPost } from "@/features/blog/types"
@@ -230,8 +231,14 @@ const routeTree = rootRoute.addChildren([
   createRoute({
     getParentRoute: () => rootRoute,
     path: ROUTES.redesign,
-    // ?room= is the uploaded photo's room; none is the page to add one.
-    validateSearch: (search: Record<string, unknown>): { room?: string } => ({ room: optionalText(search.room) }),
+    // ?room= is the uploaded photo's room; none is the page to add one. A library photo's restyle adds its room type,
+    // style and colors, to start the choices with.
+    validateSearch: (search: Record<string, unknown>): { room?: string } & RedesignPrefill => ({
+      room: optionalText(search.room),
+      roomType: isEnumValue(ROOM_TYPE, search.roomType) ? search.roomType : undefined,
+      style: isEnumValue(PHOTO_STYLE, search.style) && search.style !== PHOTO_STYLE.AsBuilt ? search.style : undefined,
+      colors: typeof search.colors === "string" && GALLERY.palettePattern.test(search.colors) ? search.colors : undefined,
+    }),
     head: () => title("title.redesign"),
     component: RedesignPage,
   }),

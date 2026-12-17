@@ -1,6 +1,6 @@
 import { useRef, useState } from "react"
-import { Link, useNavigate, useSearch } from "@tanstack/react-router"
-import { useMutation, useQueryClient } from "@tanstack/react-query"
+import { Link, useSearch } from "@tanstack/react-router"
+import { useMutation } from "@tanstack/react-query"
 import { cn } from "cn"
 import { DownloadIcon, ImageOffIcon, ImagePlusIcon, WandSparklesIcon } from "lucide-react"
 import { AnimatePresence, motion, MotionConfig } from "motion/react"
@@ -10,20 +10,20 @@ import { EmptyState } from "@/components/empty-state"
 import { Page, PageTitle } from "@/components/page"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
-import { PHOTO_PALETTES } from "@/features/builder/photo/photo-palettes"
 import { useRedesign } from "@/features/redesign/api"
 import { BeforeAfter } from "@/features/redesign/before-after"
-import { NO_CHOICES, noteOf, type RedesignChoices } from "@/features/redesign/choices"
+import { choicesFrom, noteOf, type RedesignChoices, type RedesignPrefill } from "@/features/redesign/choices"
 import { RedesignOptions } from "@/features/redesign/redesign-options"
 import { Redesigning } from "@/features/redesign/redesigning"
 import { SaveToDesign } from "@/features/redesign/save-to-design"
+import { useOpenInRedesign } from "@/features/redesign/use-open-in-redesign"
 import { uploadRoom, useAiAvailability, useRoom, useRoomTakes } from "@/features/rooms/api"
 import type { PhotoTake, Room } from "@/features/rooms/types"
 import { AiSwitch } from "@/features/upload/ai-switch"
 import { PhotoDropzone } from "@/features/upload/photo-dropzone"
 import { useAiChoice } from "@/features/upload/use-ai-choice"
 import { apiUrl, errorMessage } from "@/lib/api"
-import { AI_MODE, QUERY_KEYS, ROOM_TYPE_NAMES, ROUTES } from "@/lib/constants"
+import { AI_MODE, ROOM_TYPE_NAMES, ROUTES } from "@/lib/constants"
 import { t } from "@/lib/i18n"
 
 /** How a step of the page comes in and leaves. */
@@ -39,14 +39,14 @@ const step = {
  * `?room=` in the address, the photo beside what to change; the results compare with the photo as it was.
  */
 export function RedesignPage() {
-  const { room: roomId } = useSearch({ from: ROUTES.redesign })
+  const { room: roomId, ...prefill } = useSearch({ from: ROUTES.redesign })
 
   return (
     <MotionConfig reducedMotion="user">
       <Page>
         <AnimatePresence mode="wait" initial={false}>
           <motion.div key={roomId ?? "start"} {...step}>
-            {roomId ? <Studio roomId={roomId} /> : <Start />}
+            {roomId ? <Studio roomId={roomId} prefill={prefill} /> : <Start />}
           </motion.div>
         </AnimatePresence>
       </Page>
@@ -56,8 +56,7 @@ export function RedesignPage() {
 
 /** The first step: the page's title and the place to drop, choose or take the photo. */
 function Start() {
-  const navigate = useNavigate()
-  const queryClient = useQueryClient()
+  const openInRedesign = useOpenInRedesign()
   const availability = useAiAvailability().data
   const [ai, setAi] = useAiChoice(availability)
   const [progress, setProgress] = useState<number | null>(null)
@@ -71,10 +70,7 @@ function Start() {
     onMutate: () => {
       setProgress(0)
     },
-    onSuccess: (room) => {
-      queryClient.setQueryData(QUERY_KEYS.room(room.id), room)
-      void navigate({ to: ROUTES.redesign, search: { room: room.id } })
-    },
+    onSuccess: (room) => openInRedesign(room),
     onError: (error) => {
       if (!(error instanceof DOMException && error.name === "AbortError")) {
         toast.error(errorMessage(error))
@@ -101,8 +97,9 @@ function Start() {
 /**
  * The second step, once the uploaded photo's room and its photos are loaded.
  * @param props.roomId - The uploaded photo's room.
+ * @param props.prefill - What to start the choices with (a library photo's room type, style and colors).
  */
-function Studio({ roomId }: { roomId: string }) {
+function Studio({ roomId, prefill }: { roomId: string; prefill: RedesignPrefill }) {
   const room = useRoom(roomId)
   const takes = useRoomTakes(roomId)
 
@@ -122,17 +119,18 @@ function Studio({ roomId }: { roomId: string }) {
     )
   }
 
-  return <StudioView room={room.data} takes={takes.data} />
+  return <StudioView room={room.data} takes={takes.data} prefill={prefill} />
 }
 
 /**
  * The photo (or the comparison, once there is a result) with its versions, beside what to change.
  * @param props.room - The room.
  * @param props.takes - Its photos: none yet, or the photo as uploaded and then the redesigns.
+ * @param props.prefill - What to start the choices with.
  */
-function StudioView({ room, takes }: { room: Room; takes: PhotoTake[] }) {
+function StudioView({ room, takes, prefill }: { room: Room; takes: PhotoTake[]; prefill: RedesignPrefill }) {
   const stage = useRef<HTMLElement>(null)
-  const [choices, setChoices] = useState<RedesignChoices>(NO_CHOICES)
+  const [choices, setChoices] = useState<RedesignChoices>(() => choicesFrom(prefill))
   const [shownId, setShownId] = useState<string | null>(null)
   const [fromShown, setFromShown] = useState(true)
   const redesign = useRedesign(room.id)
@@ -156,7 +154,7 @@ function StudioView({ room, takes }: { room: Room; takes: PhotoTake[] }) {
         takeId: result && fromShown ? result.id : undefined,
         roomType: choices.roomType,
         style: choices.style ?? undefined,
-        palette: PHOTO_PALETTES.find((preset) => preset.name === choices.palette)?.colors.join(","),
+        palette: choices.palette?.colors.join(","),
         instructions: choices.words.trim(),
         note: noteOf(choices),
       },

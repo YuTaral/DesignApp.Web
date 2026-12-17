@@ -1,4 +1,4 @@
-import { PHOTO_PALETTES } from "@/features/builder/photo/photo-palettes"
+import { presetOf, type PhotoColors } from "@/features/builder/photo/photo-palettes"
 import { PHOTO_STYLE, PHOTO_STYLE_NAMES } from "@/lib/constants"
 import { getLanguage, t, type MessageKey } from "@/lib/i18n"
 import type { GalleryPhoto, RoomSize } from "./api"
@@ -8,10 +8,9 @@ import type { GalleryPhoto, RoomSize } from "./api"
  * @param colors - The photo's colors.
  */
 function paletteName(colors: readonly string[]) {
-  const key = (list: readonly string[]) => list.map((color) => color.toUpperCase()).sort().join()
-  const preset = PHOTO_PALETTES.find((palette) => key(palette.colors) === key(colors))
+  const { preset, named } = presetOf(colors as unknown as PhotoColors)
 
-  return preset ? t(`palette.${preset.name}` as MessageKey) : t("gallery.customPalette")
+  return named ? t(`palette.${preset.name}` as MessageKey) : t("gallery.customPalette")
 }
 
 /**

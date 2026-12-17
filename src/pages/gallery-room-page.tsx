@@ -49,7 +49,7 @@ export function GalleryRoomPage() {
         {data.votes && <VoteButtons kind={GALLERY_KIND.Room} id={data.id} votes={data.votes} />}
       </div>
       <div className="mt-8">
-        <PhotoGrid photos={data.photos} title={data.title} size={data.size} />
+        <PhotoGrid photos={data.photos} title={data.title} size={data.size} roomType={data.roomType} />
       </div>
     </Page>
   )

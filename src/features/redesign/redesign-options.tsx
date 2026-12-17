@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from "motion/react"
 import { Label } from "@/components/ui/label"
 import { NativeSelect } from "@/components/ui/native-select"
 import { Textarea } from "@/components/ui/textarea"
+import { PhotoColorsEditor } from "@/features/builder/photo/photo-colors-editor"
 import { PHOTO_PALETTES } from "@/features/builder/photo/photo-palettes"
 import { BUILDER, PHOTO_STYLE, PHOTO_STYLE_NAMES, ROOM_TYPE, ROOM_TYPE_NAMES, type PhotoStyle, type RoomType } from "@/lib/constants"
 import { t, type MessageKey } from "@/lib/i18n"
@@ -35,8 +36,8 @@ function Group({ title, optional, children }: { title: string; optional?: boolea
 }
 
 /**
- * Everything a redesign can be asked for: the room type, a style, a color palette and the user's own words. Tapping a
- * picked palette again takes it back.
+ * Everything a redesign can be asked for: the room type, a style, a color palette (whose colors can then be changed, as
+ * in the builder's photo dialog) and the user's own words. Tapping a picked palette again takes it back.
  * @param props.value - What is picked.
  * @param props.onChange - Picks something else.
  */
@@ -69,12 +70,13 @@ export function RedesignOptions({ value, onChange }: { value: RedesignChoices; o
       </Group>
       <Group title={t("redesign.palette")} optional>
         <div className="grid grid-cols-2 gap-2">
-          {PHOTO_PALETTES.map(({ name, colors }) => {
-            const on = value.palette === name
+          {PHOTO_PALETTES.map((preset) => {
+            const { name, colors } = preset
+            const on = value.palette?.name === name
 
             return (
               <motion.button key={name} type="button" whileHover={{ y: -2 }} whileTap={{ scale: 0.96 }} aria-pressed={on}
-                onClick={() => onChange({ ...value, palette: on ? null : name })} data-redesign-palette={name}
+                onClick={() => onChange({ ...value, palette: on ? null : preset })} data-redesign-palette={name}
                 className={cn("relative flex min-w-0 flex-col gap-1.5 rounded-xl border p-2 text-left text-xs font-medium outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50",
                   on ? cn(chosenClass, "ring-1 ring-primary") : "hover:bg-muted")}>
                 <span className="grid h-6 w-full grid-cols-[6fr_3fr_1fr_0.6fr] overflow-hidden rounded-md" aria-hidden>
@@ -93,6 +95,13 @@ export function RedesignOptions({ value, onChange }: { value: RedesignChoices; o
             )
           })}
         </div>
+        <AnimatePresence initial={false}>
+          {value.palette && (
+            <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden">
+              <PhotoColorsEditor value={value.palette} narrow onPick={(palette) => onChange({ ...value, palette })} />
+            </motion.div>
+          )}
+        </AnimatePresence>
       </Group>
       <motion.div variants={rise} className="space-y-2.5">
         <Label htmlFor="redesign-words" className="text-sm font-semibold">

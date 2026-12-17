@@ -245,6 +245,10 @@ export const GALLERY = {
   searchDelayMs: 350,
   /** How long a loaded page counts as fresh, in milliseconds. */
   staleMs: 30_000,
+  /** The file name a library photo is uploaded under when the user restyles it. */
+  restyleFileName: "library-photo.jpg",
+  /** Four comma-separated colors, as a restyled photo's palette comes in the Redesign page's address. */
+  palettePattern: /^#[0-9A-Fa-f]{6}(,#[0-9A-Fa-f]{6}){3}$/,
 } as const
 
 /** Marking a product on a photo, and the limits of what is shared (Domain Constants.Products). */

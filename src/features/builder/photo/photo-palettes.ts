@@ -17,6 +17,24 @@ export const PHOTO_PALETTES: PhotoPreset[] = [
   { name: "Soft blush", colors: ["#E8D0CB", "#D0B498", "#B78585", "#72595A"] },
 ]
 
+/** The colors in a fixed order, so palettes compare whichever color leads. */
+const colorKey = (colors: readonly string[]) => colors.map((color) => color.toUpperCase()).sort().join()
+
+/**
+ * The named palette some colors came from: the one with the same four (in any order, since the user may swap which
+ * one leads), else the one sharing the most, as the user may have changed some of them.
+ * @param colors - The four colors.
+ * @returns That palette carrying these colors, and whether they are exactly a named palette's.
+ */
+export function presetOf(colors: PhotoColors): { preset: PhotoPreset; named: boolean } {
+  const upper = colors.map((color) => color.toUpperCase()) as unknown as PhotoColors
+  const exact = PHOTO_PALETTES.find((preset) => colorKey(preset.colors) === colorKey(upper))
+  const shared = (preset: PhotoPreset) => preset.colors.filter((color) => upper.includes(color)).length
+  const closest = exact ?? PHOTO_PALETTES.reduce((best, preset) => (shared(preset) > shared(best) ? preset : best))
+
+  return { preset: { name: closest.name, colors: upper }, named: exact !== undefined }
+}
+
 /** Swap any selected finish with the primary without mutating the preset. */
 export function promoteColor(colors: PhotoColors, index: number): PhotoColors {
   const next: [...PhotoColors] = [...colors]
