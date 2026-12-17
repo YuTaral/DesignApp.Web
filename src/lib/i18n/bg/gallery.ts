@@ -52,4 +52,10 @@ export const galleryBg: Record<keyof typeof gallery, Message> = {
   "gallery.pagesForSearch": { one: "Галерията има {count} страница за това търсене.", other: "Галерията има {count} страници за това търсене." },
   "gallery.photoCount": { one: "{count} снимка", other: "{count} снимки" },
   "gallery.photoOf": "Снимка {n} от {total}",
+  "gallery.style": "Стил",
+  "gallery.palette": "Цветове",
+  "gallery.customPalette": "Собствени цветове",
+  "gallery.size": "Размер на стаята",
+  "gallery.sizeShort": "{width} × {length} м · таван {height} м",
+  "gallery.sizeLong": "{width} м ширина, {length} м дължина, {height} м таван",
 }

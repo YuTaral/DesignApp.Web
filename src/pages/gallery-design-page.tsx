@@ -61,7 +61,7 @@ export function GalleryDesignPage() {
               <h2 className="text-lg font-semibold">{room.title}</h2>
               {room.roomType && <RoomTypeBadge type={room.roomType} />}
             </div>
-            <PhotoGrid photos={room.photos} title={`${data.name}, ${room.title}`} columns="two" everyPhoto={everyPhoto} archiveName={data.name} />
+            <PhotoGrid photos={room.photos} title={`${data.name}, ${room.title}`} columns="two" everyPhoto={everyPhoto} archiveName={data.name} size={room.size} />
             </section>
           </Reveal>
         ))}

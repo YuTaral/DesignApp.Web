@@ -3,7 +3,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClie
 import type { Design } from "@/features/designs/api"
 import type { Room } from "@/features/rooms/types"
 import { getJson, sendJson } from "@/lib/api"
-import { API, GALLERY, GALLERY_KIND, QUERY_KEYS, VOTE, type GalleryKind, type GallerySort, type RoomType, type Vote } from "@/lib/constants"
+import { API, GALLERY, GALLERY_KIND, QUERY_KEYS, VOTE, type GalleryKind, type GallerySort, type PhotoStyle, type RoomType, type Vote } from "@/lib/constants"
 
 /** What people think of a design or room (mirrors the API's GalleryVotesResponse). */
 export type GalleryVotes = {
@@ -58,6 +58,18 @@ export type GalleryPhoto = {
   height: number
   /** What was asked of the AI to make it; empty for the first photo. */
   note: string
+  /** The style the AI was asked for; null when none was, or the photo is older than kept styles. */
+  style: PhotoStyle | null
+  /** The furniture colors the AI was asked for (upholstery, cabinetry, accents, details); null when none were. */
+  palette: string[] | null
+}
+
+/** A room's size from its plan, in metres (mirrors the API's RoomSizeResponse). */
+export type RoomSize = {
+  width: number
+  length: number
+  /** The ceiling's height. */
+  height: number
 }
 
 /** A room whose photos anyone may see (mirrors the API's GalleryRoomResponse). */
@@ -68,6 +80,8 @@ export type GalleryRoom = {
   photos: GalleryPhoto[]
   /** Set when the room is opened on its own; null for a room inside a design. */
   votes: GalleryVotes | null
+  /** Null for a room made from an uploaded photo. */
+  size: RoomSize | null
 }
 
 /** A public design with its rooms' photos (mirrors the API's GalleryDesignResponse). */

@@ -4,7 +4,8 @@ import { ExpandIcon } from "lucide-react"
 
 import { apiUrl } from "@/lib/api"
 import { GALLERY } from "@/lib/constants"
-import type { GalleryPhoto } from "./api"
+import type { GalleryPhoto, RoomSize } from "./api"
+import { PhotoDetails } from "./photo-details"
 import { PhotoLightbox, type LightboxPhoto } from "./photo-lightbox"
 import { t } from "@/lib/i18n"
 
@@ -15,8 +16,9 @@ import { t } from "@/lib/i18n"
  * @param props.everyPhoto - What the large view moves through and Download's "all photos" saves, when that is more than this room's (a design's photos of every room); this room's photos by default.
  * @param props.archiveName - The zip file's name; the title by default.
  * @param props.columns - "three" (default) fills a wide page up to three across; "two" is for a half-width column.
+ * @param props.size - The room's size, shown under each photo with its style and colors.
  */
-export function PhotoGrid({ photos, title, columns = "three", everyPhoto, archiveName }: { photos: GalleryPhoto[]; title: string; columns?: "two" | "three"; everyPhoto?: LightboxPhoto[]; archiveName?: string }) {
+export function PhotoGrid({ photos, title, columns = "three", everyPhoto, archiveName, size = null }: { photos: GalleryPhoto[]; title: string; columns?: "two" | "three"; everyPhoto?: LightboxPhoto[]; archiveName?: string; size?: RoomSize | null }) {
   const [open, setOpen] = useState<number | null>(null)
   // What the large view moves through: this room's photos, or a design's photos of every room.
   const sequence: LightboxPhoto[] = everyPhoto ?? photos
@@ -64,6 +66,7 @@ export function PhotoGrid({ photos, title, columns = "three", everyPhoto, archiv
                 </span>
               </span>
             </button>
+            <PhotoDetails photo={photo} size={size} />
             {photo.note && <p className="mt-1.5 line-clamp-2 px-1 text-sm text-muted-foreground" data-gallery-photo-note>{photo.note}</p>}
           </motion.li>
         ))}

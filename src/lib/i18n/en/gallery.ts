@@ -49,4 +49,10 @@ export const gallery = {
   "gallery.pagesForSearch": { one: "The gallery has {count} page for this search.", other: "The gallery has {count} pages for this search." },
   "gallery.photoCount": { one: "{count} photo", other: "{count} photos" },
   "gallery.photoOf": "Photo {n} of {total}",
+  "gallery.style": "Style",
+  "gallery.palette": "Colors",
+  "gallery.customPalette": "Custom colors",
+  "gallery.size": "Room size",
+  "gallery.sizeShort": "{width} × {length} m · {height} m ceiling",
+  "gallery.sizeLong": "{width} m wide, {length} m long, {height} m ceiling",
 } as const
