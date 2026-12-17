@@ -2,26 +2,17 @@ import { CheckIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { CompareSlider } from "@/features/home/compare-slider"
+import { ShowcasePicture } from "@/features/home/showcase-picture"
 import { ROOM_TYPE, ROOM_TYPE_NAMES, type RoomType } from "@/lib/constants"
 import { t } from "@/lib/i18n"
 
 /** Each pair was captured from the builder's default suggested layout at the same camera angle. */
 const rooms = [ROOM_TYPE.LivingRoom, ROOM_TYPE.Kitchen, ROOM_TYPE.Bedroom, ROOM_TYPE.Bathroom]
-const sizes = "(min-width: 1152px) 614px, (min-width: 1024px) 54vw, 95vw"
-
-/** Load only the chosen room at comparison size. Both sides share the same 4:3 frame. */
+/** Load only the chosen room at comparison size. */
 function RoomPicture({ room, side }: { room: RoomType; side: "3d" | "photo" }) {
-  const base = `/showcase/${room}-${side}`
   const description = side === "3d" ? t("home.view3d") : t("home.aiPhoto")
 
-  return (
-    <picture key={base}>
-      <source type="image/avif" srcSet={`${base}-640.avif 640w, ${base}-1024.avif 1024w`} sizes={sizes} />
-      <source type="image/webp" srcSet={`${base}-640.webp 640w, ${base}-1024.webp 1024w`} sizes={sizes} />
-      <img src={`${base}.jpg`} alt={t("home.pictureAlt", { room: ROOM_TYPE_NAMES[room], view: description })}
-        width={1024} height={768} fetchPriority="high" decoding="async" className="size-full object-cover" />
-    </picture>
-  )
+  return <ShowcasePicture name={`${room}-${side}`} alt={t("home.pictureAlt", { room: ROOM_TYPE_NAMES[room], view: description })} priority />
 }
 
 /** Keep the divider where the visitor left it while switching between suggested rooms. */

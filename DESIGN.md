@@ -269,3 +269,11 @@ The builder's object lists (the left panel, Other objects, Uploaded) show one ob
 on the left (an uploaded product's photo when it has one), then its name at 11 px and its size or category at 10 px. The
 pictures are drawn in the browser once a row is on screen (`scene/object-thumbnails.ts`); until then the tile shows the
 object's color.
+
+## Redesign
+
+`/redesign` is one page in two steps: the dropzone, then (with `?room=`) a studio: the photo on the left, the choices
+in a card on the right (below it on phones) with the Redesign button stuck to the bottom. Room type and style are
+`NativeSelect`s: the room type starts empty, the style starts at "Current". The home page's section is laid out like the
+builder hero, with a `CompareSlider` of one real redesign (`public/showcase/Redesign-*`). A result is shown as
+`BeforeAfter`, whose line sweeps across once when it arrives; with reduced motion it starts in the middle.

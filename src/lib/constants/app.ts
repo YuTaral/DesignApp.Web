@@ -34,6 +34,7 @@ export const API = {
   roomPlanDesign: (id: string) => `/api/rooms/${id}/plan-design`,
   /** Reads an uploaded room's photo into a new room plan. */
   roomPlan: (id: string) => `/api/rooms/${id}/plan`,
+  roomRedesign: (id: string) => `/api/rooms/${id}/redesign`,
   palettes: "/api/palettes",
   builderCatalog: (roomType: string) => `/api/builder/catalog/${roomType}`,
   plans: "/api/plans",
@@ -93,6 +94,8 @@ export const ROUTES = {
   home: "/",
   room: "/rooms/$roomId",
   photos: "/rooms/$roomId/photos",
+  /** Redesigning a photo of a real room (`?room=` once it is uploaded). */
+  redesign: "/redesign",
   designs: "/designs",
   design: "/designs/$designId",
   /** The public gallery of designs and rooms people shared. */

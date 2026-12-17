@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button"
 import { GallerySection } from "@/features/home/gallery-section"
 import { RoomShowcase } from "@/features/home/room-showcase"
 import { Marquee } from "@/features/home/marquee"
+import { RedesignSection } from "@/features/home/redesign-section"
 import { PhotoStart } from "@/features/builder/photo/photo-start"
 import { TargetBanner } from "@/features/designs/target-banner"
 import { useTargetDesign } from "@/features/designs/use-target-design"
@@ -111,6 +112,10 @@ export function HomePage() {
       </motion.section>
 
       <Marquee />
+
+      <Reveal>
+        <RedesignSection />
+      </Reveal>
 
       <section aria-label={t("home.howTheRoomBuilder")} className="grid gap-4 sm:grid-cols-3">
         {steps.map(({ icon: Icon, title, text }, index) => (

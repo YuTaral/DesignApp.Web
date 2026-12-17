@@ -1,5 +1,5 @@
 import { HeadContent, Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router"
-import { CircleUserRoundIcon, LayoutGridIcon, LogOutIcon, MenuIcon, RulerIcon, ImagesIcon, NewspaperIcon } from "lucide-react"
+import { CircleUserRoundIcon, LayoutGridIcon, LogOutIcon, MenuIcon, RulerIcon, ImagesIcon, NewspaperIcon, WandSparklesIcon } from "lucide-react"
 import { toast } from "sonner"
 
 import { Avatar } from "@/components/avatar"
@@ -27,6 +27,7 @@ import { t, type MessageKey } from "@/lib/i18n"
 const NAV = [
   { to: ROUTES.library, label: "nav.gallery", icon: ImagesIcon, exact: false },
   { to: ROUTES.build, label: "nav.builder", icon: RulerIcon, exact: false },
+  { to: ROUTES.redesign, label: "nav.redesign", icon: WandSparklesIcon, exact: false },
   { to: ROUTES.designs, label: "nav.designs", icon: LayoutGridIcon, exact: false },
   { to: ROUTES.blog, label: "nav.blog", icon: NewspaperIcon, exact: false },
 ] as const satisfies readonly { to: string; label: MessageKey; icon: unknown; exact: boolean }[]
@@ -63,7 +64,7 @@ export function AppShell() {
           <Link to={ROUTES.home} className="mr-2 flex items-center rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
             <Logo />
           </Link>
-          <nav className="hidden items-center gap-0.5 rounded-full border bg-muted/40 p-0.5 md:flex" aria-label={t("nav.main")}>
+          <nav className="hidden items-center gap-0.5 rounded-full border bg-muted/40 p-0.5 lg:flex" aria-label={t("nav.main")}>
             {NAV.map(({ to, label, icon: Icon, exact }) => (
               <Link key={to} to={to} search={{}} className={navLinkClass} activeOptions={{ exact, includeSearch: false }}>
                 <Icon className="size-4 transition-colors group-data-[status=active]:text-primary" aria-hidden />
@@ -94,7 +95,7 @@ function PhoneMenu() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" className="md:hidden" aria-label={t("nav.menu")} data-phone-menu>
+        <Button variant="ghost" size="icon" className="lg:hidden" aria-label={t("nav.menu")} data-phone-menu>
           <MenuIcon />
         </Button>
       </DropdownMenuTrigger>

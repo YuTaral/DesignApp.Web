@@ -78,6 +78,7 @@ const SignInPage = lazyRouteComponent(whileHere(() => import("@/pages/auth-page"
 const SignUpPage = lazyRouteComponent(whileHere(() => import("@/pages/auth-page")), "SignUpPage")
 const ForgotPasswordPage = lazyRouteComponent(whileHere(() => import("@/pages/password-pages")), "ForgotPasswordPage")
 const ResetPasswordPage = lazyRouteComponent(whileHere(() => import("@/pages/password-pages")), "ResetPasswordPage")
+const RedesignPage = lazyRouteComponent(whileHere(() => import("@/pages/redesign-page")), "RedesignPage")
 const DesignsPage = lazyRouteComponent(whileHere(() => import("@/pages/designs-page")), "DesignsPage")
 const DesignPage = lazyRouteComponent(whileHere(() => import("@/pages/design-page")), "DesignPage")
 const SamplesPage = lazyRouteComponent(whileHere(() => import("@/pages/samples-page")), "SamplesPage")
@@ -236,6 +237,14 @@ const routeTree = rootRoute.addChildren([
     }),
     head: () => title("title.roomBuilder"),
     component: PlanPage,
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: ROUTES.redesign,
+    // ?room= is the uploaded photo's room; none is the page to add one.
+    validateSearch: (search: Record<string, unknown>): { room?: string } => ({ room: optionalText(search.room) }),
+    head: () => title("title.redesign"),
+    component: RedesignPage,
   }),
   signInRoute,
   signUpRoute,
