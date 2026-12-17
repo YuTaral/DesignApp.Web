@@ -25,8 +25,9 @@ export function RestyleButton({ photo }: { photo: LightboxPhoto }) {
   const [ai] = useAiChoice(availability)
   const restyle = useMutation({
     meta: { blocking: true },
-    mutationFn: async () => {
-      const response = await fetch(apiUrl(photo.url))
+    // The photo is the mutation's variable: the large view can move to another one while the upload runs.
+    mutationFn: async (picked: LightboxPhoto) => {
+      const response = await fetch(apiUrl(picked.url))
 
       if (!response.ok) {
         throw new Error(response.statusText)
@@ -37,11 +38,11 @@ export function RestyleButton({ photo }: { photo: LightboxPhoto }) {
 
       return uploadRoom(file, { ai: availability?.canChoose ? ai : undefined })
     },
-    onSuccess: (room) => {
+    onSuccess: (room, picked) => {
       openInRedesign(room, {
-        roomType: photo.roomType ?? undefined,
-        style: photo.style && photo.style !== PHOTO_STYLE.AsBuilt ? photo.style : undefined,
-        colors: photo.palette?.join(","),
+        roomType: picked.roomType ?? undefined,
+        style: picked.style && picked.style !== PHOTO_STYLE.AsBuilt ? picked.style : undefined,
+        colors: picked.palette?.join(","),
       })
     },
     onError: (error) => {
@@ -59,7 +60,7 @@ export function RestyleButton({ photo }: { photo: LightboxPhoto }) {
         size="sm"
         disabled={!signedIn || restyle.isPending}
         aria-description={signedIn ? undefined : t("gallery.restyleSignIn")}
-        onClick={() => restyle.mutate()}
+        onClick={() => restyle.mutate(photo)}
         className={signedIn ? "border-primary/40 bg-primary/10 text-primary hover:bg-primary/20 hover:text-primary dark:border-primary/40 dark:bg-primary/15 dark:hover:bg-primary/25" : undefined}
         data-gallery-restyle
       >

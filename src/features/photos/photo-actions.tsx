@@ -5,12 +5,29 @@ import { cn } from "cn"
 
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { useGalleryRoom } from "@/features/gallery/api"
 import { apiUrl } from "@/lib/api"
-import { PHOTO_ACTIONS } from "@/lib/constants"
+import { API, PHOTO_ACTIONS } from "@/lib/constants"
 import { t } from "@/lib/i18n"
 
 /** What the buttons need of a photo: its address, its note, and the room it is of when several rooms' photos are saved together. */
 export type ShownPhoto = { url: string; note: string; group?: string }
+
+/**
+ * The address of a photo that works for anyone: a library photo's own, or for one of the user's photos its library
+ * address once its room is shared (on its own or in a public design). Null while there is none.
+ * @param url - The photo's address.
+ */
+function usePublicUrl(url: string) {
+  const own = API.ownRoomPhoto.exec(url)
+  const shared = useGalleryRoom(own?.[1] ?? "", own !== null)
+
+  if (!own) {
+    return url
+  }
+
+  return shared.isSuccess ? `${API.galleryRoom(own[1])}${own[2]}` : null
+}
 
 /**
  * A name made safe for a file system: no characters it can't hold, one space between words, not too long.
@@ -66,7 +83,7 @@ async function fetchPhoto(photo: ShownPhoto) {
 
 /**
  * Copy link and Download for the photo shown: the link is the photo's full address, the download saves the picture
- * itself as a file named after its note. When there are other photos with it, Download first asks whether to save this
+ * itself as a file named after its note. Copy link shows only for a photo other people can open. When there are other photos with it, Download first asks whether to save this
  * photo or all of them (one zip file). Both say what happened (a toast, and a tick on the link button for a moment).
  * @param props.photo - The photo shown: its address (relative, like the API's) and its note.
  * @param props.all - All the photos it belongs to (the shown one included), for "all of them"; none or one means Download saves just this one.
@@ -81,9 +98,10 @@ export function PhotoActions({ photo, all, archiveName, className, iconOnly }: {
   const several = (all?.length ?? 0) > 1
   const size = iconOnly ? "icon-sm" : "sm"
   const icon = iconOnly ? undefined : "inline-start"
+  const publicUrl = usePublicUrl(photo.url)
 
   const copy = async () => {
-    const link = new URL(apiUrl(photo.url), window.location.href).href
+    const link = new URL(apiUrl(publicUrl ?? photo.url), window.location.href).href
 
     try {
       await navigator.clipboard.writeText(link)
@@ -142,10 +160,12 @@ export function PhotoActions({ photo, all, archiveName, className, iconOnly }: {
 
   return (
     <div className={cn("flex gap-1.5", className)} data-photo-actions>
-      <Button type="button" variant="outline" size={size} onClick={copy} title={iconOnly ? t("photos.copyLink") : undefined} aria-label={iconOnly ? t("photos.copyLink") : undefined} data-copy-photo-link>
-        {copied ? <CheckIcon data-icon={icon} /> : <LinkIcon data-icon={icon} />}
-        {!iconOnly && t("photos.copyLink")}
-      </Button>
+      {publicUrl && (
+        <Button type="button" variant="outline" size={size} onClick={copy} title={iconOnly ? t("photos.copyLink") : undefined} aria-label={iconOnly ? t("photos.copyLink") : undefined} data-copy-photo-link>
+          {copied ? <CheckIcon data-icon={icon} /> : <LinkIcon data-icon={icon} />}
+          {!iconOnly && t("photos.copyLink")}
+        </Button>
+      )}
       <Button type="button" variant="outline" size={size} disabled={saving} onClick={() => (several ? setAsking(true) : downloadOne())} title={iconOnly ? t("photos.download") : undefined} aria-label={iconOnly ? t("photos.download") : undefined} data-download-photo>
         <DownloadIcon data-icon={icon} />
         {!iconOnly && t("photos.download")}

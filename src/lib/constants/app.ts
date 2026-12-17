@@ -51,6 +51,8 @@ export const API = {
   gallery: "/api/gallery",
   galleryDesign: (id: string) => `/api/gallery/designs/${id}`,
   galleryRoom: (id: string) => `/api/gallery/rooms/${id}`,
+  /** A photo address only the room's owner can open, with the room's id and the rest of the path. */
+  ownRoomPhoto: /^\/api\/rooms\/([^/]+)(\/.*)$/,
   /** The blog posts the signed-in user has read (GET), and one post's mark (PUT { read }). */
   blogReads: "/api/blog/reads",
   blogRead: (slug: string) => `/api/blog/reads/${encodeURIComponent(slug)}`,

@@ -44,7 +44,7 @@ export function usePanoramaMaker(plan: Plan, flush: () => Promise<void>, ai?: Ai
     const spot = panoramaSpot(scene)
     const startYaw = panoramaStartYaw(scene, spot)
     const { guide, masks, boxes } = await renderPanorama(scene, spot, realistic || automatic, !direct && !automatic)
-    // An Automatic one is made as six ordinary photos, joined by the API.
+    // An Automatic one is made as four ordinary photos, joined by the API.
     const faces = automatic ? await renderPanoramaFaces(scene, spot) : undefined
 
     return generatePanorama(plan.id, guide, boxes, spot, startYaw, direct ? PHOTO_STYLE.AsBuilt : style, direct ? "" : instructions, run, masks, faces)

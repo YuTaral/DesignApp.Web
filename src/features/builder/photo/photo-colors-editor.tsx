@@ -13,8 +13,9 @@ const roles = ["builder.rolePrimary", "builder.roleSecondary", "builder.roleAcce
  * @param props.narrow - Keeps two colors to a row at every width, for a narrow column.
  */
 export function PhotoColorsEditor({ value, onPick, narrow }: { value: PhotoPreset; onPick: (preset: PhotoPreset) => void; narrow?: boolean }) {
-  const source = PHOTO_PALETTES.find((preset) => preset.name === value.name) ?? PHOTO_PALETTES[0]
-  const changed = value.colors.join() !== source.colors.join()
+  // Colors from no named palette have nothing to reset to.
+  const source = PHOTO_PALETTES.find((preset) => preset.name === value.name)
+  const changed = source !== undefined && value.colors.join() !== source.colors.join()
   const update = (colors: PhotoColors) => onPick({ ...value, colors })
 
   function editColor(index: number, color: string) {
@@ -29,7 +30,7 @@ export function PhotoColorsEditor({ value, onPick, narrow }: { value: PhotoPrese
       <div className="flex items-center justify-between text-sm font-medium">
         <span>{t("builder.furnitureColors")}</span>
         <button type="button" disabled={!changed} className="text-primary disabled:text-muted-foreground"
-          onClick={() => onPick(source)}>{t("builder.reset")}</button>
+          onClick={() => source && onPick(source)}>{t("builder.reset")}</button>
       </div>
       <p className="text-xs text-muted-foreground">{t("builder.tapAColorTo")}</p>
       <div className={cn("grid grid-cols-2 gap-2", !narrow && "sm:grid-cols-4")}>

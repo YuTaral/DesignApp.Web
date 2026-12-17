@@ -42,3 +42,9 @@ it("finds the palette of a photo's colors, whichever leads, and the closest one 
   expect(changed.preset.name).toBe(forest.name)
   expect(changed.preset.colors[0]).toBe("#123456")
 })
+
+it("names no palette for colors that share none with any", () => {
+  const custom: PhotoColors = ["#111111", "#222222", "#333333", "#444444"]
+
+  expect(presetOf(custom)).toEqual({ preset: { name: "", colors: custom }, named: false })
+})

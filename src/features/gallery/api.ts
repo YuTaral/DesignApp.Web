@@ -29,6 +29,8 @@ export type GalleryEntry = {
   /** When it was made public (ISO 8601). */
   publishedAt: string
   votes: GalleryVotes
+  /** Whether the signed-in user shared it; false for a guest. */
+  own: boolean
 }
 
 /** One page of the gallery (mirrors the API's GalleryPageResponse). */
@@ -154,9 +156,11 @@ export function useGalleryDesign(id: string) {
 /**
  * Loads a room anyone may see.
  * @param id - The room.
+ * @param enabled - False to load nothing.
  */
-export function useGalleryRoom(id: string) {
+export function useGalleryRoom(id: string, enabled = true) {
   return useQuery({
+    enabled,
     queryKey: QUERY_KEYS.galleryRoom(id),
     queryFn: ({ signal }) => getJson<GalleryRoom>(API.galleryRoom(id), signal),
     retry: false,
