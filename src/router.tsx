@@ -1,5 +1,5 @@
-import { createRootRoute, createRoute, createRouter, lazyRouteComponent, redirect } from "@tanstack/react-router"
-import { AlertTriangleIcon, RotateCwIcon } from "lucide-react"
+import { createRootRoute, createRoute, createRouter, Link, lazyRouteComponent, redirect } from "@tanstack/react-router"
+import { AlertTriangleIcon, HomeIcon, MapPinOffIcon, RotateCwIcon } from "lucide-react"
 
 import { AppShell } from "@/components/app-shell"
 import { EmptyState } from "@/components/empty-state"
@@ -101,6 +101,26 @@ function PageFailed() {
         <Button size="lg" onClick={() => window.location.reload()}>
           <RotateCwIcon data-icon="inline-start" />
           {t("common.reload")}
+        </Button>
+      }
+    />
+  )
+}
+
+/** An address the app has no page for: says so, with a way home, inside the app shell. */
+function PageMissing() {
+  return (
+    <EmptyState
+      look="page"
+      icon={MapPinOffIcon}
+      title={t("common.pageMissing")}
+      text={t("common.pageMissingText")}
+      action={
+        <Button size="lg" asChild>
+          <Link to={ROUTES.home} data-page-missing-home>
+            <HomeIcon data-icon="inline-start" />
+            {t("common.backHome")}
+          </Link>
         </Button>
       }
     />
@@ -249,7 +269,7 @@ const routeTree = rootRoute.addChildren([
 ])
 
 /** The app's router. Links preload their page's code on hover (`defaultPreload: "intent"`); a page that fails shows `PageFailed`. */
-export const router = createRouter({ routeTree, defaultPreload: "intent", defaultErrorComponent: PageFailed })
+export const router = createRouter({ routeTree, defaultPreload: "intent", defaultErrorComponent: PageFailed, defaultNotFoundComponent: PageMissing })
 
 declare module "@tanstack/react-router" {
   /** Registers the router's type so links and params are type-checked. */

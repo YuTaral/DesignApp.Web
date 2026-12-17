@@ -110,6 +110,9 @@ try {
   check((await versions()) === 4, 'a reload keeps the photo and its versions')
 
   check(await page.evaluate(() => document.querySelector('[data-redesign-result]')?.textContent.includes('Sign in to keep it')), 'a guest is asked to sign in to keep it')
+  await choose('room', 'Bedroom')
+  await choose('style', 'Japandi')
+  await tap('[data-redesign-palette="Coastal blue"]')
   const studio = page.url()
   const email = `redesign-${Date.now()}@example.com`
   const signedUp = await page.evaluate(async (email) => {
@@ -122,6 +125,12 @@ try {
   await page.goto(studio, { waitUntil: 'networkidle0' })
   await page.waitForSelector('[data-redesign-save-button]:not([disabled])')
   await sleep(2600)
+  check(await page.evaluate(() => document.querySelector('select[data-redesign-room]').value === 'Bedroom'
+    && document.querySelector('select[data-redesign-style]').value === 'Japandi'
+    && document.querySelector('[data-redesign-palette="Coastal blue"]').getAttribute('aria-pressed') === 'true'),
+  'signing up keeps the room type, style and palette')
+  check(await page.$eval('[data-redesign-design-name]', (el) => el.value === '' && el.placeholder === 'Bedroom'), 'a new design can be named, the room type until then')
+  await page.type('[data-redesign-design-name]', '  Guest bedroom  ')
   await tap('[data-redesign-save-button]')
   await page.waitForSelector('[data-redesign-saved]')
   check(true, 'saving puts the photo in a new design')
@@ -132,6 +141,7 @@ try {
   const designs = await page.evaluate(async () => (await fetch('/api/designs')).json())
 
   check(designs.length === 1, 'saving made one design', String(designs.length))
+  check(designs[0]?.name === 'Guest bedroom', 'the design has the typed name', designs[0]?.name)
   await tap('[data-redesign-versions] li:nth-child(2) button')
   await sleep(900)
   check((await page.$eval('[data-redesign-save-button]', (el) => el.textContent.trim())) === 'Save this version', 'another version can be saved')

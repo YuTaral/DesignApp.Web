@@ -40,6 +40,7 @@ export const redesignBg: Record<keyof typeof en, Message> = {
   "redesign.save": "Запазване в дизайн",
   "redesign.saveVersion": "Запазване на тази версия",
   "redesign.savedState": "Запазено",
+  "redesign.designName": "Име на новия дизайн",
   "redesign.saveTo": "Дизайн, в който да се запази",
   "redesign.newDesign": "Нов дизайн",
   "redesign.saved": "Запазено в дизайна ви.",

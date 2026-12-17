@@ -159,6 +159,8 @@ export const STORAGE_KEYS = {
   builderCollapsed: "designapp.builder.collapsed",
   /** The photo look the user last picked in Generate photo (`PHOTO_LOOK`). */
   photoLook: "designapp.photo-look",
+  /** What was picked for a room's next redesign, in this tab; the room's id follows. */
+  redesignChoices: "designapp.redesign-choices.",
   /** The language the user picked (`LANGUAGE`); without one, the browser's language decides. */
   language: LANGUAGE_STORAGE_KEY,
 } as const

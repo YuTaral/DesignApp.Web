@@ -6,12 +6,13 @@ import { toast } from "sonner"
 
 import { SwatchFan } from "@/components/swatch-fan"
 import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
 import { NativeSelect } from "@/components/ui/native-select"
 import { useAccount } from "@/features/account/api"
 import { useAddDesignRoom, useCreateDesign, useDesigns } from "@/features/designs/api"
 import { chooseRoomTake } from "@/features/rooms/api"
 import { errorMessage } from "@/lib/api"
-import { QUERY_KEYS, ROUTES } from "@/lib/constants"
+import { LIMITS, QUERY_KEYS, ROUTES } from "@/lib/constants"
 import { t } from "@/lib/i18n"
 
 /**
@@ -21,7 +22,7 @@ import { t } from "@/lib/i18n"
  * @param props.roomId - The room.
  * @param props.takeId - The version shown.
  * @param props.chosen - Whether the version shown is the room's photo.
- * @param props.name - The name of a new design.
+ * @param props.name - The name a new design gets when the user types none.
  */
 export function SaveToDesign({ roomId, takeId, chosen, name }: { roomId: string; takeId: string; chosen: boolean; name: string }) {
   const queryClient = useQueryClient()
@@ -31,6 +32,7 @@ export function SaveToDesign({ roomId, takeId, chosen, name }: { roomId: string;
   const create = useCreateDesign()
   const add = useAddDesignRoom()
   const [target, setTarget] = useState("")
+  const [newName, setNewName] = useState("")
   const [saving, setSaving] = useState(false)
   // A design made here whose room couldn't be added yet: trying again uses it instead of making another.
   const [made, setMade] = useState<string | null>(null)
@@ -50,7 +52,7 @@ export function SaveToDesign({ roomId, takeId, chosen, name }: { roomId: string;
         let designId = target || made
 
         if (!designId) {
-          designId = (await create.mutateAsync({ name, description: "" })).id
+          designId = (await create.mutateAsync({ name: newName.trim() || name, description: "" })).id
           setMade(designId)
         }
 
@@ -83,6 +85,10 @@ export function SaveToDesign({ roomId, takeId, chosen, name }: { roomId: string;
           <option value="">{t("redesign.newDesign")}</option>
           {designs.data?.map((design) => <option key={design.id} value={design.id}>{design.name}</option>)}
         </NativeSelect>
+      )}
+      {!holding && !target && !made && (
+        <Input aria-label={t("redesign.designName")} placeholder={name} value={newName} maxLength={LIMITS.design.name} disabled={saving}
+          onChange={(event) => setNewName(event.target.value)} data-redesign-design-name />
       )}
       {saved ? (
         <p className="flex items-center justify-center gap-1.5 py-1 text-sm font-medium" role="status" data-redesign-saved>

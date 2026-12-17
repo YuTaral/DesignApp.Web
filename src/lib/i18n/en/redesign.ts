@@ -37,6 +37,7 @@ export const redesign = {
   "redesign.save": "Save to a design",
   "redesign.saveVersion": "Save this version",
   "redesign.savedState": "Saved",
+  "redesign.designName": "Name of the new design",
   "redesign.saveTo": "Design to save to",
   "redesign.newDesign": "New design",
   "redesign.saved": "Saved to your design.",

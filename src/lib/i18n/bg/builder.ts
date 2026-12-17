@@ -4,6 +4,9 @@ import type { builder } from "../en/builder"
 /** The builder texts, in Bulgarian. */
 export const builderBg: Record<keyof typeof builder, Message> = {
   "builder.back": "Назад",
+  "builder.closeObjects": "Затваряне",
+  "builder.addObjects": "Добавяне на предмети",
+  "builder.frontLegend": "Лице на предмета",
   "builder.builder": "Конструктор",
   "builder.buildASingleRoom": "Изградете една стая или подредете стаи заедно като етаж.",
   "builder.tryAgain": "Опитай отново",

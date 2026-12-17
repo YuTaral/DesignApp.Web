@@ -11,7 +11,7 @@ import { wallOf, wallPoint } from "../room/room-outline"
 import type { Part } from "../hooks/use-plan-gestures"
 import { t, tn } from "@/lib/i18n"
 
-/** Round or flat shapes that look the same from every side, so they get no front and back marks. */
+/** Round or flat shapes that look the same from every side, so they get no front mark. */
 const SIDELESS = new Set<string>([
   ITEM_SHAPE.Rug, ITEM_SHAPE.Plant, ITEM_SHAPE.Cylinder, ITEM_SHAPE.Lamp, ITEM_SHAPE.FloorZone,
   ITEM_SHAPE.PendantLight, ITEM_SHAPE.Spotlight, ITEM_SHAPE.Chandelier, ITEM_SHAPE.CeilingLamp, ITEM_SHAPE.TrackLight,
@@ -40,7 +40,7 @@ const CORNERS = [
 
 /**
  * An object on the floor plan: its footprint in its color (outlined in red when it overlaps another), its name, its
- * front and back marks, and, when selected, its corner handles and part handles.
+ * front mark, and, when selected, its corner handles and part handles.
  * @param props.item - The object.
  * @param props.index - Its position in the plan's objects.
  * @param props.chosen - Whether it is selected.
@@ -48,7 +48,7 @@ const CORNERS = [
  * @param props.text - The plan's label size, in centimetres.
  * @param props.tiles - How the room's tiles are laid (for a tiled floor area).
  * @param props.scope - Tells this room's patterns apart when several rooms are drawn together.
- * @param props.labelled - Whether its name and its front and back marks are written on it.
+ * @param props.labelled - Whether its name and its front mark are drawn on it.
  * @param props.onStart - Starts moving it, resizing it from a corner, or resizing one of its parts.
  */
 export function PlanObject({
@@ -104,7 +104,7 @@ export function PlanObject({
       />
       {light && <LightGlyph item={item} />}
       {labelled && ((!zone && !light) || chosen) && <Label item={item} width={width} depth={depth} text={text} />}
-      {labelled && !SIDELESS.has(item.shape) && !isEllipticalTop(item.form) && <FacingMarks item={item} width={width} depth={depth} text={text} />}
+      {labelled && hasFront(item) && <FrontMark item={item} width={width} depth={depth} text={text} />}
       {chosen &&
         CORNERS.map((corner) => (
           <ResizeHandle
@@ -334,7 +334,7 @@ function facingOf(item: PlanItem) {
 }
 
 /**
- * The size of the front and back marks, in centimetres: a bit smaller than the labels, and small enough for the object.
+ * The size of the front mark, in centimetres: a bit smaller than the labels, and small enough for the object.
  * @param width - The footprint across.
  * @param depth - The footprint down.
  * @param text - The plan's label size.
@@ -345,21 +345,32 @@ function markSize(width: number, depth: number, text: number) {
 
 /**
  * The size of an object's name on the plan: as big as the plan's labels, small enough to fit across the object, and,
- * when its front and back marks sit at its left and right ends, small enough to fit between them.
+ * when its front mark sits at its left or right end, small enough to fit between them.
  * @param item - The object.
  * @param width - The footprint across.
  * @param depth - The footprint down.
  * @param text - The plan's label size.
  */
 function labelSize(item: PlanItem, width: number, depth: number, text: number) {
-  const marked = !SIDELESS.has(item.shape) && !isEllipticalTop(item.form) && facingOf(item).x !== 0
+  const marked = hasFront(item) && facingOf(item).x !== 0
   const room = marked ? Math.max(width / 3, width - 3 * markSize(width, depth, text)) : width
 
   return Math.min(text, (room / Math.max(4, tableDisplayLabel(item).length)) * 1.6)
 }
 
+/** The front mark's triangle, pointing down (the front at rotation 0), in units of the mark's size around its middle. */
+const FRONT_TRIANGLE = "-0.55,-0.35 0.55,-0.35 0,0.45"
+
 /**
- * Small "F" and "B" marks inside an object's footprint, at the middle of its front and back edges, so its turn is
+ * Whether an object has a front to mark on the plan.
+ * @param item - The object.
+ */
+function hasFront(item: PlanItem) {
+  return !SIDELESS.has(item.shape) && !isEllipticalTop(item.form)
+}
+
+/**
+ * A small arrow inside an object's footprint, at the middle of its front edge and pointing out of it, so its turn is
  * clear on the plan. At rotation 0 the front faces the plan's front wall (down), at 90 the left wall, at 180 the back
  * wall and at 270 the right wall.
  * @param props.item - The object.
@@ -367,35 +378,41 @@ function labelSize(item: PlanItem, width: number, depth: number, text: number) {
  * @param props.depth - Its footprint down, in centimetres (already turned).
  * @param props.text - The plan's label size, in centimetres.
  */
-function FacingMarks({ item, width, depth, text }: { item: PlanItem; width: number; depth: number; text: number }) {
+function FrontMark({ item, width, depth, text }: { item: PlanItem; width: number; depth: number; text: number }) {
   const facing = facingOf(item)
   const size = markSize(width, depth, text)
   // From the middle to just inside the front edge.
   const reach = Math.max(0, (facing.x !== 0 ? width : depth) / 2 - size * 0.75)
-  const marks = [
-    { letter: "F", sign: 1 },
-    { letter: "B", sign: -1 },
-  ]
 
   return (
-    <g className="pointer-events-none" data-facing={item.rotation}>
-      {marks.map(({ letter, sign }) => (
-        <text
-          key={letter}
-          x={facing.x * reach * sign}
-          y={facing.y * reach * sign}
-          dominantBaseline="central"
-          textAnchor="middle"
-          fontSize={size}
-          fontWeight={700}
-          className="fill-foreground"
-          style={{ paintOrder: "stroke", stroke: "var(--background)", strokeWidth: 2.5, strokeOpacity: 0.8 }}
-          data-facing-mark={letter}
-        >
-          {letter}
-        </text>
-      ))}
-    </g>
+    <polygon
+      points={FRONT_TRIANGLE}
+      transform={`translate(${facing.x * reach} ${facing.y * reach}) rotate(${item.rotation}) scale(${size})`}
+      vectorEffect="non-scaling-stroke"
+      strokeLinejoin="round"
+      className="pointer-events-none fill-foreground"
+      style={{ paintOrder: "stroke", stroke: "var(--background)", strokeWidth: 2.5, strokeOpacity: 0.8 }}
+      data-front-mark={item.rotation}
+    />
+  )
+}
+
+/**
+ * What the arrow on the plan's objects means, shown in the plan's corner while any object has one.
+ * @param props.items - The objects drawn on the plan.
+ */
+export function FrontLegend({ items }: { items: PlanItem[] }) {
+  if (!items.some(hasFront)) {
+    return null
+  }
+
+  return (
+    <p className="pointer-events-none absolute bottom-2 left-2 flex items-center gap-1.5 rounded-lg border bg-card/90 px-2 py-1 text-xs text-muted-foreground" data-front-legend>
+      <svg viewBox="-0.6 -0.4 1.2 0.9" className="h-2 w-2.5 fill-foreground" aria-hidden>
+        <polygon points={FRONT_TRIANGLE} />
+      </svg>
+      {t("builder.frontLegend")}
+    </p>
   )
 }
 

@@ -9,7 +9,7 @@ import { allowCatalogDrop, droppedObject } from "../catalog/catalog-drag"
 import { clashingItems, isMountedShape, isWallItem, isWallShape, useBuilderStore } from "../room/builder-store"
 import { floorTileUrl } from "../scene/floor-texture"
 import { isCeilingLight } from "../room/lights"
-import { CeilingLightMark, Hung, Opening, PlanObject, ZoneEdge } from "./plan-objects"
+import { CeilingLightMark, FrontLegend, Hung, Opening, PlanObject, ZoneEdge } from "./plan-objects"
 import { Camera, PlanWalls, ShapeHandles } from "./plan-room"
 import { fromWall } from "../room/room-outline"
 import { floorTilePattern } from "../room/tile-pattern"
@@ -194,6 +194,7 @@ export function PlanCanvas({ plan, shaping = false, onWall }: { plan: Plan; shap
         <Camera plan={plan} text={text} />
         {shaping && <ShapeHandles plan={plan} text={text} plus={plus} onCorner={(event, corner) => startShape(event, "corner", corner)} onPlus={startSection} />}
       </svg>
+      {!shaping && <FrontLegend items={order.map(({ item }) => item)} />}
       <ZoomButtons
         zoom={zoom.scale}
         onStep={zoom.step}

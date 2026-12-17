@@ -15,6 +15,7 @@ import { useBuilderStore } from "@/features/builder/room/builder-store"
 import { useProductImages } from "@/features/products/api"
 import { ProductNav, ProductScreen } from "@/features/products/product-screen"
 import { useProductSession } from "@/features/products/product-session"
+import { CatalogAside } from "@/features/builder/catalog/catalog-aside"
 import { CatalogPanel } from "@/features/builder/catalog/catalog-panel"
 import { useAccount } from "@/features/account/api"
 import { usePlanSummaries } from "@/features/floors/api"
@@ -136,10 +137,9 @@ function Builder({ plan }: { plan: Plan }) {
     />
     <ProductNav />
     <div inert={onUploadPage} className={cn("flex w-full flex-1 flex-col gap-4 px-3 py-4 transition-[transform,opacity,filter] duration-500 ease-out motion-reduce:transition-opacity lg:gap-3 lg:px-2 lg:flex-none lg:flex-row lg:overflow-hidden", onUploadPage && "pointer-events-none -translate-x-10 scale-[0.98] opacity-0 blur-sm", covered && "invisible", uploading ? "lg:h-[calc(100dvh-3.5rem-2.5rem-2px)]" : "lg:h-[calc(100dvh-3.5rem-1px)]")}>
-      {/* On phones keep selections and wall and ceiling settings next to the view, ahead of the long catalog. */}
-      <aside aria-label={t("photos.objects")} className="order-2 rounded-2xl border bg-card p-4 shadow-soft lg:order-none lg:w-60 lg:p-3 lg:shrink-0 lg:overflow-y-auto lg:[scrollbar-gutter:stable]">
+      <CatalogAside items={plan.items.length} offered={!shaping && !asking}>
         <CatalogPanel plan={plan} wall={view === "wall" ? wall : null} roomObjects={view === "plan" || view === "wall"} />
-      </aside>
+      </CatalogAside>
 
       <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
         <BuilderHeader plan={plan} design={design} floor={floor} saving={saving} failed={failed} gone={gone} />
@@ -186,7 +186,7 @@ function Builder({ plan }: { plan: Plan }) {
       />
 
       <aside aria-label={t("photos.inspector")} className={cn("rounded-2xl border bg-card p-4 shadow-soft lg:order-none lg:w-72 lg:p-3 lg:shrink-0 lg:overflow-y-auto lg:[scrollbar-gutter:stable]",
-        opening || view === "wall" || view === "ceiling" ? "order-1" : "order-3")}>
+        opening || view === "wall" || view === "ceiling" ? "order-1" : "order-2")}>
         <Inspector plan={plan} focus={view === "plan" && shaping ? "shape" : view} shownWall={view === "wall" ? wall : null} onShowWall={showWall} onPlan={() => open("plan")} />
       </aside>
     </div>

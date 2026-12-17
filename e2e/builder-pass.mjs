@@ -102,7 +102,7 @@ const toPage = (x, y) => page.evaluate((x, y) => {
 }, x, y)
 
 try {
-  // 1. The walls step: a 4 × 5 m living room by default; the floor step: tiles; Next opens the floor plan with the
+  // 1. The walls step: a 4.4 × 5.4 m living room by default; the floor step: tiles; Next opens the floor plan with the
   //    windows and doors and the room's common objects.
   await page.setViewport({ width: 1440, height: 900 })
   await page.goto(`${WEB}/build?kind=room`, { waitUntil: 'networkidle0' })
@@ -165,11 +165,11 @@ try {
 
   // All the room's objects at once, A to Z, then the ceiling lights.
   step('The plan opens with the living room\u2019s objects (no windows or things to hang), all at once A to Z, then the ceiling lights, and a search',
-    planSections === 'objects,ceiling' && firstPage.length === 26 && firstPage.includes('sofa') && !firstPage.includes('window') && firstPage.includes('pendant-light')
-      && sortedLists && showMore === null && lamps.join() === 'floor-lamp,ceiling-lamp' && outline === '4 × 5 m · 20 m²' && floorType === 'Tiles' && floorTiles === 'Hexagon',
+    planSections === 'objects,ceiling' && firstPage.length === 47 && firstPage.includes('sofa') && !firstPage.includes('window') && firstPage.includes('pendant-light')
+      && sortedLists && showMore === null && lamps.join() === 'floor-lamp,mushroom-lamp,sculptural-lamp,ceiling-lamp' && outline === '4.4 × 5.4 m · 23.8 m²' && floorType === 'Tiles' && floorTiles === 'Hexagon',
     `${planSections}: ${firstPage.length}, sorted ${sortedLists}, lamps ${lamps}, outline ${outline}, floor ${floorType} ${floorTiles}`)
   step('A search that empties a list says so and clears with one click (or the box’s ×)',
-    cleared === '' && emptyText.startsWith('No objects match “zzz”') && afterClear.length === 26, `${emptyText} | ${afterClear.length} after clearing`)
+    cleared === '' && emptyText.startsWith('No objects match “zzz”') && afterClear.length === 47, `${emptyText} | ${afterClear.length} after clearing`)
 
   // 1b. A furnished room (the default): a 4 × 4 m bedroom gets a door, windows on the back wall and a bed with two
   //     nightstands, all inside the walls.
@@ -294,11 +294,14 @@ try {
   step('Saving replaces the selected product and updates the right panel',
     styled.height === 90 && styled.color === '#4A6274' && styled.rotation === 90 && summaryHeight === '90 cm'
       && (await stored()).items.length === beforeEdit.items.length, JSON.stringify(styled))
-  // Turned a quarter, its front (F) faces the left wall and its back (B) the right wall.
-  const marks = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-plan-canvas] [data-item="0"] [data-facing-mark]')]
-    .map((m) => [m.dataset.facingMark, m.getBoundingClientRect().x])))
+  // Turned a quarter, its front faces the left wall: the arrow is in the object's left half.
+  const marks = await page.$eval('[data-plan-canvas] [data-item="0"]', (object) => {
+    const [mark, box] = [object.querySelector('[data-front-mark]').getBoundingClientRect(), object.getBoundingClientRect()]
 
-  step('Each object shows its front and back, and they turn with it', marks.F < marks.B, JSON.stringify(marks))
+    return { mark: mark.x + mark.width / 2, middle: box.x + box.width / 2, legend: Boolean(document.querySelector('[data-front-legend]')) }
+  })
+
+  step('Each object shows its front, the mark turns with it, and the plan says what it means', marks.mark < marks.middle && marks.legend, JSON.stringify(marks))
 
   // 5. A second object added from the list lands clear of the first. One dropped right on top of it is outlined as
   //    overlapping, with the first; then that drop is undone.
@@ -381,8 +384,8 @@ try {
     `collapsed ${collapsed}; types ${types}; ${corner.label} ${corner.width}×${corner.depth} ${corner.color} ${firstMaterial} → ${corner.material} ${JSON.stringify(corner.parts)}`)
   const inInspector = await page.$eval('[data-product-value=Decorations]', (value) => value.textContent.split(', '))
 
-  step('The dialog offers no decorations; the sofa gets its usual ones, shown in the inspector',
-    offered === 0 && JSON.stringify(corner.decorations) === '["cushions","throw blanket"]' && inInspector.join() === 'cushions,throw blanket',
+  step('The dialog offers no decorations, and the sofa is added without any',
+    offered === 0 && corner.decorations.length === 0 && inInspector.join() === 'None',
     `sections ${offered}; saved ${JSON.stringify(corner.decorations)}; inspector ${inInspector}`)
 
   const runHandle = await (await page.$('[data-part-handle=run]')).boundingBox()
@@ -517,7 +520,7 @@ try {
   step('In the wall view, the objects in the room stand in front of the windows and doors',
     order.objects > 0 && order.opening < order.object && order.handle > order.object, JSON.stringify(order))
   step('A window goes on the wall in view, drags into place, and sits exactly where the edit dialog sets it',
-    added.wall === 0 && added.elevation === 90 && added.x === 200 && Math.abs(dragged.x - 250) <= 2 && Math.abs(dragged.elevation - 100) <= 2
+    added.wall === 0 && added.elevation === 90 && added.x === 220 && Math.abs(dragged.x - 270) <= 2 && Math.abs(dragged.elevation - 100) <= 2
       && exact.x === 90 && !!(await page.$('[data-wall-view] [data-measurements]')),
     `added ${added.wall} x ${added.x} at ${added.elevation}; dragged x ${dragged.x} at ${dragged.elevation}; exact x ${exact.x}`)
 
@@ -785,7 +788,7 @@ try {
   const shower = withShower.items.find((i) => i.label === 'glass shower screen')
 
   step('Other lists every room type\u2019s objects by room in lists that open (the room\u2019s own open), with search, and adds a bathroom\u2019s glass shower with its choices',
-    groups.join() === 'Every room,LivingRoom+,Bedroom,Kitchen,Bathroom,DiningRoom,HomeOffice,KidsRoom,Hallway,Laundry,WalkInCloset' && bathroom > 5
+    groups.join() === 'every-room,LivingRoom+,Bedroom,Kitchen,Bathroom,DiningRoom,HomeOffice,KidsRoom,Hallway,Laundry,WalkInCloset' && bathroom > 5
       && showerTypes.join() === 'screen,cubicle,large' && withShower.items.length === before + 1 && shower?.form === 'GlassScreen',
     `groups ${groups.join()}, bathroom ${bathroom}, types ${showerTypes.join()}, form ${shower?.form}`)
 
@@ -843,6 +846,8 @@ try {
 
   // 10h. A double-click on Add (as a browser sends it: the second click counted as such) adds one object, not two; the
   //     buttons that send a request ignore a double-click's second click the same way.
+  // The builder slides back in behind the closed add page: a click while it moves lands nowhere.
+  await sleep(800)
   await page.click('[data-catalog=sofa]')
   await page.waitForSelector('[data-add-object-dialog] [data-add-object]')
   await sleep(400)
@@ -881,7 +886,7 @@ try {
   const zoned = await storedOnce((plan) => plan.items.some((i) => i.shape === 'WallZone' && i.material === 'WoodPanelling'))
   const zones = zoned.items.filter((i) => i.shape.endsWith('Zone')).map((i) => `${i.shape} ${i.material}`)
   const boxed = await page.evaluate(async () => {
-    const { objectBoxes } = await import('/src/features/builder/scene/scene-3d.ts')
+    const { objectBoxes } = await import('/src/features/builder/scene/masks-3d.ts')
     const plan = await (await fetch(`/api/plans/${location.pathname.split('/').at(-1)}`)).json()
 
     return objectBoxes(plan).map((b) => plan.items[b.item].shape)
@@ -1379,7 +1384,7 @@ try {
       && JSON.stringify(detailed.finish.details.mouldings) === '["Crown","PictureRail"]' && detailed.finish.details.wainscot === 'RaisedPanels'
       && wallMarks.bands === 'Crown,PictureRail,wainscot-cap' && wallMarks.wainscot > 0 && wallMarks.casings > 0 && wallMarks.archways === 1 && wallMarks.niches === 1
       && trimActive,
-    JSON.stringify({ column: column?.height, details: detailed.finish.details, wallMarks, trimHeading }))
+    JSON.stringify({ column: column?.height, details: detailed.finish.details, wallMarks, trimActive }))
 
   // 18. Kitchen and bathroom fittings: a new kitchen with tiled backsplashes is fitted with shaker fronts, knobs, brass,
   //     a farmhouse sink with a bridge tap and herringbone tiles; they are saved, and the Wall tab draws the fronts

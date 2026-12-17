@@ -157,7 +157,7 @@ A normal page, not a window-filling one: floor tabs with a `primary` highlight t
 room" (outline) at its top, full width. "Add a built room" is a wide dialog: search, the design's rooms and those in no design on the
 left, the chosen room on the right as photo or 3D (`RoomViewSwitch`), and a pinned "Add to floor". A chosen room's "View photos" opens its photos and 3D view in a dialog; the
 photo page of a room on a floor has "View floor". Rooms are drawn as on a room's plan, without
-object names, front and back marks or handles; each has its name and size across it. Dragging snaps edges to neighbours, leaving one shared
+object names, front marks or handles; each has its name and size across it. Dragging snaps edges to neighbours, leaving one shared
 wall; the chosen room has a `primary` outline, overlapping rooms a `destructive` one. The chosen room's Turn, Open room
 and Take off floor buttons sit under the list.
 A Plan | Orbit switch (`components/mode-toggle.tsx`, as the 3D view's Photo | Orbit) above the plan shows the floor's rooms
@@ -262,6 +262,9 @@ more posts. The home page shows the newest three (`features/home/blog-section.ts
 The posts' cards animate as the gallery's do (`features/blog/animated-post.tsx`): on the home page like the mosaic (the
 old cards fade out on a chip change, the new ones rise in one after another), on `/blog` like the gallery page (cards
 rise in staggered, shrink away when filtered out and glide to their new places). Reduced motion is respected.
+
+On a phone the builder's catalog is a bottom sheet opened by a floating **Add objects** button (`CatalogAside`); from
+`lg` up it is the left column.
 
 ## Catalog rows
 

@@ -12,7 +12,8 @@ import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useRedesign } from "@/features/redesign/api"
 import { BeforeAfter } from "@/features/redesign/before-after"
-import { choicesFrom, noteOf, type RedesignChoices, type RedesignPrefill } from "@/features/redesign/choices"
+import { noteOf, type RedesignPrefill } from "@/features/redesign/choices"
+import { useChoices } from "@/features/redesign/use-choices"
 import { RedesignOptions } from "@/features/redesign/redesign-options"
 import { Redesigning } from "@/features/redesign/redesigning"
 import { SaveToDesign } from "@/features/redesign/save-to-design"
@@ -130,7 +131,7 @@ function Studio({ roomId, prefill }: { roomId: string; prefill: RedesignPrefill 
  */
 function StudioView({ room, takes, prefill }: { room: Room; takes: PhotoTake[]; prefill: RedesignPrefill }) {
   const stage = useRef<HTMLElement>(null)
-  const [choices, setChoices] = useState<RedesignChoices>(() => choicesFrom(prefill))
+  const [choices, setChoices] = useChoices(room.id, prefill)
   const [shownId, setShownId] = useState<string | null>(null)
   const [fromShown, setFromShown] = useState(true)
   const redesign = useRedesign(room.id)

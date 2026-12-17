@@ -1,6 +1,9 @@
 /** The builder texts, in English. */
 export const builder = {
   "builder.back": "Back",
+  "builder.closeObjects": "Close",
+  "builder.addObjects": "Add objects",
+  "builder.frontLegend": "Front of the object",
   "builder.builder": "Builder",
   "builder.buildASingleRoom": "Build a single room, or lay rooms out together as a floor.",
   "builder.tryAgain": "Try again",

@@ -1,6 +1,7 @@
 // Targeted Firefox check of the editor steps. No photo generation or public product uploads.
 import assert from 'node:assert/strict'
-import { launch, sleep, WEB } from './ff.mjs'
+import { fileURLToPath } from 'node:url'
+import { launch, signUp, sleep, WEB } from './ff.mjs'
 
 const { browser, page, log, shot } = await launch()
 const dialog = '[data-add-object-dialog]'
@@ -149,8 +150,8 @@ try {
     await page.waitForSelector('[data-inspector-item] [aria-label=Width]', { visible: true })
     await inspect(surface + '-size', desktop, true)
     await inspect(surface + '-size-phone', phone, false)
-    assert.ok(await page.evaluate(() => document.querySelector('aside[aria-label="Inspector"]').getBoundingClientRect().top <
-      document.querySelector('aside[aria-label="Objects"]').getBoundingClientRect().top), surface + ' settings precede catalog on phones')
+    assert.ok(await page.evaluate(() => !document.querySelector('[data-catalog-aside]').getClientRects().length &&
+      document.querySelector('[data-catalog-open]').getClientRects().length > 0), 'on phones the catalog is behind Add objects')
     await click('[data-inspector-item] [data-editor-step="1"]')
     await inspect(surface + '-finish', desktop, false)
     console.log('PASS', surface, 'area')
@@ -176,12 +177,12 @@ try {
   console.log('PASS kitchen selection')
 
   await page.setViewport({ width: desktop, height: 900 })
-  await page.evaluate(async () => {
-    const { useProductSession } = await import('/src/features/products/product-session.ts')
-    const file = await (await fetch('/showcase/Kitchen-photo.jpg')).blob()
+  // Uploading needs an account; the room comes with it.
+  await signUp(page, `editor-steps-${Date.now()}@example.com`, 'correct horse battery')
+  await page.reload({ waitUntil: 'networkidle0' })
+  const input = await page.waitForSelector('[data-catalog-aside] [data-upload-product-input]')
 
-    useProductSession.getState().open({ kind: 'upload', file })
-  })
+  await input.uploadFile(fileURLToPath(new URL('../public/showcase/Kitchen-photo.jpg', import.meta.url)))
   await page.waitForSelector('[data-mark-fields]')
   await inspect('upload', desktop, false)
   await click(step(3))
