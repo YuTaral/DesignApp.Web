@@ -101,6 +101,45 @@ export async function renderPanorama(plan: Plan, spot: OutlinePoint, sketch = fa
 }
 
 /**
+ * The room's views from one spot for an Automatic 360° photo: a flat layout sketch along each level face of a cube
+ * camera, taller and a little wider than the face, as PNGs in `CUBE_FACES` order. The API makes each into an ordinary
+ * photo and joins them, since the image model can't draw a 360° picture itself (it draws one wide photo, which the
+ * viewer bends).
+ * @param plan - The room, with its temporary furniture.
+ * @param spot - Where the camera stands, in cm on the plan.
+ * @returns The PNGs.
+ * @throws Error when WebGL is missing or a picture can't be made.
+ */
+export async function renderPanoramaFaces(plan: Plan, spot: OutlinePoint): Promise<Blob[]> {
+  const { photoFaces, photoFaceWidth: width, photoFaceHeight: height, photoFaceFov: fov } = PANORAMA
+  const at = new THREE.Vector3(spot.x / 100, eyeHeight(plan), spot.y / 100)
+  const canvas = document.createElement("canvas")
+  const view = new PlanScene(canvas)
+  const copy = document.createElement("canvas")
+  const context = copy.getContext("2d")
+  let faces: Uint8ClampedArray[]
+
+  if (!context) {
+    throw new Error("No 2D canvas")
+  }
+
+  try {
+    faces = await view.renderFaces(plan, at, width, true, { faces: photoFaces, height, fov })
+  } finally {
+    view.dispose(true)
+  }
+
+  copy.width = width
+  copy.height = height
+
+  return Promise.all(faces.map((face) => {
+    context.putImageData(new ImageData(new Uint8ClampedArray(face), width, height), 0, 0)
+
+    return new Promise<Blob>((resolve, reject) => copy.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("No picture"))), "image/png"))
+  }))
+}
+
+/**
  * Small pictures of several views of the room, drawn by one renderer one at a time (so the page stays responsive),
  * each with whatever blocks it (see `blockingItem`), for choosing which views to make photos of.
  * @param plan - The room.

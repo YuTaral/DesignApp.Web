@@ -7,13 +7,15 @@ import { type Frame } from "../hooks/use-view-zoom"
 import { cornerProjection, middleProjection } from "./room-camera"
 
 /**
- * A square 90° camera looking one way, for one face of a cube camera.
+ * A camera looking one way, square for one face of a cube camera.
  * @param at - Where it stands.
  * @param forward - Where it looks.
  * @param up - Which way is up in its picture.
+ * @param fov - Its lens across its height, in degrees: 90 for a cube face.
+ * @param aspect - Its picture's width over its height.
  */
-export function cubeCamera(at: THREE.Vector3, forward: Vec3, up: Vec3) {
-  const face = new THREE.PerspectiveCamera(90, 1, 0.05, 100)
+export function cubeCamera(at: THREE.Vector3, forward: Vec3, up: Vec3, fov = 90, aspect = 1) {
+  const face = new THREE.PerspectiveCamera(fov, aspect, 0.05, 100)
 
   face.position.copy(at)
   face.up.set(...up)

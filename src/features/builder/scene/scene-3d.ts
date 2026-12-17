@@ -230,10 +230,19 @@ export class PlanScene {
    * @param at - Where the camera stands, in the scene's metres.
    * @param size - Each face's width and height, in pixels.
    * @param sketch - Whether to draw it as a flat layout sketch (see `flatten`), for a Realistic photo's guide.
+   * @param lens - Other views than the cube's: how many of its faces (the first, level ones), their height in pixels
+   *   (`size` is then their width) and their lens across it in degrees.
    * @returns Each face's pixels (RGBA, row by row from the top), in `CUBE_FACES` order; the page gets a frame between
    *   faces, so it keeps responding.
    */
-  async renderFaces(plan: Plan, at: THREE.Vector3, size: number, sketch = false): Promise<Uint8ClampedArray[]> {
+  async renderFaces(
+    plan: Plan,
+    at: THREE.Vector3,
+    size: number,
+    sketch = false,
+    lens?: { faces: number; height: number; fov: number }
+  ): Promise<Uint8ClampedArray[]> {
+    const height = lens?.height ?? size
     const copy = document.createElement("canvas")
     const context = copy.getContext("2d", { willReadFrequently: true })
     const scene = buildScene(plan, this.renderer.capabilities.getMaxAnisotropy(), true, this.studio())
@@ -248,14 +257,14 @@ export class PlanScene {
     }
 
     this.renderer.setPixelRatio(1)
-    this.renderer.setSize(size, size, false)
+    this.renderer.setSize(size, height, false)
     copy.width = size
-    copy.height = size
+    copy.height = height
 
-    for (const { forward, up } of CUBE_FACES) {
-      this.renderer.render(scene, cubeCamera(at, forward, up))
+    for (const { forward, up } of CUBE_FACES.slice(0, lens?.faces)) {
+      this.renderer.render(scene, cubeCamera(at, forward, up, lens?.fov, size / height))
       context.drawImage(this.renderer.domElement, 0, 0)
-      faces.push(context.getImageData(0, 0, size, size).data)
+      faces.push(context.getImageData(0, 0, size, height).data)
       await nextFrame()
     }
 

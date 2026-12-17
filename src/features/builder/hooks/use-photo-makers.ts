@@ -4,7 +4,7 @@ import { automaticGuide, generatePanorama, generateRoom } from "../api"
 import type { Plan, PlanShot, RunPhoto } from "../types"
 import { panoramaSpot, panoramaStartYaw } from "../scene/panorama-spot"
 import { objectBoxes, renderMaskPng } from "../scene/masks-3d"
-import { renderGuide, renderPanorama } from "../scene/renders-3d"
+import { renderGuide, renderPanorama, renderPanoramaFaces } from "../scene/renders-3d"
 
 /** Resolve after flushing dimensions. Only automatic views receive temporary furniture. */
 async function photoScene(plan: Plan, look: PhotoLook, palette?: PhotoColors) {
@@ -44,8 +44,10 @@ export function usePanoramaMaker(plan: Plan, flush: () => Promise<void>, ai?: Ai
     const spot = panoramaSpot(scene)
     const startYaw = panoramaStartYaw(scene, spot)
     const { guide, masks, boxes } = await renderPanorama(scene, spot, realistic || automatic, !direct && !automatic)
+    // An Automatic one is made as six ordinary photos, joined by the API.
+    const faces = automatic ? await renderPanoramaFaces(scene, spot) : undefined
 
-    return generatePanorama(plan.id, guide, boxes, spot, startYaw, direct ? PHOTO_STYLE.AsBuilt : style, direct ? "" : instructions, run, masks)
+    return generatePanorama(plan.id, guide, boxes, spot, startYaw, direct ? PHOTO_STYLE.AsBuilt : style, direct ? "" : instructions, run, masks, faces)
   }
 }
 

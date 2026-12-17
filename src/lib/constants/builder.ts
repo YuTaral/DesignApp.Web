@@ -12,6 +12,15 @@ export const PANORAMA = {
   height: 2048,
   /** Each cube face's width and height when drawing it, in pixels (more than the panorama's 11 px per degree). */
   faceSize: 1536,
+  /**
+   * An Automatic 360° photo's views, each made into an ordinary photo and joined by the API: how many (the first, level
+   * ones of `CUBE_FACES`), their size in pixels, and their lens across their height in degrees, tall enough to reach up
+   * the walls and wide enough that neighbours overlap (API Constants.Panoramas.Faces / FaceWidth / FaceHeight / FaceFov).
+   */
+  photoFaces: 4,
+  photoFaceWidth: 1024,
+  photoFaceHeight: 1536,
+  photoFaceFov: 120,
   /** The fewest pixels an object must show in the 360° view to get a box. */
   minBoxPixels: 200,
   /** How far the camera keeps from the walls, in cm. */
