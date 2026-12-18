@@ -1,5 +1,5 @@
-import { useRef } from "react"
-import { CameraIcon } from "lucide-react"
+import { useRef, type RefObject } from "react"
+import { CameraIcon, ImageUpIcon } from "lucide-react"
 import { toast } from "sonner"
 
 import { cn } from "cn"
@@ -19,22 +19,25 @@ import { t } from "@/lib/i18n"
 export function UploadProductButton({ className, onPicked }: { className?: string; onPicked?: () => void }) {
   const account = useAccount()
   const input = useRef<HTMLInputElement>(null)
+  const camera = useRef<HTMLInputElement>(null)
 
-  const choose = () => {
+  const choose = (from: RefObject<HTMLInputElement | null>) => {
     if (!account.data?.signedIn) {
       toast.error(MESSAGES.productSignIn)
 
       return
     }
 
-    input.current?.click()
+    from.current?.click()
   }
 
   const picked = (files: FileList | null) => {
     const chosen = files?.[0]
 
-    if (input.current) {
-      input.current.value = ""
+    for (const field of [input.current, camera.current]) {
+      if (field) {
+        field.value = ""
+      }
     }
 
     if (!chosen) {
@@ -53,12 +56,18 @@ export function UploadProductButton({ className, onPicked }: { className?: strin
   }
 
   return (
-    <>
-      <Button variant="outline" className={cn("border-primary dark:border-primary", className)} onClick={choose} data-upload-product>
-        <CameraIcon data-icon="inline-start" />
+    <div className="flex gap-2">
+      <Button variant="outline" className={cn("min-w-0 flex-1 border-primary dark:border-primary", className)} onClick={() => choose(input)} data-upload-product>
+        <ImageUpIcon data-icon="inline-start" />
         {t("builder.upload")}
       </Button>
+      {/* On a phone, a second button opens the camera straight away. */}
+      <Button variant="outline" className="border-primary sm:hidden dark:border-primary" onClick={() => choose(camera)} data-take-product-photo>
+        <CameraIcon data-icon="inline-start" />
+        {t("home.takePhoto")}
+      </Button>
       <input ref={input} type="file" accept="image/*" className="hidden" onChange={(e) => picked(e.target.files)} data-upload-product-input />
-    </>
+      <input ref={camera} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => picked(e.target.files)} data-take-product-input />
+    </div>
   )
 }
