@@ -4,6 +4,7 @@ import { BUILDER, FLOOR_TILE_CM, ITEM_FORM, ITEM_SHAPE, TILE_PATTERN, type Floor
 import { isEllipticalTop, tableDisplayLabel, tabletopCorners } from "../room/table-top"
 import type { Plan, PlanItem } from "../types"
 import { cornerOutline, footprint, hasParts, legSide, partsOf } from "../room/builder-store"
+import { stairLayout, stairPalette } from "../room/stairs"
 import { isCeilingLight, spotGrid, trackHeads } from "../room/lights"
 import { floorTileUrl } from "../scene/floor-texture"
 import { ResizeHandle } from "./resize-handle"
@@ -15,6 +16,7 @@ import { t, tn } from "@/lib/i18n"
 const SIDELESS = new Set<string>([
   ITEM_SHAPE.Rug, ITEM_SHAPE.Plant, ITEM_SHAPE.Cylinder, ITEM_SHAPE.Lamp, ITEM_SHAPE.FloorZone,
   ITEM_SHAPE.PendantLight, ITEM_SHAPE.Spotlight, ITEM_SHAPE.Chandelier, ITEM_SHAPE.CeilingLamp, ITEM_SHAPE.TrackLight,
+  ITEM_SHAPE.Staircase,
 ])
 
 /** How wide a floor area's edge is to grab, in centimetres: wider than it is drawn, so it is easy to pick. */
@@ -249,6 +251,10 @@ function Label({ item, width, depth, text }: { item: PlanItem; width: number; de
  * @param props.look - Its fill, stroke and data attributes.
  */
 function Outline({ item, width, depth, look }: { item: PlanItem; width: number; depth: number; look: SVGProps<SVGElement> & Record<`data-${string}`, unknown> }) {
+  if (item.shape === ITEM_SHAPE.Staircase) {
+    return <StairsOutline item={item} look={look} />
+  }
+
   const corners = tabletopCorners(item.form, item.width, item.depth)
 
   if (isEllipticalTop(item.form)) {
@@ -281,6 +287,44 @@ function Outline({ item, width, depth, look }: { item: PlanItem; width: number; 
   const round = item.shape === ITEM_SHAPE.Cylinder || item.shape === ITEM_SHAPE.Plant
 
   return <rect x={-width / 2} y={-depth / 2} width={width} height={depth} rx={round ? Math.min(width, depth) / 2 : 4} {...(look as SVGProps<SVGRectElement>)} />
+}
+
+/**
+ * A staircase from above: its steps (a spiral's wedges round its post) in its color, and a dashed line with an arrowhead
+ * climbing from the bottom step to the top one. Drawn before turning, then turned like the object. A box or ellipse over its
+ * whole footprint holds its outline and lets a click on the empty corner of an L or a U pick it too.
+ * @param props.item - The staircase.
+ * @param props.look - Its fill, stroke and data attributes.
+ */
+function StairsOutline({ item, look }: { item: PlanItem; look: SVGProps<SVGElement> & Record<`data-${string}`, unknown> }) {
+  const { treads, wedges, radius } = stairLayout(item.form, item.width, item.depth, item.height)
+  const spiral = wedges.length > 0
+  const centers = spiral
+    ? wedges.map((wedge) => ({ x: Math.cos((wedge.from + wedge.to) / 2) * radius * 0.62, y: Math.sin((wedge.from + wedge.to) / 2) * radius * 0.62 }))
+    : treads.map((tread) => ({ x: tread.x, y: tread.y }))
+  const last = centers.at(-1)!
+  const before = centers.at(-2) ?? last
+  const angle = (Math.atan2(last.y - before.y, last.x - before.x) * 180) / Math.PI
+  const step = { fill: stairPalette(item).step, className: "stroke-black/35", strokeWidth: 1, strokeLinejoin: "round" as const }
+  const wedgePath = (from: number, to: number) =>
+    `M0 0 L${radius * Math.cos(from)} ${radius * Math.sin(from)} A${radius} ${radius} 0 0 1 ${radius * Math.cos(to)} ${radius * Math.sin(to)} Z`
+
+  return (
+    <g transform={`rotate(${item.rotation})`} data-stairs={item.form}>
+      {spiral
+        ? <ellipse rx={item.width / 2} ry={item.depth / 2} {...(look as SVGProps<SVGEllipseElement>)} fillOpacity={0.25} />
+        : <rect x={-item.width / 2} y={-item.depth / 2} width={item.width} height={item.depth} rx={4} {...(look as SVGProps<SVGRectElement>)} fillOpacity={0.25} />}
+      {treads.map((tread, index) => (
+        <rect key={index} x={tread.x - tread.width / 2} y={tread.y - tread.depth / 2} width={tread.width} height={tread.depth} {...step} />
+      ))}
+      {wedges.map((wedge, index) => <path key={index} d={wedgePath(wedge.from, wedge.to)} {...step} />)}
+      {spiral && <circle r={Math.max(4, radius * 0.1)} className="fill-foreground/60" />}
+      <g className="pointer-events-none stroke-foreground" fill="none" strokeWidth={2.5} strokeOpacity={0.75}>
+        <polyline points={centers.map((c) => `${c.x},${c.y}`).join(" ")} strokeDasharray="7 5" strokeLinejoin="round" />
+        <polygon points="0,0 -12,-7 -12,7" transform={`translate(${last.x} ${last.y}) rotate(${angle})`} className="fill-foreground" strokeLinejoin="round" data-stairs-up />
+      </g>
+    </g>
+  )
 }
 
 /**

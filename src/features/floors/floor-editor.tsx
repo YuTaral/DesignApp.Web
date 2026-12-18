@@ -12,7 +12,7 @@ import { BUILD_KIND, LIMITS, ROOM_TYPE_NAMES, ROUTES } from "@/lib/constants"
 import { AddBuiltRoomDialog } from "./add-built-room-dialog"
 import { useAddFloorRoom, useFloorPlans, useSaveFloor, usePlanSummaries } from "./api"
 import { FloorCanvas } from "./floor-canvas"
-import { placedOnFloor } from "./floor-geometry"
+import { placedOnFloor, stackBases, stairwells } from "./floor-geometry"
 import { FloorPhotosDialog } from "./floor-photos-dialog"
 import type { Floor, FloorPlace } from "./types"
 import { t } from "@/lib/i18n"
@@ -21,6 +21,12 @@ import { t } from "@/lib/i18n"
 const VIEWS = [
   { id: "plan", name: "photos.viewPlan" },
   { id: "orbit", name: "photos.viewOrbit" },
+] as const
+
+/** Which floors the Orbit shows: the floor itself, or all the design's floors stacked. */
+const SCOPES = [
+  { id: "one", name: "photos.thisFloor" },
+  { id: "all", name: "photos.allFloors" },
 ] as const
 
 /**
@@ -33,25 +39,51 @@ export function FloorEditor({ floor, floors, onOpen }: { floor: Floor; floors: F
   const summaries = usePlanSummaries(true)
   // A room is on the floor once it has a photo; until then it is kept, unseen.
   const photographed = new Set(summaries.data?.filter((plan) => plan.photos > 0).map((plan) => plan.id))
-  const places = floor.rooms.filter((room) => photographed.has(room.planId))
-  const { plans, loading } = useFloorPlans(places.map((room) => room.planId))
+  // The design's floors, bottom to top: each is a level, and a staircase on one comes up through the next.
+  const stack = floors.filter((other) => other.designId === floor.designId)
+  const level = Math.max(0, stack.findIndex((other) => other.id === floor.id))
+  const placesOn = (other: Floor) => other.rooms.filter((room) => photographed.has(room.planId))
+  const places = placesOn(floor)
+  const { plans, loading } = useFloorPlans([...new Set(stack.flatMap((other) => placesOn(other).map((room) => room.planId)))])
   const save = useSaveFloor()
   const addRoom = useAddFloorRoom()
   const [chosen, setChosen] = useState<string | null>(null)
   const [picking, setPicking] = useState(false)
   const [looking, setLooking] = useState<string | null>(null)
   const [wanted, setView] = useState<(typeof VIEWS)[number]["id"]>("plan")
+  const [scope, setScope] = useState<(typeof SCOPES)[number]["id"]>("one")
   const pose = useRef<OrbitPose | null>(null)
-  const rooms = places.flatMap((place) => {
-    const plan = plans.find((p) => p.id === place.planId)
+  /** A floor's rooms that have loaded, each with its place. */
+  const roomsOn = (other: Floor) =>
+    placesOn(other).flatMap((place) => {
+      const plan = plans.find((p) => p.id === place.planId)
 
-    return plan ? [{ plan, place }] : []
-  })
+      return plan ? [{ plan, place }] : []
+    })
+  const rooms = roomsOn(floor)
+  const wells = level > 0 ? stairwells(roomsOn(stack[level - 1])) : []
   const picked = rooms.find((room) => room.plan.id === chosen)
   const full = floor.rooms.length >= LIMITS.floor.rooms
   const look = onOpen ?? setLooking
   // An empty floor has nothing to see in 3D.
   const view = rooms.length > 0 ? wanted : "plan"
+  const stacked = view === "orbit" && scope === "all" && stack.length > 1
+
+  /** The rooms the Orbit shows: this floor's, or every floor's, each floor on top of the one below with its stairwell cut in its floor. */
+  const orbitRooms = () => {
+    if (!stacked) {
+      return rooms.map((room) => placedOnFloor(room, 0, wells))
+    }
+
+    const storeys = stack.map(roomsOn)
+    const bases = stackBases(storeys.map((here) => here.map(({ plan }) => plan.height)))
+
+    return storeys.flatMap((here, index) => {
+      const below = index > 0 ? stairwells(storeys[index - 1]) : []
+
+      return here.map((room) => placedOnFloor(room, bases[index], below))
+    })
+  }
   // The rooms' floor area, from their outlines (the shoelace formula).
   const area = rooms.reduce((total, { plan }) => {
     const twice = plan.outline.reduce((sum, p, i) => {
@@ -74,19 +106,22 @@ export function FloorEditor({ floor, floors, onOpen }: { floor: Floor; floors: F
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_16rem]">
         <div className="relative flex h-[60dvh] min-h-80 flex-col overflow-hidden rounded-2xl border bg-muted/40 shadow-soft">
           {rooms.length > 0 && (
-            <div className="flex pt-2">
+            <div className="flex flex-wrap justify-center gap-2 px-2 pt-2 [&>div]:mx-0">
               <ModeToggle label={t("photos.floorView")} modes={VIEWS.map(({ id, name }) => ({ id, name: t(name) }))} value={view} onPick={setView} data="floor-view" />
+              {view === "orbit" && stack.length > 1 && (
+                <ModeToggle label={t("photos.floorsShown")} modes={SCOPES.map(({ id, name }) => ({ id, name: t(name) }))} value={scope} onPick={setScope} data="floor-scope" />
+              )}
             </div>
           )}
           {(loading || summaries.isPending) && rooms.length === 0 ? (
             <Skeleton className="size-full" />
           ) : view === "orbit" ? (
             <div className="min-h-0 flex-1 pt-1" data-floor-orbit>
-              <OrbitView subject={rooms.map(placedOnFloor)} pose={pose} marked={chosen} />
+              <OrbitView subject={orbitRooms()} pose={pose} marked={stacked ? null : chosen} />
             </div>
           ) : (
             <div className="relative min-h-0 flex-1">
-              <FloorCanvas floorId={floor.id} name={floor.name} rooms={rooms} chosen={chosen} onChoose={setChosen} onPlace={place} onOpen={onOpen} />
+              <FloorCanvas floorId={floor.id} name={floor.name} rooms={rooms} chosen={chosen} onChoose={setChosen} onPlace={place} onOpen={onOpen} stairwells={wells} />
               {places.length === 0 && (
                 <p className="pointer-events-none absolute inset-0 grid place-items-center p-6 text-center text-sm text-muted-foreground" data-floor-empty>
                   {t("photos.noRoomsHereYet")}

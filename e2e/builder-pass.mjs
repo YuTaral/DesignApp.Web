@@ -165,11 +165,11 @@ try {
 
   // All the room's objects at once, A to Z, then the ceiling lights.
   step('The plan opens with the living room\u2019s objects (no windows or things to hang), all at once A to Z, then the ceiling lights, and a search',
-    planSections === 'objects,ceiling' && firstPage.length === 47 && firstPage.includes('sofa') && !firstPage.includes('window') && firstPage.includes('pendant-light')
+    planSections === 'objects,ceiling' && firstPage.length === 48 && firstPage.includes('sofa') && !firstPage.includes('window') && firstPage.includes('pendant-light')
       && sortedLists && showMore === null && lamps.join() === 'floor-lamp,mushroom-lamp,sculptural-lamp,ceiling-lamp' && outline === '4.4 × 5.4 m · 23.8 m²' && floorType === 'Tiles' && floorTiles === 'Hexagon',
     `${planSections}: ${firstPage.length}, sorted ${sortedLists}, lamps ${lamps}, outline ${outline}, floor ${floorType} ${floorTiles}`)
   step('A search that empties a list says so and clears with one click (or the box’s ×)',
-    cleared === '' && emptyText.startsWith('No objects match “zzz”') && afterClear.length === 47, `${emptyText} | ${afterClear.length} after clearing`)
+    cleared === '' && emptyText.startsWith('No objects match “zzz”') && afterClear.length === 48, `${emptyText} | ${afterClear.length} after clearing`)
 
   // 1b. A furnished room (the default): a 4 × 4 m bedroom gets a door, windows on the back wall and a bed with two
   //     nightstands, all inside the walls.

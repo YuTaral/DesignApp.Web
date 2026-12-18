@@ -59,7 +59,7 @@ export const ITEM_SHAPE = {
   Window: "Window", Door: "Door", Picture: "Picture", WallBox: "WallBox",
   FloorZone: "FloorZone", WallZone: "WallZone",
   PendantLight: "PendantLight", Spotlight: "Spotlight", Chandelier: "Chandelier", CeilingLamp: "CeilingLamp", TrackLight: "TrackLight",
-  Archway: "Archway", Niche: "Niche",
+  Archway: "Archway", Niche: "Niche", Staircase: "Staircase",
 } as const
 
 /** The ceiling lights the Ceiling tab adds, each its catalog object and its name there, in that order. */
@@ -150,6 +150,9 @@ export const ITEM_FORM = {
   Oval: "Oval",
   Hexagonal: "Hexagonal",
   Octagonal: "Octagonal",
+  LTurn: "LTurn",
+  UTurn: "UTurn",
+  Spiral: "Spiral",
 } as const
 
 export type ItemForm = (typeof ITEM_FORM)[keyof typeof ITEM_FORM]

@@ -342,8 +342,14 @@ export class PlanScene {
   }
 }
 
-/** A room placed on a floor: its plan, where its own corner (0, 0) stands in metres, and its clockwise turn in degrees. */
-export type PlacedRoom = { plan: Plan; x: number; z: number; turn: number }
+/** An opening in a room's floor (a stairwell), in the room's own centimetres. */
+export type FloorHole = { x: number; y: number; width: number; depth: number }
+
+/**
+ * A room placed on a floor: its plan, where its own corner (0, 0) stands in metres, its clockwise turn in degrees, how
+ * high its floor is above the ground in metres (for stacked floors) and the openings in its floor.
+ */
+export type PlacedRoom = { plan: Plan; x: number; z: number; turn: number; base?: number; holes?: FloorHole[] }
 
 /** A floor's rooms drawn together: each room's part of the scene with its walls, and the viewer's key light. */
 type FloorScene = { scene: THREE.Scene; parts: { group: THREE.Group; walls: CutawayWalls }[]; detail: THREE.DirectionalLight }
@@ -354,7 +360,8 @@ type FloorScene = { scene: THREE.Scene; parts: { group: THREE.Group; walls: Cuta
  * @param b - The other.
  */
 function samePlaces(a: PlacedRoom[], b: PlacedRoom[]) {
-  return a.length === b.length && a.every((room, i) => room.plan === b[i].plan && room.x === b[i].x && room.z === b[i].z && room.turn === b[i].turn)
+  return a.length === b.length && a.every((room, i) => room.plan === b[i].plan && room.x === b[i].x && room.z === b[i].z && room.turn === b[i].turn
+    && (room.base ?? 0) === (b[i].base ?? 0) && JSON.stringify(room.holes ?? []) === JSON.stringify(b[i].holes ?? []))
 }
 
 /**
@@ -365,14 +372,14 @@ export function placedBounds(rooms: PlacedRoom[]) {
   const box = new THREE.Box3()
   const up = new THREE.Vector3(0, 1, 0)
 
-  for (const { plan, x, z, turn } of rooms) {
+  for (const { plan, x, z, turn, base = 0 } of rooms) {
     const angle = THREE.MathUtils.degToRad(-turn)
 
     for (const [across, along] of [[0, 0], [plan.width, 0], [0, plan.length], [plan.width, plan.length]]) {
-      box.expandByPoint(new THREE.Vector3(across, plan.height, along).applyAxisAngle(up, angle).add(new THREE.Vector3(x, 0, z)))
+      box.expandByPoint(new THREE.Vector3(across, plan.height, along).applyAxisAngle(up, angle).add(new THREE.Vector3(x, base, z)))
     }
 
-    box.expandByPoint(new THREE.Vector3(x, 0, z))
+    box.expandByPoint(new THREE.Vector3(x, base, z))
   }
 
   return box
@@ -389,14 +396,15 @@ function floorScene(rooms: PlacedRoom[], anisotropy: number, environment: THREE.
   const scene = new THREE.Scene()
   const box = placedBounds(rooms)
   const middle = box.getCenter(new THREE.Vector3())
-  const parts = rooms.map(({ plan, x, z, turn }, index) => {
+  const parts = rooms.map(({ plan, x, z, turn, base = 0, holes = [] }, index) => {
     const walls: CutawayWalls = new Map()
     const room = buildScene(plan, anisotropy, true, environment, walls)
     const group = new THREE.Group()
     const sunTargets = new Set(room.children.flatMap((child) => (child instanceof THREE.DirectionalLight ? [child.target] : [])))
 
-    group.position.set(x, 0, z)
+    group.position.set(x, base, z)
     group.rotation.y = THREE.MathUtils.degToRad(-turn)
+    cutHoles(room, plan, holes)
 
     for (const child of [...room.children]) {
       const daylight = child instanceof THREE.HemisphereLight || child instanceof THREE.AmbientLight || child instanceof THREE.DirectionalLight || sunTargets.has(child)
@@ -433,6 +441,34 @@ function floorScene(rooms: PlacedRoom[], anisotropy: number, environment: THREE.
   scene.updateMatrixWorld()
 
   return { scene, parts, detail: detailKey(scene, rooms[0].plan) }
+}
+
+/**
+ * Cuts openings (stairwells) in a room's floor, in place.
+ * @param room - The room's scene.
+ * @param plan - The room.
+ * @param holes - The openings, in the room's centimetres.
+ */
+function cutHoles(room: THREE.Scene, plan: Plan, holes: FloorHole[]) {
+  if (holes.length === 0) {
+    return
+  }
+
+  // The floor is the outline's shape, flipped as `buildScene` does, with each opening cut out of it.
+  const floor = room.children.find((child): child is THREE.Mesh => child instanceof THREE.Mesh && child.userData.surface === MASK_ID.floor)
+
+  if (!floor) {
+    return
+  }
+
+  const shape = new THREE.Shape(plan.outline.map((p) => new THREE.Vector2(p.x / 100, -p.y / 100)))
+
+  for (const { x, y, width, depth } of holes) {
+    shape.holes.push(new THREE.Path([[x, y], [x + width, y], [x + width, y + depth], [x, y + depth]].map(([hx, hy]) => new THREE.Vector2(hx / 100, -hy / 100))))
+  }
+
+  floor.geometry.dispose()
+  floor.geometry = new THREE.ShapeGeometry(shape)
 }
 
 /** The visible shell and attachments for each wall in the Orbit view. */

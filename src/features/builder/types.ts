@@ -80,6 +80,8 @@ export type PlanItem = {
   covering?: WindowCovering | null
   /** A kitchen unit's worktop and backsplash; missing or null for none, and for other objects. */
   worktop?: Worktop | null
+  /** A staircase's step and riser colors (its own color is the structure); missing or null to derive them from it. */
+  stairs?: { step: string; riser: string } | null
   /** Whether a lamp or light is switched on; missing or null to follow the time of day (on in the evening). */
   lit?: boolean | null
   /** How shiny it is; missing or null when not said. */

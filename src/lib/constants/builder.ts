@@ -574,6 +574,10 @@ export const BUILDER = {
 
 /** The floor plan of several rooms: distances in centimetres. */
 export const FLOOR_PLAN = {
+  /** How thick the slab between two stacked floors is, in metres (the 3D view of all floors). */
+  slab: 0.25,
+  /** The height a floor without rooms takes in the stack, in metres. */
+  emptyHeight: 2.6,
   /** Positions snap to this grid. */
   grid: 5,
   /** An edge this close to another room's snaps to it. */

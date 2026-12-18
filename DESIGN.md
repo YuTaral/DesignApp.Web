@@ -152,6 +152,12 @@ deletes it; the server clears those left by closing the browser after a day.
 Pages under a design start with `Breadcrumbs` (`components/breadcrumbs.tsx`): My designs › design › floor › room, or
 Builder for a room in no design. Use it instead of a single Back button.
 
+Floors stack in the order of their tabs (the first is the ground floor, a new one goes on top). A staircase (a catalog
+object in four styles: straight, L-shaped, U-shaped, spiral) is drawn on its room's plan as treads with a dashed line
+and an arrowhead up; on the next floor its footprint is outlined with a dashed line and "Stairs down" (`data-stairwell`).
+The floor's Orbit has a second pill, "This floor" / "All floors", which stacks the design's floors by height; each
+floor's slab has the stairwell cut out of it (when it lies inside one room).
+
 A normal page, not a window-filling one: floor tabs with a `primary` highlight that slides
 (`components/pill-tabs.tsx`), New floor (`primary`), Rename and Delete (`destructive`), which lift on hover, then the plan view beside a card listing the rooms (stacked on a phone), with "Add room" (primary) and "Add a built
 room" (outline) at its top, full width. "Add a built room" is a wide dialog: search, the design's rooms and those in no design on the

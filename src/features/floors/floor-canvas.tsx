@@ -4,7 +4,7 @@ import { ZoomButtons } from "@/components/zoom-buttons"
 import { useViewZoom, type Frame } from "@/features/builder/hooks/use-view-zoom"
 import type { OutlinePoint, Plan } from "@/features/builder/types"
 import { FLOOR_PLAN } from "@/lib/constants"
-import { boxOf, bounds, overlapping, snap } from "./floor-geometry"
+import { boxOf, bounds, overlapping, snap, type Box } from "./floor-geometry"
 import { FloorRoom } from "./floor-room"
 import type { FloorPlace } from "./types"
 import { t } from "@/lib/i18n"
@@ -22,6 +22,7 @@ type Drag = { pointer: number; grab: OutlinePoint; place: FloorPlace; frame: Fra
  * @param props.onChoose - Chooses a room, or none.
  * @param props.onPlace - A room was moved.
  * @param props.onOpen - A room was clicked, not dragged.
+ * @param props.stairwells - Where the staircase of the floor below comes up through this floor, outlined and named.
  */
 export function FloorCanvas({
   floorId,
@@ -31,6 +32,7 @@ export function FloorCanvas({
   onChoose,
   onPlace,
   onOpen,
+  stairwells = [],
 }: {
   floorId: string
   name: string
@@ -39,6 +41,7 @@ export function FloorCanvas({
   onChoose: (planId: string | null) => void
   onPlace: (place: FloorPlace) => void
   onOpen?: (planId: string) => void
+  stairwells?: Box[]
 }) {
   const svgRef = useRef<SVGSVGElement>(null)
   const [drag, setDrag] = useState<Drag | null>(null)
@@ -169,6 +172,22 @@ export function FloorCanvas({
             text={text}
             onDown={(event) => start(event, place)}
           />
+        ))}
+        {stairwells.map((well, index) => (
+          <g key={index} className="pointer-events-none" data-stairwell>
+            <rect x={well.x} y={well.y} width={well.width} height={well.height} fill="none" strokeWidth={4} strokeDasharray="14 9" className="stroke-foreground/70" />
+            <text
+              x={well.x + well.width / 2}
+              y={well.y + text}
+              fontSize={text * 0.8}
+              fontWeight="600"
+              textAnchor="middle"
+              className="fill-foreground"
+              style={{ paintOrder: "stroke", stroke: "var(--background)", strokeWidth: text / 5, strokeOpacity: 0.85 }}
+            >
+              {t("photos.stairsDown")}
+            </text>
+          </g>
         ))}
       </svg>
       <ZoomButtons zoom={zoom.scale} onStep={zoom.step} onFit={zoom.fit} fitLabel={t("zoom.fitFloor")} />

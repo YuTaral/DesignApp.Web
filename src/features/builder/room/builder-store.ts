@@ -46,7 +46,7 @@ type BuilderState = {
    * add page chose besides the type, color and size (decorations, photo instructions and fitted kitchen settings).
    */
   add: (object: CatalogObject, at?: { x: number; y: number } | { wall: number; along: number }, covering?: WindowCovering | null,
-    extra?: Pick<Partial<PlanItem>, "kitchen" | "worktop" | "decorations" | "photoInstructions">) => void
+    extra?: Pick<Partial<PlanItem>, "kitchen" | "worktop" | "decorations" | "photoInstructions" | "stairs">) => void
   /**
    * Adds an area in its own material and color, selected: of the floor, in the room's middle, or of a wall (the one
    * given), as tall as it and in the middle of it.

@@ -1,7 +1,8 @@
 import { contains } from "@/features/builder/room/room-outline"
-import type { PlacedRoom } from "@/features/builder/scene/scene-3d"
+import type { FloorHole, PlacedRoom } from "@/features/builder/scene/scene-3d"
+import { stairwellOf } from "@/features/builder/room/stairs"
 import type { OutlinePoint, Plan } from "@/features/builder/types"
-import { FLOOR_PLAN } from "@/lib/constants"
+import { FLOOR_PLAN, ITEM_SHAPE } from "@/lib/constants"
 import type { FloorPlace } from "./types"
 
 /** A rectangle on the floor, in centimetres. */
@@ -43,13 +44,81 @@ export function toFloor(point: OutlinePoint, plan: Sized, place: FloorPlace): Ou
 }
 
 /**
+ * A point of the floor, in a room's own centimetres (the opposite of `toFloor`).
+ * @param point - On the floor.
+ * @param plan - The room.
+ * @param place - Where the room is.
+ */
+export function fromFloor(point: OutlinePoint, plan: Sized, place: FloorPlace): OutlinePoint {
+  const [width, length] = [plan.width * 100, plan.length * 100]
+  const [x, y] = [point.x - place.x, point.y - place.y]
+
+  return place.turn === 90 ? { x: y, y: length - x } : place.turn === 180 ? { x: width - x, y: length - y } : place.turn === 270 ? { x: width - y, y: x } : { x, y }
+}
+
+/**
+ * Where the staircases of a floor's rooms rise through the floor above: each one's footprint on the floor.
+ * @param rooms - The floor's rooms, each with its place.
+ */
+export function stairwells(rooms: { plan: Plan; place: FloorPlace }[]): Box[] {
+  return rooms.flatMap(({ plan, place }) =>
+    plan.items.filter((item) => item.shape === ITEM_SHAPE.Staircase).map((item) => {
+      const well = stairwellOf(item)
+      const a = toFloor({ x: well.x, y: well.y }, plan, place)
+      const b = toFloor({ x: well.x + well.width, y: well.y + well.depth }, plan, place)
+
+      return { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), width: Math.abs(a.x - b.x), height: Math.abs(a.y - b.y) }
+    })
+  )
+}
+
+/**
+ * The openings stairwells cut in a room's floor: the part of each inside the room, when the room's outline holds all of it.
+ * @param plan - The room.
+ * @param place - Where it is.
+ * @param wells - The stairwells on the floor, from `stairwells` of the floor below.
+ */
+export function holesIn(plan: Plan, place: FloorPlace, wells: Box[]): FloorHole[] {
+  return wells.flatMap((well) => {
+    const a = fromFloor({ x: well.x, y: well.y }, plan, place)
+    const b = fromFloor({ x: well.x + well.width, y: well.y + well.height }, plan, place)
+    const [left, right] = [Math.max(0, Math.min(a.x, b.x)), Math.min(plan.width * 100, Math.max(a.x, b.x))]
+    const [top, bottom] = [Math.max(0, Math.min(a.y, b.y)), Math.min(plan.length * 100, Math.max(a.y, b.y))]
+    const inside = right - left > 1 && bottom - top > 1 && [[left, top], [right, top], [left, bottom], [right, bottom]].every(([x, y]) => contains(plan, x, y))
+
+    return inside ? [{ x: left, y: top, width: right - left, depth: bottom - top }] : []
+  })
+}
+
+/**
+ * How high each stacked floor's ground is, in metres: a floor stands on the one below, which is as high as its tallest
+ * room (or a usual room's, when it has none) and a slab.
+ * @param heights - Each floor's rooms' heights, bottom to top.
+ * @returns Each floor's base.
+ */
+export function stackBases(heights: number[][]): number[] {
+  const bases: number[] = []
+
+  heights.reduce((base, rooms) => {
+    bases.push(base)
+
+    return base + Math.max(FLOOR_PLAN.emptyHeight, ...rooms) + FLOOR_PLAN.slab
+  }, 0)
+
+  return bases
+}
+
+/**
  * A room where it stands on the floor, in the 3D view's metres (the floor's y runs along its z).
  * @param room - The room and its place.
+ * @param base - How high its floor is above the ground, in metres.
+ * @param wells - The stairwells from the floor below, which cut its floor.
  */
-export function placedOnFloor({ plan, place }: { plan: Plan; place: FloorPlace }): PlacedRoom {
+export function placedOnFloor({ plan, place }: { plan: Plan; place: FloorPlace }, base = 0, wells: Box[] = []): PlacedRoom {
   const origin = toFloor({ x: 0, y: 0 }, plan, place)
+  const holes = holesIn(plan, place, wells)
 
-  return { plan, x: origin.x / 100, z: origin.y / 100, turn: place.turn }
+  return { plan, x: origin.x / 100, z: origin.y / 100, turn: place.turn, ...(base > 0 && { base }), ...(holes.length > 0 && { holes }) }
 }
 
 /**

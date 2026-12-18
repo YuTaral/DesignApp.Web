@@ -16,6 +16,7 @@ import { catalogDesigns } from "../catalog/catalog-designs"
 import { DecorationChoices } from "./decoration-choices"
 import { EditObjectFields } from "./edit-object-fields"
 import { ColorChoice, NumberField } from "./fields"
+import { stairPalette } from "../room/stairs"
 import { defaultKitchen, fitKitchen, kitchenRange, kitchenWidth } from "../room/kitchen"
 import { EditorSteps } from "@/components/editor-steps"
 import { PhotoInstructions } from "./photo-instructions"
@@ -136,7 +137,7 @@ export function ObjectScreen({ plan, object, wall, edit, onClose }: {
           : edit && previous.wall != null && !isDoorway(previous.shape) ? previous.elevation : next.elevation
 
         return { ...kept, ...change, style, wall: place.wall, x: place.along, y: 0, elevation, rotation: 0,
-          covering: next.shape === ITEM_SHAPE.Window ? previous.covering : null, worktop: null,
+          covering: next.shape === ITEM_SHAPE.Window ? previous.covering : null, worktop: null, stairs: null,
           decorations: decorated ? previous.decorations : [] }
       }
 
@@ -147,7 +148,7 @@ export function ObjectScreen({ plan, object, wall, edit, onClose }: {
         ...(hasEqualTableSides(previous.form) ? { width: side, depth: side } : {}) } : {}
 
       return { ...kept, ...change, ...tableChange, ...point, style, wall: null, elevation: 0, covering: null,
-        worktop: next.shape === ITEM_SHAPE.Box ? previous.worktop : null, decorations: decorated ? previous.decorations : [] }
+        stairs: next.shape === ITEM_SHAPE.Staircase ? previous.stairs : null, worktop: next.shape === ITEM_SHAPE.Box ? previous.worktop : null, decorations: decorated ? previous.decorations : [] }
     })
   }
 
@@ -172,7 +173,7 @@ export function ObjectScreen({ plan, object, wall, edit, onClose }: {
 
       add({ ...inVariation(object, variant), color, material, shape, form, style, width, depth, height },
         onWall ? { wall, along: wallLength(plan, wall) / 2 } : undefined, draft.covering,
-        { photoInstructions: note.trim() || null, decorations: draft.decorations ?? [], ...(draft.kitchen ? { kitchen: draft.kitchen, worktop: draft.worktop } : {}) })
+        { photoInstructions: note.trim() || null, decorations: draft.decorations ?? [], stairs: draft.stairs, ...(draft.kitchen ? { kitchen: draft.kitchen, worktop: draft.worktop } : {}) })
 
       if (onWall) {
         toast.success(MESSAGES.wallItemAdded(tn(variant.label), wallName(plan, wall)))
@@ -211,7 +212,13 @@ export function ObjectScreen({ plan, object, wall, edit, onClose }: {
         <ObjectStyleChoice shape={draft.shape} label={variant?.label ?? draft.label} value={draft.style} onPick={(style) => update({ style })} />
       </div>
 
-      <ColorChoice compact label={t("builder.color")} value={draft.color} colors={onWall && !hung ? BUILDER.frameColors : SWATCHES} onPick={(color) => update({ color })} />
+      <ColorChoice compact label={draft.shape === ITEM_SHAPE.Staircase ? t("builder.stairStructure") : t("builder.color")} value={draft.color} colors={onWall && !hung ? BUILDER.frameColors : SWATCHES} onPick={(color) => update({ color })} />
+      {draft.shape === ITEM_SHAPE.Staircase && (
+        <>
+          <ColorChoice compact label={t("builder.stairSteps")} value={stairPalette(draft).step} colors={SWATCHES} onPick={(step) => update({ stairs: { ...stairPalette(draft), step } })} />
+          <ColorChoice compact label={t("builder.stairRisers")} value={stairPalette(draft).riser} colors={SWATCHES} onPick={(riser) => update({ stairs: { ...stairPalette(draft), riser } })} />
+        </>
+      )}
 
       {table && (
         <label className="grid gap-1 text-sm font-medium">

@@ -24,6 +24,7 @@ import { blockAdder } from "../models/blocks-3d"
 import { pieceKit, type PieceBuilder, type PieceItem, type PieceOptions } from "../models/piece-kit"
 import { bedPiece, chairPiece, sofaPiece } from "../models/piece-seats"
 import { boxPiece, cylinderPiece, lampPiece, plantPiece, roundedPiece, rugPiece, tablePiece } from "../models/piece-forms"
+import { stairsPiece } from "../models/stairs-3d"
 import { contactShadow, metricUvs } from "./look-3d"
 import { hasParts, isMountedShape, isWallItem, legSide, partsOf } from "../room/builder-store"
 import { fromWall, seenFrom, wallLength, wallOf, wallPoint } from "../room/room-outline"
@@ -205,6 +206,7 @@ const PIECES: Partial<Record<ItemShape, PieceBuilder>> = {
   [ITEM_SHAPE.Rug]: rugPiece,
   [ITEM_SHAPE.Plant]: plantPiece,
   [ITEM_SHAPE.Lamp]: lampPiece,
+  [ITEM_SHAPE.Staircase]: stairsPiece,
 }
 
 /**

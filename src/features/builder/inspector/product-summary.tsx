@@ -3,6 +3,7 @@ import { PlusIcon, Trash2Icon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { BACKSPLASH, BACKSPLASH_NAMES, COVERING_KIND_NAMES, CURTAIN_LENGTH_NAMES, CURTAIN_STYLE, CURTAIN_STYLE_NAMES, ITEM_FORM, ITEM_SHAPE, SHEEN_NAMES, TILE_PATTERN_NAMES } from "@/lib/constants"
+import { stairPalette } from "../room/stairs"
 import { useCatalog } from "../api"
 import type { Plan } from "../types"
 import { isMountedShape, partsOf, useBuilderStore, variationOf } from "../room/builder-store"
@@ -70,6 +71,11 @@ export function ProductSummary({ plan, index }: { plan: Plan; index: number }) {
           { name: t("summary.curtainLength"), value: CURTAIN_LENGTH_NAMES[covering.length] })
       }
     }
+  }
+  if (item.shape === ITEM_SHAPE.Staircase) {
+    const { step, riser } = stairPalette(item)
+
+    rows.push({ name: t("summary.stairSteps"), value: <ColorValue color={step} /> }, { name: t("summary.stairRisers"), value: <ColorValue color={riser} /> })
   }
   if (givesLight(item)) {
     const on = isLightOn(item, plan.finish.timeOfDay) ? t("summary.on") : t("summary.off")
