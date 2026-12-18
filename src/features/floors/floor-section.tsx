@@ -19,6 +19,7 @@ import { t } from "@/lib/i18n"
  * @param props.all - Every floor of the account.
  * @param props.onShow - Shows another floor.
  * @param props.onOpen - Shows a room's photos, when the page has its own way.
+ * @param props.onChoose - Told which room is chosen on the floor (none: null).
  */
 export function FloorSection({
   designId,
@@ -26,12 +27,14 @@ export function FloorSection({
   all,
   onShow,
   onOpen,
+  onChoose,
 }: {
   designId: string
   floorId?: string
   all: Floor[]
   onShow: (id: string | undefined) => void
   onOpen?: (planId: string) => void
+  onChoose?: (planId: string | null) => void
 }) {
   const create = useCreateStarterFloor()
   const [asking, setAsking] = useState(false)
@@ -79,7 +82,7 @@ export function FloorSection({
     <div className="space-y-4">
       {/* Outside the floor's own part, which starts over for each floor, so the tabs' highlight can slide. */}
       <FloorBar key={designId} floor={floor} floors={floors} onShow={onShow} onNew={add} creating={create.isPending} />
-      <FloorEditor key={floor.id} floor={floor} floors={all} onOpen={onOpen} />
+      <FloorEditor key={floor.id} floor={floor} floors={all} onOpen={onOpen} onChoose={onChoose} />
       {dialog}
     </div>
   )

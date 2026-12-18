@@ -35,8 +35,9 @@ const SCOPES = [
  * @param props.floor - The floor shown.
  * @param props.floors - All floors, to know which rooms are taken.
  * @param props.onOpen - Shows a room's photos, when the page has its own way; a click on the plan does it too.
+ * @param props.onChoose - Told which room is chosen (none: null), for a page that shows that room's photos.
  */
-export function FloorEditor({ floor, floors, onOpen }: { floor: Floor; floors: Floor[]; onOpen?: (planId: string) => void }) {
+export function FloorEditor({ floor, floors, onOpen, onChoose }: { floor: Floor; floors: Floor[]; onOpen?: (planId: string) => void; onChoose?: (planId: string | null) => void }) {
   const summaries = usePlanSummaries(true)
   const navigate = useNavigate()
   // A room is on the floor as soon as it is placed on it, photographed or not.
@@ -49,7 +50,11 @@ export function FloorEditor({ floor, floors, onOpen }: { floor: Floor; floors: F
   const { plans, loading } = useFloorPlans([...new Set(stack.flatMap((other) => placesOn(other).map((room) => room.planId)))])
   const save = useSaveFloor()
   const addRoom = useAddFloorRoom()
-  const [chosen, setChosen] = useState<string | null>(null)
+  const [chosen, choose] = useState<string | null>(null)
+  const setChosen = (planId: string | null) => {
+    choose(planId)
+    onChoose?.(planId)
+  }
   const [picking, setPicking] = useState(false)
   const [looking, setLooking] = useState<string | null>(null)
   const [wanted, setView] = useState<(typeof VIEWS)[number]["id"]>("plan")

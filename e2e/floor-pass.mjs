@@ -207,10 +207,12 @@ try {
   await page.goto(`${WEB}/designs/${designId}`, { waitUntil: 'networkidle0' })
   await page.waitForSelector('[data-floor] [data-floor-room]')
   const tabs = await page.$$eval('[data-pill-tab]', (els) => els.map((el) => el.textContent).join())
+  const cardsBefore = await page.$$eval('[data-design-room]', (els) => els.length)
+  await click('[data-floor-list-room]')
   const cards = await page.$$eval('[data-design-room]', (els) => els.length)
 
   await shot('design-floors')
-  step("The design's page groups rooms by floor", tabs === 'Downstairs,Floor 2' && cards === 2, `${tabs}; ${cards} rooms`)
+  step("The design's page groups rooms by floor", tabs === 'Downstairs,Floor 2' && cardsBefore === 0 && cards === 1, `${tabs}; ${cardsBefore} rooms before choosing, ${cards} after`)
 
   await page.setViewport({ width: 375, height: 812 })
   await new Promise((resolve) => setTimeout(resolve, 800))
