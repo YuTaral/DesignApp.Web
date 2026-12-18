@@ -121,21 +121,6 @@ export const HOWTO_FRAMES: HowToFrames = {
         "file": "make-photo-3.jpg",
         "target": null
       }
-    ],
-    "gallery": [
-      {
-        "file": "gallery-1.jpg",
-        "target": {
-          "x": 0.1726,
-          "y": 0.9077,
-          "w": 0.2706,
-          "h": 0.0353
-        }
-      },
-      {
-        "file": "gallery-2.jpg",
-        "target": null
-      }
     ]
   },
   "bg": {
@@ -255,21 +240,6 @@ export const HOWTO_FRAMES: HowToFrames = {
       },
       {
         "file": "make-photo-3.jpg",
-        "target": null
-      }
-    ],
-    "gallery": [
-      {
-        "file": "gallery-1.jpg",
-        "target": {
-          "x": 0.1726,
-          "y": 0.943,
-          "w": 0.2706,
-          "h": 0.0353
-        }
-      },
-      {
-        "file": "gallery-2.jpg",
         "target": null
       }
     ]

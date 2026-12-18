@@ -94,14 +94,6 @@ const stories = {
       { target: '[data-redesign-submit]', settle: 600, act: async () => {} },
     ])
   },
-  // Browse what people shared.
-  async gallery(run) {
-    await page.goto(`${WEB}/library`, { waitUntil: 'networkidle0' })
-    await run([
-      { wait: 'main a[href^="/library/"]', target: 'main a[href^="/library/"]', settle: 1500 },
-      { wait: 'main', settle: 1500 },
-    ])
-  },
 }
 
 try {
@@ -118,7 +110,7 @@ try {
           continue
         }
 
-        if (!account && ['make-photo', 'redesign', 'gallery'].includes(name)) {
+        if (!account && ['make-photo', 'redesign'].includes(name)) {
           await page.goto(WEB, { waitUntil: 'networkidle0' })
 
           if (await page.evaluate(async () => (await (await fetch('/api/account')).json()).signedIn)) {
@@ -126,7 +118,7 @@ try {
           }
         }
 
-        if (!account && ['make-photo', 'redesign', 'gallery'].includes(name)) {
+        if (!account && ['make-photo', 'redesign'].includes(name)) {
           await signUp(page, `howto-${lang}${theme}-${Date.now()}@example.com`, 'Howto-pass-1!')
           account = true
         }

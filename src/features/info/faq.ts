@@ -59,15 +59,6 @@ export const FAQ: LegalTexts = {
         ],
       },
       {
-        heading: "Browse the Gallery",
-        paragraphs: ["Find ideas in the rooms and designs other people shared."],
-        story: "gallery",
-        items: [
-          "Open the Gallery and pick a design.",
-          "See its photos, styles and colors, and like it if you do.",
-        ],
-      },
-      {
         heading: "Do I need an account?",
         paragraphs: ["You can try the Builder as a guest. Rooms you never save are deleted after about a day, so create an account to keep your work and to make photos."],
       },
@@ -153,15 +144,6 @@ export const FAQ: LegalTexts = {
           "Качете снимка на истинска стая.",
           "Изберете вида стая, стил и цветова палитра.",
           "Натиснете Преобразяване, за да видите стаята в новия стил.",
-        ],
-      },
-      {
-        heading: "Разгледайте Галерията",
-        paragraphs: ["Намерете идеи в стаите и проектите, споделени от други."],
-        story: "gallery",
-        items: [
-          "Отворете Галерията и изберете проект.",
-          "Вижте снимките, стиловете и цветовете му и го харесайте, ако ви харесва.",
         ],
       },
       {
