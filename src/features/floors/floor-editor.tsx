@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react"
 import { Link, useNavigate } from "@tanstack/react-router"
 import { BoxIcon, ImageIcon, PlusIcon, RotateCwIcon, XIcon } from "lucide-react"
 
+import { FullScreenButton } from "@/components/full-screen-button"
 import { ModeToggle } from "@/components/mode-toggle"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -50,6 +51,7 @@ export function FloorEditor({ floor, floors, onOpen, onChoose }: { floor: Floor;
   const { plans, loading } = useFloorPlans([...new Set(stack.flatMap((other) => placesOn(other).map((room) => room.planId)))])
   const save = useSaveFloor()
   const addRoom = useAddFloorRoom()
+  const box = useRef<HTMLDivElement>(null)
   const [chosen, choose] = useState<string | null>(null)
   const setChosen = (planId: string | null) => {
     choose(planId)
@@ -151,13 +153,14 @@ export function FloorEditor({ floor, floors, onOpen, onChoose }: { floor: Floor;
     <div className="motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-300" data-floor={floor.id}>
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_16rem]">
         <div className="min-w-0 space-y-3">
-        <div className="relative flex h-[60dvh] min-h-80 flex-col overflow-hidden rounded-2xl border bg-muted/40 shadow-soft">
+        <div ref={box} className="relative flex h-[60dvh] min-h-80 flex-col overflow-hidden rounded-2xl border bg-muted/40 shadow-soft [&:fullscreen]:bg-background">
           {rooms.length > 0 && (
             <div className="flex flex-wrap justify-center gap-2 px-2 pt-2 [&>div]:mx-0">
               <ModeToggle label={t("photos.floorView")} modes={VIEWS.map(({ id, name }) => ({ id, name: t(name) }))} value={view} onPick={setView} data="floor-view" />
               {view === "orbit" && stack.length > 1 && (
                 <ModeToggle label={t("photos.floorsShown")} modes={SCOPES.map(({ id, name }) => ({ id, name: t(name) }))} value={scope} onPick={pickScope} data="floor-scope" />
               )}
+              <FullScreenButton target={box} className="absolute right-2 top-2" />
             </div>
           )}
           {(loading || summaries.isPending) && rooms.length === 0 ? (

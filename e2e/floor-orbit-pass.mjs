@@ -196,6 +196,12 @@ try {
   await page.click('[data-floor-scope=one]')
   await sleep(2500)
   step('Back to this floor, nothing stays blurred', (await marked()) === 0)
+  await page.click('[data-full-screen]')
+  await sleep(800)
+  const full = await page.evaluate(() => document.fullscreenElement?.contains(document.querySelector('[data-orbit-canvas]')) === true)
+  await page.click('[data-full-screen]')
+  await sleep(500)
+  step('Full screen shows the orbit and leaves again', full && (await page.evaluate(() => document.fullscreenElement === null)))
 
   // 7. It fits a phone.
   await page.setViewport({ width: 390, height: 800 })

@@ -423,6 +423,8 @@ export const builder = {
   "builder.noSecondRow": "No second row",
   "builder.objectWord": "object",
   "builder.openingOrbit": "Opening the orbit view",
+  "builder.fullScreen": "Full screen",
+  "builder.exitFullScreen": "Exit full screen",
   "builder.openingPhotoView": "Opening the photo view",
   "builder.pickingReplaces": "Picking another starting layout replaces your modules",
   "builder.previewKitchen": "Fitted kitchen in 3D: click a module to select it, drag to turn, scroll or pinch to zoom",

@@ -426,6 +426,8 @@ export const builderBg: Record<keyof typeof builder, Message> = {
   "builder.noSecondRow": "Без втори ред",
   "builder.objectWord": "предмет",
   "builder.openingOrbit": "Отваряме изгледа с обиколка",
+  "builder.fullScreen": "На цял екран",
+  "builder.exitFullScreen": "Изход от цял екран",
   "builder.openingPhotoView": "Отваряме фотоизгледа",
   "builder.pickingReplaces": "Изборът на друго начално разположение заменя модулите ви",
   "builder.previewKitchen": "Вградена кухня в 3D: щракнете върху модул, за да го изберете, плъзнете, за да завъртите, превъртете или щипнете за увеличение",
