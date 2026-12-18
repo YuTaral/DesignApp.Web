@@ -1,9 +1,11 @@
-import { ImageIcon, RulerIcon } from "lucide-react"
+import { Link } from "@tanstack/react-router"
+import { ArrowLeftIcon, ImageIcon, RulerIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { UndoButtons } from "./undo-buttons"
 import { ViewHint } from "./view-hint"
 import { ViewTabs, type BuilderView } from "./view-tabs"
+import { BUILD_KIND, ROUTES } from "@/lib/constants"
 import { t } from "@/lib/i18n"
 
 /**
@@ -13,6 +15,7 @@ import { t } from "@/lib/i18n"
  * @param props.view - The view shown.
  * @param props.shaping - Whether room shape mode is on.
  * @param props.canGenerate - Whether a photo can be made now.
+ * @param props.fromFloor - The Builder's floor the room was opened from, which a Back to floor button returns to; none for no button.
  * @param props.onShaping - Turns room shape mode on or off.
  * @param props.onOpen - Opens a view.
  * @param props.onGenerate - Opens the photo dialog.
@@ -21,6 +24,7 @@ export function BuilderToolbar({
   view,
   shaping,
   canGenerate,
+  fromFloor,
   onShaping,
   onOpen,
   onGenerate,
@@ -28,6 +32,7 @@ export function BuilderToolbar({
   view: BuilderView
   shaping: boolean
   canGenerate: boolean
+  fromFloor?: string
   onShaping: () => void
   onOpen: (view: BuilderView) => void
   onGenerate: () => void
@@ -46,6 +51,14 @@ export function BuilderToolbar({
           >
             <RulerIcon data-icon="inline-start" />
             <span className="max-sm:sr-only">{shaping ? t("builder.doneShaping") : t("builder.roomShape")}</span>
+          </Button>
+        )}
+        {fromFloor && (
+          <Button variant="outline" asChild>
+            <Link to={ROUTES.build} search={{ kind: BUILD_KIND.Floor, floor: fromFloor }} data-back-to-floor>
+              <ArrowLeftIcon data-icon="inline-start" />
+              <span className="max-sm:sr-only">{t("builder.backToFloor")}</span>
+            </Link>
           </Button>
         )}
         <Button disabled={!canGenerate} onClick={onGenerate}>

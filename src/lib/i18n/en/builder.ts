@@ -186,6 +186,7 @@ export const builder = {
   "builder.startingLayout": "Starting layout",
   "builder.myDesigns": "My designs",
   "builder.generatePhoto": "Generate photo",
+  "builder.backToFloor": "Back to floor",
   "builder.orbitCameraControls": "Orbit camera controls",
   "builder.rotateLeft": "Rotate left",
   "builder.rotateRight": "Rotate right",

@@ -247,8 +247,10 @@ const routeTree = rootRoute.addChildren([
   createRoute({
     getParentRoute: () => rootRoute,
     path: ROUTES.plan,
-    validateSearch: (search: Record<string, unknown>): { automatic?: boolean } => ({
+    // ?floor= is the floor the room was opened from: saving the changes goes back to it.
+    validateSearch: (search: Record<string, unknown>): { automatic?: boolean; floor?: string } => ({
       automatic: search.automatic === true || undefined,
+      floor: optionalText(search.floor),
     }),
     head: () => title("title.roomBuilder"),
     component: PlanPage,

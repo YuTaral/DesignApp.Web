@@ -8,11 +8,13 @@ import { API, QUERY_KEYS, ROUTES } from "@/lib/constants"
 
 /**
  * A built room is kept only once it has a photo: leaving its builder without one asks first, and then deletes it.
- * Signing in on the way, and its own photos, don't count as leaving.
+ * Signing in on the way, and its own photos, don't count as leaving. A room opened from its floor is already part of it,
+ * so it is kept.
  * @param planId - The room in the builder.
+ * @param kept - Whether the room is kept without a photo (it was opened from a floor it is on).
  * @returns Whether it is asking, and the two answers.
  */
-export function useDiscardUnfinished(planId: string) {
+export function useDiscardUnfinished(planId: string, kept = false) {
   const queryClient = useQueryClient()
   const blocker = useBlocker({
     withResolver: true,
@@ -21,7 +23,7 @@ export function useDiscardUnfinished(planId: string) {
     shouldBlockFn: async ({ next }) => {
       const stays = next.pathname === `/build/${planId}` || next.routeId === ROUTES.photos || next.routeId === ROUTES.signIn || next.routeId === ROUTES.signUp
 
-      if (stays) {
+      if (stays || kept) {
         return false
       }
 

@@ -189,6 +189,7 @@ export const builderBg: Record<keyof typeof builder, Message> = {
   "builder.startingLayout": "Начално разположение",
   "builder.myDesigns": "Моите дизайни",
   "builder.generatePhoto": "Генерирай снимка",
+  "builder.backToFloor": "Обратно към етажа",
   "builder.orbitCameraControls": "Управление на камерата в обиколка",
   "builder.rotateLeft": "Завърти наляво",
   "builder.rotateRight": "Завърти надясно",

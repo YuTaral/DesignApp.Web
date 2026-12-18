@@ -170,7 +170,9 @@ A room is kept only once it has a photo: leaving its builder without one asks fi
 deletes it; the server clears those left by closing the browser after a day.
 
 Pages under a design start with `Breadcrumbs` (`components/breadcrumbs.tsx`): My designs › design › floor › room, or
-Builder for a room in no design. Use it instead of a single Back button.
+Builder for a room in no design. Use it instead of a single Back button. The room builder's trail is `prominent` (text color, underlined), and its floor link goes back to the Builder's floor when the
+room was opened from it. The room saves by itself one second after a change; its header shows the state as a chip: green
+(`success` token) when saved, grey while saving, red when it failed.
 
 Floors stack in the order of their tabs (the first is the ground floor, a new one goes on top). A staircase (a catalog
 object in four styles: straight, L-shaped, U-shaped, spiral) is drawn on its room's plan as treads with a dashed line

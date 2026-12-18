@@ -266,6 +266,28 @@ try {
   const [bedroom, bathroom] = [rooms.findIndex((r) => r.roomType === 'Bedroom'), rooms.findIndex((r) => r.roomType === 'Bathroom')]
 
   step('Every room has a door, and the bathroom has two (hallway and bedroom)', rooms.every((r) => doorsOf(r) >= 1) && doorsOf(rooms[bathroom]) >= 2 && doorsOf(rooms[bedroom]) >= 2, rooms.map(doorsOf).join())
+
+  // 14. A room opened from its floor saves by itself, and its floor link in the header goes back to the floor.
+  await click(`[data-floor-list-room="${starter.rooms[0].planId}"]`)
+  await click('[data-open-floor-room]')
+  await page.waitForSelector('[data-catalog]')
+
+  const before = (await api('GET', `/api/plans/${starter.rooms[0].planId}`)).body.items.length
+  const key = await page.$eval('[data-catalog]', (button) => button.dataset.catalog)
+
+  await click(`[data-catalog="${key}"]`)
+  await page.waitForSelector('[data-add-object]')
+  await page.$eval('[data-add-object-dialog]', (dialog) => Promise.all(dialog.getAnimations({ subtree: true }).map((a) => a.finished)))
+  await page.$eval('[data-add-object]', (button) => button.scrollIntoView({ block: 'center' }))
+  await click('[data-add-object]')
+  await page.waitForSelector('[data-add-object-dialog]', { hidden: true })
+  await page.waitForSelector('[data-save-state=saved]')
+  step('The saved label is green', await page.$eval('[data-save-state]', (el) => getComputedStyle(el).color !== getComputedStyle(document.body).color && el.className.includes('text-success')))
+  step('Back to floor sits before Generate photo, and the floor link in the trail agrees', await page.evaluate(() => document.querySelector('[data-back-to-floor]')?.nextElementSibling?.textContent?.includes('Generate photo') === true && document.querySelector('[data-back-to-floor]').href === document.querySelector('[data-floor-crumb]').href))
+  await click('[data-back-to-floor]')
+  await page.waitForSelector('[data-floor-canvas]')
+  step('Back to floor returns to the floor, with the change kept', page.url().includes('kind=floor') && (await api('GET', `/api/plans/${starter.rooms[0].planId}`)).body.items.length === before + 1)
+  step('A room opened from its floor is kept without a photo', (await api('GET', `/api/plans/${starter.rooms[0].planId}`)).status === 200)
 } catch (error) {
   step('The pass ran to the end', false, error.message)
   await shot('floor-failed')

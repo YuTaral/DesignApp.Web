@@ -90,9 +90,9 @@ function Builder({ plan }: { plan: Plan }) {
   const floor = useFloors().data?.find((f) => f.rooms.some((room) => room.planId === plan.id))
   const signedIn = useAccount().data?.signedIn === true
   const design = useDesign(signedIn ? (floor?.designId ?? plan.designId ?? undefined) : undefined).data
-  const leaving = useDiscardUnfinished(plan.id)
   const { view, wall, shaping, setShaping, open, showWall, select, opening } = useBuilderView(plan)
-  const { automatic } = useSearch({ from: ROUTES.plan })
+  const { automatic, floor: openedFrom } = useSearch({ from: ROUTES.plan })
+  const leaving = useDiscardUnfinished(plan.id, openedFrom !== undefined)
   // Saved rooms keep only their latest photos, so new ones replace any there are.
   const replacing = usePlanSummaries(signedIn).data?.some((p) => p.id === plan.id && p.photos > 0) === true
   const { saving, failed, gone, flush } = useAutosave(plan)
@@ -142,11 +142,12 @@ function Builder({ plan }: { plan: Plan }) {
       </CatalogAside>
 
       <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
-        <BuilderHeader plan={plan} design={design} floor={floor} saving={saving} failed={failed} gone={gone} />
+        <BuilderHeader plan={plan} design={design} floor={floor} fromBuild={openedFrom !== undefined} saving={saving} failed={failed} gone={gone} />
         <BuilderToolbar
           view={view}
           shaping={shaping}
           canGenerate={autoDesign || plan.items.length > 0}
+          fromFloor={openedFrom}
           onShaping={() => {
             select(-1)
             setShaping(!shaping)

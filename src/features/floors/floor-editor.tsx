@@ -237,7 +237,7 @@ export function FloorEditor({ floor, floors, onOpen }: { floor: Floor; floors: F
                 {t("photos.turn")}
               </Button>
               <Button variant="outline" size="sm" asChild>
-                <Link to={ROUTES.plan} params={{ planId: picked.plan.id }} data-open-floor-room>
+                <Link to={ROUTES.plan} params={{ planId: picked.plan.id }} search={{ floor: picked.floor.id }} data-open-floor-room>
                   <BoxIcon data-icon="inline-start" />
                   {t("photos.openRoom")}
                 </Link>

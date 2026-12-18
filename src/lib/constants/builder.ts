@@ -102,7 +102,7 @@ export const BUILDER = {
   pLegShare: 0.4,
   /** The smallest part of an L- or P-shaped object (its run, leg or chaise), in cm (Domain Constants.Plans.MinPartCentimetres). */
   minPart: 20,
-  autosaveMs: 800,
+  autosaveMs: 1000,
   /** How long a section takes to open or close (its height and fade), in ms; the Collapse classes' duration-200 matches it. */
   foldMs: 200,
   /** How long a failed save waits before it is tried again, in ms. */
