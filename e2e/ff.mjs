@@ -151,6 +151,7 @@ export async function signUp(page, email, password) {
   await page.goto(`${WEB}/sign-up?redirect=${encodeURIComponent(redirect)}`, { waitUntil: 'networkidle0' })
   await page.type('input[type=email]', email)
   await page.type('input[autocomplete=new-password]', password)
+  await page.click('[data-agree-terms]')
   await page.click('button[type=submit]')
   await until(page, new Function(`return location.pathname + location.search === ${JSON.stringify(redirect)}`), { label: 'back after signing up' })
 }

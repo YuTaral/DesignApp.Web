@@ -133,7 +133,16 @@ function Footer() {
           ))}
         </nav>
       </div>
-      <p className="mx-auto w-full max-w-6xl px-4 pb-8 text-xs text-muted-foreground sm:px-6">© {year} DesignApp</p>
+      <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 pb-8 text-xs text-muted-foreground sm:px-6">
+        <p>© {year} DesignApp</p>
+        <nav aria-label={t("nav.legal")} className="flex gap-x-4" data-legal-links>
+          {[{ to: ROUTES.terms, label: "nav.terms" }, { to: ROUTES.privacy, label: "nav.privacy" }].map(({ to, label }) => (
+            <Link key={to} to={to} className="transition-colors hover:text-foreground">
+              {t(label as MessageKey)}
+            </Link>
+          ))}
+        </nav>
+      </div>
     </footer>
   )
 }

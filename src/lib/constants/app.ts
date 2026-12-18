@@ -109,6 +109,20 @@ export const ROUTES = {
   resetPassword: "/reset-password",
   signIn: "/sign-in",
   signUp: "/sign-up",
+  /** The legal pages: the Terms of Use and the Privacy Policy. */
+  terms: "/terms",
+  privacy: "/privacy",
+} as const
+
+/**
+ * The legal pages' details. Replace the contact address with the real one before the site is published, and set the date
+ * when the texts (`features/legal`) change.
+ */
+export const LEGAL = {
+  /** Where questions and requests about the terms and about personal data go. */
+  contactEmail: "hello@designapp.example",
+  /** When the texts last changed, as YYYY-MM-DD. */
+  updated: "2026-12-18",
 } as const
 
 /** Page addresses with their ids filled in, for redirects back after sign-in. */

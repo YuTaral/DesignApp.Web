@@ -138,6 +138,12 @@ Wall objects and the fitted kitchen use a wider, sticky desktop 3D preview. Clic
 toggle membership, or use Select multiple on touch screens. Unselect clears the selection. Layout holds the starting layout, material, style, color and size. Units edits the selected modules. Finishes holds worktop and backsplash settings. The Base / Tall switch shows the applicable choices
 for the selected modules. Floor, worktop and wall rows fold independently. Each cabinet row has its own handles. Undo in the footer and Ctrl/Cmd+Z restore the last draft edit and its selection.
 
+## 5b2. Legal pages (`/terms`, `/privacy`)
+
+Plain reading pages (`pages/legal-page.tsx`): a narrow column (`max-w-3xl`), the title with the date above it, an opening
+paragraph, then headed sections of paragraphs and bullet lists in muted text. Their texts are in `features/legal/` in both
+languages; change `LEGAL.updated` when they change. They are linked from the footer's bottom line and under the sign-up form.
+
 ## 5c. The floor plan of rooms (`/build?kind=floor`)
 
 Floors belong to a design (Design → floors → rooms) and need an account: a guest gets a sign-in card. Above the floor

@@ -98,6 +98,9 @@ function AuthForm({ mode, redirect, onSubmitted }: { mode: "sign-in" | "sign-up"
   const submit = mode === "sign-in" ? signIn : signUp
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
+  // A new account needs the terms accepted first; signing in does not.
+  const [agreed, setAgreed] = useState(false)
+  const needsTerms = mode === "sign-up" && !agreed
   const text = copy[mode]
   const error = submit.error ? errorMessage(submit.error) : null
 
@@ -127,10 +130,32 @@ function AuthForm({ mode, redirect, onSubmitted }: { mode: "sign-in" | "sign-up"
             </Link>
           </p>
         )}
-        <FormEnd error={error} pending={submit.isPending} label={t(text.submit)} busy={t(text.busy)} />
+        {mode === "sign-up" && (
+          <label className="flex cursor-pointer items-start gap-2.5 text-sm text-pretty text-muted-foreground" data-sign-up-terms>
+            <input
+              type="checkbox"
+              className="mt-0.5 size-4 shrink-0 accent-primary"
+              checked={agreed}
+              onChange={(event) => setAgreed(event.target.checked)}
+              data-agree-terms
+            />
+            <span>
+              {t("auth.agreeStart")}{" "}
+              <Link to={ROUTES.terms} target="_blank" className="font-medium text-foreground underline underline-offset-4">
+                {t("nav.terms")}
+              </Link>{" "}
+              {t("auth.agreeAnd")}{" "}
+              <Link to={ROUTES.privacy} target="_blank" className="font-medium text-foreground underline underline-offset-4">
+                {t("nav.privacy")}
+              </Link>
+              .
+            </span>
+          </label>
+        )}
+        <FormEnd error={error} pending={submit.isPending} label={t(text.submit)} busy={t(text.busy)} disabled={needsTerms} />
       </form>
 
-      <GoogleButton redirect={redirect} done={t(text.done)} onSubmitted={onSubmitted} />
+      <GoogleButton redirect={redirect} done={t(text.done)} onSubmitted={onSubmitted} disabled={needsTerms} />
 
       <p className="mt-6 text-center text-sm text-muted-foreground">
         {t(text.switchText)}{" "}

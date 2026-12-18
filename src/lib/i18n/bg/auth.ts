@@ -27,6 +27,8 @@ export const authBg: Record<keyof typeof auth, Message> = {
   "auth.signedInDone": "Влязохте",
   "auth.newToApp": "За първи път в DesignApp?",
   "auth.createYourAccount": "Създайте профил",
+  "auth.agreeStart": "Приемам",
+  "auth.agreeAnd": "и",
   "auth.createText": "Запазвайте дизайните си и ги отваряйте от всяко устройство. Стаите, които редактирате в този браузър, идват с вас.",
   "auth.createAccount": "Създай профил",
   "auth.creatingAccount": "Създаваме профила ви…",

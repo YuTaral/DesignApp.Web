@@ -5,6 +5,9 @@ import { AppShell } from "@/components/app-shell"
 import { EmptyState } from "@/components/empty-state"
 import { Button } from "@/components/ui/button"
 import { HomePage } from "@/pages/home-page"
+import { LegalPage } from "@/pages/legal-page"
+import { PRIVACY } from "@/features/legal/privacy"
+import { TERMS } from "@/features/legal/terms"
 import { BUILD_KIND, BUILD_STEP, GALLERY, GALLERY_KIND, GALLERY_SORT, LAYOUT, isEnumValue, MESSAGES, PHOTO_STYLE, ROOM_TYPE, ROUTES } from "@/lib/constants"
 import type { GalleryFilters } from "@/features/gallery/api"
 import type { RedesignPrefill } from "@/features/redesign/choices"
@@ -264,6 +267,8 @@ const routeTree = rootRoute.addChildren([
   }),
   signInRoute,
   signUpRoute,
+  createRoute({ getParentRoute: () => rootRoute, path: ROUTES.terms, head: () => title("title.terms"), component: () => <LegalPage texts={TERMS} name="terms" /> }),
+  createRoute({ getParentRoute: () => rootRoute, path: ROUTES.privacy, head: () => title("title.privacy"), component: () => <LegalPage texts={PRIVACY} name="privacy" /> }),
   createRoute({ getParentRoute: () => rootRoute, path: ROUTES.forgotPassword, head: () => title("title.forgotPassword"), component: ForgotPasswordPage }),
   createRoute({ getParentRoute: () => rootRoute, path: ROUTES.resetPassword, head: () => title("title.newPassword"), component: ResetPasswordPage }),
 ])

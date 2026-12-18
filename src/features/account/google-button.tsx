@@ -18,8 +18,9 @@ import { t } from "@/lib/i18n"
  * @param props.redirect - Where to go afterwards.
  * @param props.done - The toast after signing in.
  * @param props.onSubmitted - Called when Google answers.
+ * @param props.disabled - Whether it can't be used yet (the terms of a new account aren't accepted).
  */
-export function GoogleButton({ redirect, done, onSubmitted }: { redirect?: string; done: string; onSubmitted: () => void }) {
+export function GoogleButton({ redirect, done, onSubmitted, disabled = false }: { redirect?: string; done: string; onSubmitted: () => void; disabled?: boolean }) {
   const clientId = useAccountOptions().data?.googleClientId
   const signIn = useGoogleSignIn()
   const router = useRouter()
@@ -81,7 +82,7 @@ export function GoogleButton({ redirect, done, onSubmitted }: { redirect?: strin
         variant="outline"
         size="lg"
         className="w-full"
-        disabled={!google || signIn.isPending}
+        disabled={!google || signIn.isPending || disabled}
         onClick={() => {
           setBlocked(false)
           signIn.reset()

@@ -24,6 +24,8 @@ export const auth = {
   "auth.signedInDone": "Signed in",
   "auth.newToApp": "New to DesignApp?",
   "auth.createYourAccount": "Create your account",
+  "auth.agreeStart": "I agree to the",
+  "auth.agreeAnd": "and",
   "auth.createText": "Save your designs and open them on any device. Rooms you're editing in this browser come with you.",
   "auth.createAccount": "Create account",
   "auth.creatingAccount": "Creating your account…",
