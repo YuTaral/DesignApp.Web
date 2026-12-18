@@ -1,5 +1,6 @@
 import { Page, PageTitle } from "@/components/page"
 import type { LegalTexts } from "@/features/legal/types"
+import { HowToPlayer } from "@/features/info/how-to-player"
 import { LEGAL } from "@/lib/constants"
 import { getLanguage, t } from "@/lib/i18n"
 
@@ -27,7 +28,8 @@ export function LegalPage({ texts, name, dated = true }: { texts: LegalTexts; na
                 {text}
               </p>
             ))}
-            {section.items && (
+            {section.story && section.items && <HowToPlayer story={section.story} captions={section.items} />}
+            {!section.story && section.items && (
               <ul className="list-disc space-y-1.5 pl-5 text-pretty text-muted-foreground marker:text-primary/60">
                 {section.items.map((item) => (
                   <li key={item}>{item}</li>

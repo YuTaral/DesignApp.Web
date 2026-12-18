@@ -117,6 +117,15 @@ export const ROUTES = {
   about: "/about",
 } as const
 
+/** The walkthroughs on the How it works page: how long each part of a step lasts (ms) and where the cursor starts (fractions of the picture). */
+export const HOWTO = {
+  showMs: 900,
+  moveMs: 1300,
+  clickMs: 800,
+  holdMs: 2600,
+  cursorStart: { x: 0.9, y: 0.92, w: 0, h: 0 },
+} as const
+
 /**
  * The legal pages' details. Replace the contact address with the real one before the site is published, and set the date
  * when the texts (`features/legal`) change.

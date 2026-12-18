@@ -25,6 +25,19 @@ try {
   await page.click('[data-legal-links] a[href="/faq"]')
   await page.waitForSelector('[data-legal=faq]')
   step('The footer opens How it works, with no "updated" date', (await page.$eval('h1', (h) => h.textContent)) === 'How it works' && !(await page.$eval('[data-legal=faq]', (e) => e.textContent)).includes('Updated'))
+  const players = await page.$$eval('[data-howto]', (els) => els.map((el) => el.dataset.howto).join())
+
+  step('How it works has the five animated walkthroughs', players === 'build-room,add-furniture,make-photo,redesign,gallery', players)
+  await page.$eval('[data-howto=build-room]', (el) => el.scrollIntoView({ block: 'center' }))
+  await sleep(500)
+
+  const loaded = await page.$eval('[data-howto=build-room]', (el) => [...el.querySelectorAll('img')].some((img) => img.offsetParent && img.naturalWidth > 0))
+
+  await page.waitForFunction(() => document.querySelector('[data-howto=build-room]').dataset.howtoIndex !== '0', { timeout: 15000 }).catch(() => {})
+  step('A walkthrough shows its pictures and moves on by itself', loaded && (await page.$eval('[data-howto=build-room]', (el) => el.dataset.howtoIndex)) !== '0')
+  await page.click('[data-howto=build-room] [data-howto-toggle]')
+  await sleep(300)
+  step('The pause button stops it', (await page.$eval('[data-howto=build-room]', (el) => el.dataset.howtoPlaying)) === 'false')
   await page.click('[data-legal-links] a[href="/about"]')
   await page.waitForSelector('[data-legal=about]')
   step('The footer opens About', (await page.$eval('h1', (h) => h.textContent)) === 'About DesignApp')

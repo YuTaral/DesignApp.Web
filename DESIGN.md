@@ -146,6 +146,11 @@ Plain reading pages (`pages/legal-page.tsx`): a narrow column (`max-w-3xl`), the
 paragraph, then headed sections of paragraphs and bullet lists in muted text. Their texts are in `features/legal/` in both
 languages; change `LEGAL.updated` when they change. They are linked from the footer's bottom line and under the sign-up form.
 `/faq` (How it works) and `/about` use the same page without the date (`features/info/`); all four are linked from the footer's bottom line.
+How it works has animated walkthroughs (`features/info/how-to-player.tsx`): real screenshots of the app, a cursor that glides
+to each click, a ring on the target, a click ripple, and the next screen fading in; it loops while on screen, has a pause
+button and step dots, and starts paused with reduced motion. The pictures are in `public/howto/<language>-<theme>/` and the
+cursor's path in `howto-frames.ts`; both are made by `node e2e/howto-capture.mjs` (fake AI, nothing paid) and must be
+re-made when the screens they show change. A section with a `story` shows the walkthrough, its `items` being the captions.
 
 ## 5c. The floor plan of rooms (`/build?kind=floor`)
 

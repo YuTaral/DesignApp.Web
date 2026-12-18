@@ -17,6 +17,57 @@ export const FAQ: LegalTexts = {
         ],
       },
       {
+        heading: "Build a room",
+        paragraphs: ["Start in the Builder: pick a starting point, set the walls and floor, and your room opens on the plan."],
+        story: "build-room",
+        items: [
+          "Choose how to start: Empty, a Suggested layout with doors, windows and furniture, or Automatic.",
+          "Press Next.",
+          "Set the walls: size, height and color.",
+          "Pick the floor material and color, then open the room.",
+          "Your room is ready to edit on the plan.",
+        ],
+      },
+      {
+        heading: "Add furniture",
+        paragraphs: ["The list on the left has the objects that fit the room."],
+        story: "add-furniture",
+        items: [
+          "Click an object in the list.",
+          "Choose its type, color and size, then add it.",
+          "It appears on the plan. Drag it where you want it.",
+        ],
+      },
+      {
+        heading: "Make a photo",
+        paragraphs: ["Turn the 3D room into a realistic photo in the style you choose."],
+        story: "make-photo",
+        items: [
+          "Press Generate photo.",
+          "Choose a style and confirm.",
+          "The photo opens. Download it, change it with AI or share it.",
+        ],
+      },
+      {
+        heading: "Restyle a photo of a real room",
+        paragraphs: ["No 3D needed: upload a picture of your room and see it in a new style."],
+        story: "redesign",
+        items: [
+          "Upload a photo of a real room.",
+          "Choose the room type, a style and a color palette.",
+          "Press Redesign to see the room in the new style.",
+        ],
+      },
+      {
+        heading: "Browse the Gallery",
+        paragraphs: ["Find ideas in the rooms and designs other people shared."],
+        story: "gallery",
+        items: [
+          "Open the Gallery and pick a design.",
+          "See its photos, styles and colors, and like it if you do.",
+        ],
+      },
+      {
         heading: "Do I need an account?",
         paragraphs: ["You can try the Builder as a guest. Rooms you never save are deleted after about a day, so create an account to keep your work and to make photos."],
       },
@@ -60,6 +111,57 @@ export const FAQ: LegalTexts = {
           "Променете: сменете стила или палитрата или преобразете снимката отново, докато ви хареса.",
           "Или започнете от снимка: в Преобразяване качете снимка на истинска стая и я вижте в нов стил.",
           "Групирайте и споделяйте: подредете стаите по етажи, пазете ги в Моите проекти и споделяйте любимите си в Галерията.",
+        ],
+      },
+      {
+        heading: "Изградете стая",
+        paragraphs: ["Започнете от Конструктора: изберете начало, задайте стените и пода и стаята ви се отваря на плана."],
+        story: "build-room",
+        items: [
+          "Изберете как да започнете: Празна, Предложена подредба с врати, прозорци и мебели, или Автоматично.",
+          "Натиснете Напред.",
+          "Задайте стените: размер, височина и цвят.",
+          "Изберете материал и цвят на пода, после отворете стаята.",
+          "Стаята ви е готова за редактиране на плана.",
+        ],
+      },
+      {
+        heading: "Добавете мебели",
+        paragraphs: ["Списъкът вляво съдържа обектите, които подхождат на стаята."],
+        story: "add-furniture",
+        items: [
+          "Щракнете върху обект от списъка.",
+          "Изберете вида, цвета и размера му, после го добавете.",
+          "Появява се на плана. Преместете го, където искате.",
+        ],
+      },
+      {
+        heading: "Направете снимка",
+        paragraphs: ["Превърнете 3D стаята в реалистична снимка в избрания от вас стил."],
+        story: "make-photo",
+        items: [
+          "Натиснете Генерирай снимка.",
+          "Изберете стил и потвърдете.",
+          "Снимката се отваря. Изтеглете я, променете я с ИИ или я споделете.",
+        ],
+      },
+      {
+        heading: "Преобразете снимка на истинска стая",
+        paragraphs: ["Без 3D: качете снимка на стаята си и я вижте в нов стил."],
+        story: "redesign",
+        items: [
+          "Качете снимка на истинска стая.",
+          "Изберете вида стая, стил и цветова палитра.",
+          "Натиснете Преобразяване, за да видите стаята в новия стил.",
+        ],
+      },
+      {
+        heading: "Разгледайте Галерията",
+        paragraphs: ["Намерете идеи в стаите и проектите, споделени от други."],
+        story: "gallery",
+        items: [
+          "Отворете Галерията и изберете проект.",
+          "Вижте снимките, стиловете и цветовете му и го харесайте, ако ви харесва.",
         ],
       },
       {
