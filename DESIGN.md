@@ -70,7 +70,9 @@ Every color, radius and shadow comes from a token. Never write a hex color or a 
   sun-and-moon for System, each in its own colour), and its menu rows carry the same icon in a small tinted tile. A fine terracotta-to-teal line runs along its
   lower edge and its fill is a light card-to-page gradient. On a phone the pages move into a menu (`PhoneMenu`,
   labeled items, the current one in `text-primary`).
-- **Footer:** on every page except the window-filling ones: logo and one line, the `NAV` links, the year.
+- **Footer:** on every page except the window-filling ones: logo and one line, then three link columns with small
+  uppercase headings (the `NAV` pages, About and How it works, Terms and Privacy), the year on a bar below. Links are
+  `text-foreground/75` and turn the accent colour with a sliding underline on hover; an accent line runs along its top edge.
 
 ## 4. Components
 
@@ -143,6 +145,7 @@ for the selected modules. Floor, worktop and wall rows fold independently. Each 
 Plain reading pages (`pages/legal-page.tsx`): a narrow column (`max-w-3xl`), the title with the date above it, an opening
 paragraph, then headed sections of paragraphs and bullet lists in muted text. Their texts are in `features/legal/` in both
 languages; change `LEGAL.updated` when they change. They are linked from the footer's bottom line and under the sign-up form.
+`/faq` (How it works) and `/about` use the same page without the date (`features/info/`); all four are linked from the footer's bottom line.
 
 ## 5c. The floor plan of rooms (`/build?kind=floor`)
 

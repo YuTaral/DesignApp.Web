@@ -22,6 +22,13 @@ try {
 
   step('The footer opens the Privacy Policy, with its sections and a contact address', sections >= 8 && !!await page.$('[data-legal=privacy] a[href^="mailto:"]'), `${sections} sections`)
 
+  await page.click('[data-legal-links] a[href="/faq"]')
+  await page.waitForSelector('[data-legal=faq]')
+  step('The footer opens How it works, with no "updated" date', (await page.$eval('h1', (h) => h.textContent)) === 'How it works' && !(await page.$eval('[data-legal=faq]', (e) => e.textContent)).includes('Updated'))
+  await page.click('[data-legal-links] a[href="/about"]')
+  await page.waitForSelector('[data-legal=about]')
+  step('The footer opens About', (await page.$eval('h1', (h) => h.textContent)) === 'About DesignApp')
+
   await page.goto(`${WEB}/sign-up`, { waitUntil: 'networkidle0' })
   step('A new account needs the terms accepted: the button and Google stay off until the box is ticked', await page.$eval('form button[type=submit]', (b) => b.disabled))
   await page.click('[data-agree-terms]')
@@ -31,9 +38,9 @@ try {
   await page.goto(`${WEB}/sign-up`, { waitUntil: 'networkidle0' })
   step('Sign-up links both pages', !!await page.$('[data-sign-up-terms] a[href="/terms"]') && !!await page.$('[data-sign-up-terms] a[href="/privacy"]'))
   await page.evaluate(() => localStorage.setItem('designapp-language', 'bg'))
-  await page.goto(`${WEB}/privacy`, { waitUntil: 'networkidle0' })
+  await page.goto(`${WEB}/faq`, { waitUntil: 'networkidle0' })
   await sleep(300)
-  step('The pages are in Bulgarian too', (await page.$eval('h1', (h) => h.textContent)) === 'Политика за поверителност')
+  step('The pages are in Bulgarian too', (await page.$eval('h1', (h) => h.textContent)) === 'Как работи')
   await page.setViewport({ width: 390, height: 844 })
   await sleep(300)
   step('They fit a phone', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))

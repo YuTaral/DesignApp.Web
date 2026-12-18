@@ -7,16 +7,17 @@ import { getLanguage, t } from "@/lib/i18n"
  * A legal page (Terms of Use, Privacy Policy): its title, when it last changed, an opening paragraph, then its sections,
  * with the contact address at the end.
  * @param props.texts - The page in each language.
- * @param props.name - The page's name for tests and links (`terms` or `privacy`).
+ * @param props.name - The page's name for tests and links (`terms`, `privacy`, `faq` or `about`).
+ * @param props.dated - Whether to show when the text last changed (the legal pages do).
  */
-export function LegalPage({ texts, name }: { texts: LegalTexts; name: string }) {
+export function LegalPage({ texts, name, dated = true }: { texts: LegalTexts; name: string; dated?: boolean }) {
   const language = getLanguage()
   const doc = texts[language]
   const updated = new Intl.DateTimeFormat(language, { dateStyle: "long" }).format(new Date(LEGAL.updated))
 
   return (
     <Page className="max-w-3xl" data-legal={name}>
-      <PageTitle title={doc.title} description={doc.intro} eyebrow={t("legal.updated", { date: updated })} />
+      <PageTitle title={doc.title} description={doc.intro} eyebrow={dated ? t("legal.updated", { date: updated }) : undefined} />
       <div className="mt-10 space-y-8">
         {doc.sections.map((section) => (
           <section key={section.heading} className="space-y-3">

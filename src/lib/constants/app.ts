@@ -112,6 +112,9 @@ export const ROUTES = {
   /** The legal pages: the Terms of Use and the Privacy Policy. */
   terms: "/terms",
   privacy: "/privacy",
+  /** How it works and the questions people ask, and the About page. */
+  faq: "/faq",
+  about: "/about",
 } as const
 
 /**

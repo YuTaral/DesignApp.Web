@@ -116,32 +116,68 @@ function PhoneMenu() {
 /** The year in the footer's copyright line, read once when the app loads. */
 const year = new Date().getFullYear()
 
-/** The bottom of the page: the logo and what the app does, the main pages, and the year. */
+/** Style of the footer's links: readable at rest, the accent colour with a sliding underline on hover. */
+const footerLinkClass =
+  "group/link relative w-fit text-sm text-foreground/75 transition-colors hover:text-primary focus-visible:text-primary focus-visible:outline-none after:absolute after:inset-x-0 after:-bottom-0.5 after:h-px after:origin-left after:scale-x-0 after:bg-primary after:transition-transform after:duration-300 hover:after:scale-x-100 focus-visible:after:scale-x-100"
+
+/** The footer's link columns besides the main pages: what DesignApp is, and the legal pages. */
+const FOOTER_COLUMNS = [
+  {
+    heading: "footer.about",
+    links: [
+      { to: ROUTES.about, label: "nav.about" },
+      { to: ROUTES.faq, label: "nav.faq" },
+    ],
+  },
+  {
+    heading: "footer.legal",
+    links: [
+      { to: ROUTES.terms, label: "nav.terms" },
+      { to: ROUTES.privacy, label: "nav.privacy" },
+    ],
+  },
+] as const satisfies readonly { heading: MessageKey; links: readonly { to: string; label: MessageKey }[] }[]
+
+/** A footer column: a small heading over a list of links. */
+function FooterColumn({ heading, label, children }: { heading: string; label: string; children: React.ReactNode }) {
+  return (
+    <nav aria-label={label} className="flex flex-col gap-3" data-legal-links>
+      <p className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">{heading}</p>
+      <div className="flex flex-col gap-2.5">{children}</div>
+    </nav>
+  )
+}
+
+/** The bottom of the page: the logo and what the app does, three columns of links (pages, about, legal), and the year. */
 function Footer() {
   return (
-    <footer className="mt-16 border-t bg-card/40">
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-10 sm:flex-row sm:items-start sm:justify-between sm:px-6">
-        <div className="max-w-xs space-y-2">
+    <footer className="relative mt-16 border-t bg-gradient-to-b from-card/60 to-card/20">
+      {/* The header's accent line, mirrored along the footer's top edge. */}
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 -top-px h-px bg-gradient-to-r from-teal/45 via-primary/45 to-primary/0" />
+      <div className="mx-auto grid w-full max-w-6xl grid-cols-2 gap-x-6 gap-y-10 px-4 py-12 sm:px-6 md:grid-cols-[1.6fr_1fr_1fr_1fr]">
+        <div className="col-span-2 max-w-xs space-y-3 md:col-span-1">
           <Logo />
           <p className="text-sm text-pretty text-muted-foreground">{t("footer.tagline")}</p>
         </div>
-        <nav aria-label={t("nav.footer")} className="grid grid-cols-2 gap-x-10 gap-y-2 text-sm">
+        <FooterColumn heading={t("footer.explore")} label={t("nav.footer")}>
           {NAV.map(({ to, label }) => (
-            <Link key={to} to={to} search={{}} className="text-muted-foreground transition-colors hover:text-foreground">
+            <Link key={to} to={to} search={{}} className={footerLinkClass}>
               {t(label)}
             </Link>
           ))}
-        </nav>
+        </FooterColumn>
+        {FOOTER_COLUMNS.map(({ heading, links }) => (
+          <FooterColumn key={heading} heading={t(heading)} label={t(heading)}>
+            {links.map(({ to, label }) => (
+              <Link key={to} to={to} className={footerLinkClass}>
+                {t(label)}
+              </Link>
+            ))}
+          </FooterColumn>
+        ))}
       </div>
-      <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 pb-8 text-xs text-muted-foreground sm:px-6">
-        <p>© {year} DesignApp</p>
-        <nav aria-label={t("nav.legal")} className="flex gap-x-4" data-legal-links>
-          {[{ to: ROUTES.terms, label: "nav.terms" }, { to: ROUTES.privacy, label: "nav.privacy" }].map(({ to, label }) => (
-            <Link key={to} to={to} className="transition-colors hover:text-foreground">
-              {t(label as MessageKey)}
-            </Link>
-          ))}
-        </nav>
+      <div className="border-t">
+        <p className="mx-auto w-full max-w-6xl px-4 py-5 text-xs text-muted-foreground sm:px-6">© {year} DesignApp</p>
       </div>
     </footer>
   )

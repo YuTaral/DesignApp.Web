@@ -6,6 +6,8 @@ import { EmptyState } from "@/components/empty-state"
 import { Button } from "@/components/ui/button"
 import { HomePage } from "@/pages/home-page"
 import { LegalPage } from "@/pages/legal-page"
+import { ABOUT } from "@/features/info/about"
+import { FAQ } from "@/features/info/faq"
 import { PRIVACY } from "@/features/legal/privacy"
 import { TERMS } from "@/features/legal/terms"
 import { BUILD_KIND, BUILD_STEP, GALLERY, GALLERY_KIND, GALLERY_SORT, LAYOUT, isEnumValue, MESSAGES, PHOTO_STYLE, ROOM_TYPE, ROUTES } from "@/lib/constants"
@@ -267,6 +269,8 @@ const routeTree = rootRoute.addChildren([
   }),
   signInRoute,
   signUpRoute,
+  createRoute({ getParentRoute: () => rootRoute, path: ROUTES.faq, head: () => title("title.faq"), component: () => <LegalPage texts={FAQ} name="faq" dated={false} /> }),
+  createRoute({ getParentRoute: () => rootRoute, path: ROUTES.about, head: () => title("title.about"), component: () => <LegalPage texts={ABOUT} name="about" dated={false} /> }),
   createRoute({ getParentRoute: () => rootRoute, path: ROUTES.terms, head: () => title("title.terms"), component: () => <LegalPage texts={TERMS} name="terms" /> }),
   createRoute({ getParentRoute: () => rootRoute, path: ROUTES.privacy, head: () => title("title.privacy"), component: () => <LegalPage texts={PRIVACY} name="privacy" /> }),
   createRoute({ getParentRoute: () => rootRoute, path: ROUTES.forgotPassword, head: () => title("title.forgotPassword"), component: ForgotPasswordPage }),
