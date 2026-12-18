@@ -15,11 +15,19 @@ const dimensions: Record<RoomType, [width: number, length: number, height: numbe
 }
 
 type Floor = { type: FloorType; color: string }
-const limestone: Floor = { type: FLOOR_TYPE.Tiles, color: "#E8E2D6" }
-const graphite: Floor = { type: FLOOR_TYPE.Tiles, color: "#5A5A5A" }
-const wool: Floor = { type: FLOOR_TYPE.Carpet, color: "#C8C8C8" }
-const floors: Partial<Record<RoomType, Floor>> = {
-  Bathroom: graphite, Laundry: graphite, Bedroom: wool, KidsRoom: wool, WalkInCloset: wool,
+
+/** The floor each room type starts with (the bathroom keeps graphite tiles). */
+const floors: Record<RoomType, Floor> = {
+  LivingRoom: { type: FLOOR_TYPE.Parquet, color: "#6B4A2E" },
+  Bedroom: { type: FLOOR_TYPE.Carpet, color: "#8A8580" },
+  Kitchen: { type: FLOOR_TYPE.Tiles, color: "#A9A9A9" },
+  Bathroom: { type: FLOOR_TYPE.Tiles, color: "#5A5A5A" },
+  DiningRoom: { type: FLOOR_TYPE.Parquet, color: "#C9A27E" },
+  HomeOffice: { type: FLOOR_TYPE.Parquet, color: "#C9A27E" },
+  KidsRoom: { type: FLOOR_TYPE.Carpet, color: "#C9A27E" },
+  Hallway: { type: FLOOR_TYPE.Parquet, color: "#C9A27E" },
+  Laundry: { type: FLOOR_TYPE.Tiles, color: "#C9A27E" },
+  WalkInCloset: { type: FLOOR_TYPE.Parquet, color: "#C9A27E" },
 }
 
 export type RoomMeasurements = { width: number; length: number; height: number }
@@ -28,5 +36,5 @@ export type RoomMeasurements = { width: number; length: number; height: number }
 export function starterRoom(type: RoomType, edits: Partial<RoomMeasurements> = {}) {
   const [width, length, height] = dimensions[type]
 
-  return { walls: { width, length, height, ...edits }, floor: floors[type] ?? limestone }
+  return { walls: { width, length, height, ...edits }, floor: floors[type] }
 }

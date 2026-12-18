@@ -24,4 +24,13 @@ describe("New room presets", () => {
     expect(laundry.floor.type).toBe(FLOOR_TYPE.Tiles)
     expect(starterRoom(ROOM_TYPE.Bedroom).floor.type).toBe(FLOOR_TYPE.Carpet)
   })
+
+  it("starts each room type on its own floor", () => {
+    const floors = Object.values(ROOM_TYPE).map((type) => `${type} ${starterRoom(type).floor.type} ${starterRoom(type).floor.color}`)
+
+    expect(floors).toEqual([
+      "LivingRoom Parquet #6B4A2E", "Bedroom Carpet #8A8580", "Kitchen Tiles #A9A9A9", "Bathroom Tiles #5A5A5A", "DiningRoom Parquet #C9A27E",
+      "HomeOffice Parquet #C9A27E", "KidsRoom Carpet #C9A27E", "Hallway Parquet #C9A27E", "Laundry Tiles #C9A27E", "WalkInCloset Parquet #C9A27E",
+    ])
+  })
 })

@@ -122,13 +122,13 @@ function Tile({ entry, big, index }: { entry: GalleryEntry; big: boolean; index:
       </span>
       <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 p-4 text-white">
         <div className="min-w-0">
-          <Link {...link} className={"block truncate font-medium outline-none after:absolute after:inset-0 after:content-[''] focus-visible:after:ring-3 focus-visible:after:ring-ring/60 focus-visible:after:rounded-2xl " + (big ? "text-lg sm:text-xl" : "text-sm")}>
-            {entry.title}
-          </Link>
+          <p className={"truncate font-medium " + (big ? "text-lg sm:text-xl" : "text-sm")}>{entry.title}</p>
           <p className="truncate text-xs text-white/75">{detail}</p>
         </div>
         <ArrowRightIcon className="size-4 shrink-0 -translate-x-1 opacity-0 transition-all duration-300 group-hover:translate-x-0 group-hover:opacity-100 motion-reduce:transition-none" aria-hidden />
       </div>
+      {/* Over the whole tile, the picture included: a link stretched from the name would stop at the name's own box. */}
+      <Link {...link} aria-label={entry.title} className="absolute inset-0 rounded-2xl outline-none focus-visible:ring-3 focus-visible:ring-ring/60 focus-visible:ring-inset" />
     </motion.li>
   )
 }
