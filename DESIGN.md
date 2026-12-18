@@ -154,6 +154,12 @@ re-made when the screens they show change. A section with a `story` shows the wa
 
 ## 5c. The floor plan of rooms (`/build?kind=floor`)
 
+**New floor:** "New floor" (the empty state and the tab bar) opens a dialog (`new-floor-dialog.tsx`) like the room builder's
+start: the name, a home (1-bedroom, studio, 2-bedroom, family, or empty), one color style for all its rooms (walls, parquet,
+tiles for the kitchen, bathroom and laundry) and Suggested layout or Empty. It builds each room in the design, lays them out
+touching in rows and opens the floor. A room is on its floor as soon as it is placed, photographed or not; a room with no
+photo opens in the Builder when clicked. The colors can be changed by hand under "Customize colors" (collapsed by default); the starting layout is Suggested layout, Doors and windows only (the furniture is dropped) or Empty (no doors either). The homes, styles, door links and floor templates are `FLOOR_HOMES`, `FLOOR_STYLES`, `FLOOR_LINKS` and `FLOOR_PLANS`: each home has a hand-made plan with the hallway in the middle, its far end at the bottom (the front door), rooms that share a door sharing a wall and every window on an outer wall (`floor-starter.ts`); then each room's own door and the windows that now look into another room are removed and a door is put in both rooms of every link, on the shared wall where the furniture leaves room, plus the front door on an outer wall of the entry room (`floor-doors.ts`).
+
 Floors belong to a design (Design → floors → rooms) and need an account: a guest gets a sign-in card. Above the floor
 tabs, the design dropdown picks the design; "New design" makes an empty one. A design's page (`/designs/$id?floor=`)
 edits its floors in place, with the same tabs, plan and room list as the Builder (`features/floors/floor-section.tsx`),
@@ -182,7 +188,7 @@ wall; the chosen room has a `primary` outline, overlapping rooms a `destructive`
 and Take off floor buttons sit under the list.
 A Plan | Orbit switch (`components/mode-toggle.tsx`, as the 3D view's Photo | Orbit) above the plan shows the floor's rooms
 together in 3D, a cutaway turned and zoomed like a room's Orbit; it appears once the floor has a room.
-Orbit also moves sideways (Move left / Move right buttons, Shift + arrows, right-drag or two fingers; it stops at the
+Orbit also walks forward and back (Move forward / Move back buttons, the Up and Down arrows; Shift + Up/Down tilts), and "Walk inside the room" (footprints button) puts the view at eye height in the marked room (or where the orbit looks) so the arrows walk, turn and look around in it; Reset view comes back out. Entering Orbit holds the app with the global loader until the 3D scene is built and moves sideways (Move left / Move right buttons, Shift + Left/Right, right-drag or two fingers; it stops at the
 floor's edge), and choosing a room in the list marks its footprint on the floor for 2.5 s (a pulsing outline and fill on
 an overlay canvas); choosing another room restarts it.
 

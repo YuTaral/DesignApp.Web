@@ -1,5 +1,5 @@
-import { useRef, useState } from "react"
-import { Link } from "@tanstack/react-router"
+import { useEffect, useRef, useState } from "react"
+import { Link, useNavigate } from "@tanstack/react-router"
 import { BoxIcon, ImageIcon, PlusIcon, RotateCwIcon, XIcon } from "lucide-react"
 
 import { ModeToggle } from "@/components/mode-toggle"
@@ -15,6 +15,7 @@ import { FloorCanvas } from "./floor-canvas"
 import { placedOnFloor, stackBases, stairwells } from "./floor-geometry"
 import { FloorPhotosDialog } from "./floor-photos-dialog"
 import type { Floor, FloorPlace } from "./types"
+import { useBusyWhile } from "@/stores/busy-store"
 import { t } from "@/lib/i18n"
 
 /** How a floor is shown: its plan, to arrange the rooms, or in 3D. */
@@ -37,12 +38,13 @@ const SCOPES = [
  */
 export function FloorEditor({ floor, floors, onOpen }: { floor: Floor; floors: Floor[]; onOpen?: (planId: string) => void }) {
   const summaries = usePlanSummaries(true)
-  // A room is on the floor once it has a photo; until then it is kept, unseen.
+  const navigate = useNavigate()
+  // A room is on the floor as soon as it is placed on it, photographed or not.
   const photographed = new Set(summaries.data?.filter((plan) => plan.photos > 0).map((plan) => plan.id))
   // The design's floors, bottom to top: each is a level, and a staircase on one comes up through the next.
   const stack = floors.filter((other) => other.designId === floor.designId)
   const level = Math.max(0, stack.findIndex((other) => other.id === floor.id))
-  const placesOn = (other: Floor) => other.rooms.filter((room) => photographed.has(room.planId))
+  const placesOn = (other: Floor) => other.rooms
   const places = placesOn(floor)
   const { plans, loading } = useFloorPlans([...new Set(stack.flatMap((other) => placesOn(other).map((room) => room.planId)))])
   const save = useSaveFloor()
@@ -53,6 +55,24 @@ export function FloorEditor({ floor, floors, onOpen }: { floor: Floor; floors: F
   const [wanted, setView] = useState<(typeof VIEWS)[number]["id"]>("plan")
   const [scope, setScope] = useState<(typeof SCOPES)[number]["id"]>("one")
   const pose = useRef<OrbitPose | null>(null)
+  const [switching, setSwitching] = useState(false)
+  const [switched, setSwitched] = useState(false)
+
+  useBusyWhile(switching)
+
+  // Once the new scene has been drawn, the loader lets go.
+  useEffect(() => {
+    if (!switched) {
+      return
+    }
+
+    const done = requestAnimationFrame(() => {
+      setSwitching(false)
+      setSwitched(false)
+    })
+
+    return () => cancelAnimationFrame(done)
+  }, [switched, scope])
   /** A floor's rooms that have loaded, each with its place. */
   const roomsOn = (other: Floor) =>
     placesOn(other).flatMap((place) => {
@@ -62,12 +82,17 @@ export function FloorEditor({ floor, floors, onOpen }: { floor: Floor; floors: F
     })
   const rooms = roomsOn(floor)
   const wells = level > 0 ? stairwells(roomsOn(stack[level - 1])) : []
-  const picked = rooms.find((room) => room.plan.id === chosen)
-  const full = floor.rooms.length >= LIMITS.floor.rooms
-  const look = onOpen ?? setLooking
   // An empty floor has nothing to see in 3D.
   const view = rooms.length > 0 ? wanted : "plan"
   const stacked = view === "orbit" && scope === "all" && stack.length > 1
+  // The rooms listed under the view: this floor's, or, in the Orbit of all floors, every floor's grouped by floor.
+  const groups = stacked ? stack.map((other) => ({ floor: other, rooms: roomsOn(other) })).filter((group) => group.rooms.length > 0) : [{ floor, rooms }]
+  const owned = groups.flatMap((group) => group.rooms.map((room) => ({ ...room, floor: group.floor })))
+  const picked = owned.find((room) => room.plan.id === chosen)
+  const full = floor.rooms.length >= LIMITS.floor.rooms
+  const showPhotos = onOpen ?? setLooking
+  // A room with no photo yet opens in the Builder instead.
+  const look = (planId: string) => (photographed.has(planId) ? showPhotos(planId) : void navigate({ to: ROUTES.plan, params: { planId } }))
 
   /** The rooms the Orbit shows: this floor's, or every floor's, each floor on top of the one below with its stairwell cut in its floor. */
   const orbitRooms = () => {
@@ -95,21 +120,38 @@ export function FloorEditor({ floor, floors, onOpen }: { floor: Floor; floors: F
     return total + Math.abs(twice) / 2 / 10_000
   }, 0)
 
-  /** Saves the floor with these places. */
-  const keep = (places: FloorPlace[]) => save.mutate({ id: floor.id, name: floor.name, rooms: places })
+  /** Saves a floor with these places. */
+  const keep = (on: Floor, places: FloorPlace[]) => save.mutate({ id: on.id, name: on.name, rooms: places })
 
   /** Moves a room to its new place. */
-  const place = (next: FloorPlace) => keep(floor.rooms.map((room) => (room.planId === next.planId ? next : room)))
+  const place = (on: Floor, next: FloorPlace) => keep(on, on.rooms.map((room) => (room.planId === next.planId ? next : room)))
+
+  /** Switches between this floor and all floors: the page is held by the loader while the 3D scene is rebuilt. */
+  const pickScope = (next: (typeof SCOPES)[number]["id"]) => {
+    if (next === scope) {
+      return
+    }
+
+    setSwitching(true)
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        setScope(next)
+        setChosen(null)
+        setSwitched(true)
+      })
+    })
+  }
 
   return (
     <div className="motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-300" data-floor={floor.id}>
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_16rem]">
+        <div className="min-w-0 space-y-3">
         <div className="relative flex h-[60dvh] min-h-80 flex-col overflow-hidden rounded-2xl border bg-muted/40 shadow-soft">
           {rooms.length > 0 && (
             <div className="flex flex-wrap justify-center gap-2 px-2 pt-2 [&>div]:mx-0">
               <ModeToggle label={t("photos.floorView")} modes={VIEWS.map(({ id, name }) => ({ id, name: t(name) }))} value={view} onPick={setView} data="floor-view" />
               {view === "orbit" && stack.length > 1 && (
-                <ModeToggle label={t("photos.floorsShown")} modes={SCOPES.map(({ id, name }) => ({ id, name: t(name) }))} value={scope} onPick={setScope} data="floor-scope" />
+                <ModeToggle label={t("photos.floorsShown")} modes={SCOPES.map(({ id, name }) => ({ id, name: t(name) }))} value={scope} onPick={pickScope} data="floor-scope" />
               )}
             </div>
           )}
@@ -117,11 +159,11 @@ export function FloorEditor({ floor, floors, onOpen }: { floor: Floor; floors: F
             <Skeleton className="size-full" />
           ) : view === "orbit" ? (
             <div className="min-h-0 flex-1 pt-1" data-floor-orbit>
-              <OrbitView subject={orbitRooms()} pose={pose} marked={stacked ? null : chosen} />
+              <OrbitView subject={orbitRooms()} pose={pose} marked={chosen} />
             </div>
           ) : (
             <div className="relative min-h-0 flex-1">
-              <FloorCanvas floorId={floor.id} name={floor.name} rooms={rooms} chosen={chosen} onChoose={setChosen} onPlace={place} onOpen={onOpen} stairwells={wells} />
+              <FloorCanvas floorId={floor.id} name={floor.name} rooms={rooms} chosen={chosen} onChoose={setChosen} onPlace={(next) => place(floor, next)} onOpen={onOpen} stairwells={wells} />
               {places.length === 0 && (
                 <p className="pointer-events-none absolute inset-0 grid place-items-center p-6 text-center text-sm text-muted-foreground" data-floor-empty>
                   {t("photos.noRoomsHereYet")}
@@ -131,7 +173,36 @@ export function FloorEditor({ floor, floors, onOpen }: { floor: Floor; floors: F
           )}
         </div>
 
-        <aside aria-label={t("photos.roomsOnThisFloor")} className="space-y-3 rounded-2xl border bg-card p-4 shadow-soft">
+        {rooms.length > 0 && (
+          <div className="space-y-3" data-floor-room-list>
+            {groups.map((group) => (
+              <section key={group.floor.id} aria-label={stacked ? group.floor.name : t("photos.roomsOnThisFloor")} className="space-y-1.5" data-floor-group={group.floor.id}>
+                {stacked && <h3 className="font-sans text-xs font-semibold tracking-normal text-muted-foreground">{group.floor.name}</h3>}
+                <ul className="flex flex-wrap gap-2">
+                  {group.rooms.map(({ plan }) => (
+                    <li key={plan.id} className="min-w-0 max-w-full">
+                      <button
+                        type="button"
+                        aria-pressed={chosen === plan.id}
+                        className="max-w-full truncate rounded-full border bg-card px-3 py-1.5 text-left text-sm outline-none transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 aria-pressed:border-primary aria-pressed:bg-accent aria-pressed:text-accent-foreground"
+                        data-floor-list-room={plan.id}
+                        onClick={() => setChosen(chosen === plan.id ? null : plan.id)}
+                      >
+                        <span className="flex items-center gap-2">
+                          <RoomTypeDot type={plan.roomType} />
+                          <span className="truncate">{plan.name || ROOM_TYPE_NAMES[plan.roomType]}</span>
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ))}
+          </div>
+        )}
+        </div>
+
+        <aside aria-label={t("photos.roomsOnThisFloor")} className="space-y-3 rounded-2xl border bg-card p-4 shadow-soft lg:sticky lg:top-20">
           <h2 className="font-sans text-sm font-semibold tracking-normal">
             Rooms ({rooms.length}){rooms.length > 0 && <span className="font-normal text-muted-foreground tabular-nums"> · {Math.round(area * 10) / 10} m²</span>}
           </h2>
@@ -153,31 +224,15 @@ export function FloorEditor({ floor, floors, onOpen }: { floor: Floor; floors: F
               {t("photos.addABuiltRoom")}
             </Button>
           </div>
-          <ul className="space-y-1.5">
-            {rooms.map(({ plan }) => (
-              <li key={plan.id}>
-                <button
-                  type="button"
-                  aria-pressed={chosen === plan.id}
-                  className="w-full truncate rounded-lg border px-3 py-2 text-left text-sm outline-none transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 aria-pressed:border-primary aria-pressed:bg-accent aria-pressed:text-accent-foreground"
-                  data-floor-list-room={plan.id}
-                  onClick={() => setChosen(chosen === plan.id ? null : plan.id)}
-                >
-                  <span className="flex items-center gap-2">
-                    <RoomTypeDot type={plan.roomType} />
-                    <span className="truncate">{plan.name || ROOM_TYPE_NAMES[plan.roomType]}</span>
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
           {picked ? (
             <div className="flex flex-col gap-2 border-t pt-3" data-floor-room-actions>
-              <Button size="sm" onClick={() => look(picked.plan.id)} data-view-floor-photos>
-                <ImageIcon data-icon="inline-start" />
-                {t("photos.viewPhotos")}
-              </Button>
-              <Button variant="outline" size="sm" onClick={() => place({ ...picked.place, turn: (picked.place.turn + 90) % 360 })} data-turn-room>
+              {photographed.has(picked.plan.id) && (
+                <Button size="sm" onClick={() => look(picked.plan.id)} data-view-floor-photos>
+                  <ImageIcon data-icon="inline-start" />
+                  {t("photos.viewPhotos")}
+                </Button>
+              )}
+              <Button variant="outline" size="sm" onClick={() => place(picked.floor, { ...picked.place, turn: (picked.place.turn + 90) % 360 })} data-turn-room>
                 <RotateCwIcon data-icon="inline-start" />
                 {t("photos.turn")}
               </Button>
@@ -193,7 +248,7 @@ export function FloorEditor({ floor, floors, onOpen }: { floor: Floor; floors: F
                 data-take-off-floor
                 onClick={() => {
                   setChosen(null)
-                  keep(floor.rooms.filter((room) => room.planId !== picked.plan.id))
+                  keep(picked.floor, picked.floor.rooms.filter((room) => room.planId !== picked.plan.id))
                 }}
               >
                 <XIcon data-icon="inline-start" />

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react"
+import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react"
 
 import { ZoomButtons } from "@/components/zoom-buttons"
 import { useViewZoom, type Frame } from "@/features/builder/hooks/use-view-zoom"
@@ -44,6 +44,7 @@ export function FloorCanvas({
   stairwells?: Box[]
 }) {
   const svgRef = useRef<SVGSVGElement>(null)
+  const blurId = `floor-blur-${useId().replace(/:/g, "")}`
   const [drag, setDrag] = useState<Drag | null>(null)
   // The drawing's size on the screen, so names are written at the same size on every screen.
   const [size, setSize] = useState({ width: 0, height: 0 })
@@ -162,6 +163,11 @@ export function FloorCanvas({
         onPointerUp={(event) => zoom.endOn(event, end, () => onChoose(null))}
         onPointerCancel={(event) => zoom.endOn(event, end)}
       >
+        <defs>
+          <filter id={blurId} x="-10%" y="-10%" width="120%" height="120%">
+            <feGaussianBlur stdDeviation={FLOOR_PLAN.blur} />
+          </filter>
+        </defs>
         {shown.map(({ plan, place }) => (
           <FloorRoom
             key={plan.id}
@@ -169,6 +175,8 @@ export function FloorCanvas({
             place={place}
             chosen={chosen === plan.id}
             overlaps={overlaps.has(plan.id)}
+            dimmed={chosen !== null && chosen !== plan.id}
+            blur={blurId}
             text={text}
             onDown={(event) => start(event, place)}
           />

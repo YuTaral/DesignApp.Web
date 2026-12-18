@@ -22,6 +22,8 @@ const ignore = () => undefined
  * @param props.place - Where it is.
  * @param props.chosen - Whether it is selected.
  * @param props.overlaps - Whether it overlaps another room (outlined in red).
+ * @param props.dimmed - Whether another room is selected, so this one fades back and blurs.
+ * @param props.blur - The id of the SVG blur filter a dimmed room gets.
  * @param props.text - The label size, in centimetres.
  * @param props.onDown - A pointer went down on it.
  */
@@ -30,6 +32,8 @@ export function FloorRoom({
   place,
   chosen,
   overlaps,
+  dimmed = false,
+  blur,
   text,
   onDown,
 }: {
@@ -37,6 +41,9 @@ export function FloorRoom({
   place: FloorPlace
   chosen: boolean
   overlaps: boolean
+  /** Whether another room is selected, so this one fades back. */
+  dimmed?: boolean
+  blur?: string
   text: number
   onDown: (event: ReactPointerEvent) => void
 }) {
@@ -54,7 +61,7 @@ export function FloorRoom({
   const openings = items.filter(({ item }) => item.shape === ITEM_SHAPE.Door || item.shape === ITEM_SHAPE.Window)
 
   return (
-    <g className="cursor-move" data-floor-room={plan.id} data-chosen={chosen || undefined} data-overlaps={overlaps || undefined} onPointerDown={onDown}>
+    <g className={cn("cursor-move motion-safe:transition-opacity motion-safe:duration-200", dimmed && "opacity-60")} filter={dimmed && blur ? `url(#${blur})` : undefined} data-floor-room={plan.id} data-chosen={chosen || undefined} data-overlaps={overlaps || undefined} onPointerDown={onDown}>
       {tiled && (
         <defs>
           <pattern id={pattern} width={FLOOR_TILE_CM} height={FLOOR_TILE_CM} patternUnits="userSpaceOnUse">
@@ -69,8 +76,8 @@ export function FloorRoom({
         <polygon
           points={floor}
           fill={tiled ? `url(#${pattern})` : plan.floorColor}
-          strokeWidth={chosen || overlaps ? 8 : 0}
-          className={cn(overlaps ? "stroke-destructive" : "stroke-primary")}
+          strokeWidth={overlaps ? 8 : 0}
+          className="stroke-destructive"
         />
         <g className="pointer-events-none">
           {furniture.map(({ item, index }) => (

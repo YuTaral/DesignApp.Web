@@ -82,7 +82,7 @@ export function FloorBar({
           )
         }
       />
-      <Button variant="ghost" size="sm" className={cn(LIVELY, "text-primary hover:bg-accent hover:text-primary")} once disabled={creating} onClick={onNew} data-new-floor>
+      <Button variant="ghost" size="sm" className={cn(LIVELY, "text-primary hover:bg-accent hover:text-primary")} disabled={creating} onClick={onNew} data-new-floor>
         <PlusIcon data-icon="inline-start" className="motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:rotate-90" />
         {t("photos.newFloor")}
       </Button>

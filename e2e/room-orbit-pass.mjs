@@ -111,8 +111,10 @@ try {
   await page.mouse.up()
   assert.notEqual(await picture(orbit), initial)
   await page.focus(orbit)
+  await page.keyboard.down('Shift')
   await page.keyboard.press('ArrowUp')
   await page.keyboard.press('ArrowUp')
+  await page.keyboard.up('Shift')
   await page.keyboard.press('+')
   const rotated = await picture(orbit)
 
@@ -227,7 +229,9 @@ try {
 
   for (let step = 0; step < 5; step++) {
     await page.focus(orbit)
+    await page.keyboard.down('Shift')
     await page.keyboard.press('ArrowUp')
+    await page.keyboard.up('Shift')
   }
 
   assert.notEqual(await picture(orbit), furnishedStart)

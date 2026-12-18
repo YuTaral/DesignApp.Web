@@ -63,6 +63,9 @@ try {
   await page.type('[data-new-design-dialog] input', 'Sea view flat')
   await click('[data-new-design-save]')
   await click('[data-new-floor]')
+  await page.waitForSelector('[data-new-floor-dialog]')
+  await click('[data-floor-home=empty]')
+  await click('[data-new-floor-create]')
   await page.waitForSelector('[data-floor-canvas]')
   const made = await floors()
 
@@ -159,6 +162,9 @@ try {
   await new Promise((resolve) => setTimeout(resolve, 800))
   step('A floor is renamed', (await floors())[0].name === 'Downstairs')
   await click('[data-new-floor]')
+  await page.waitForSelector('[data-new-floor-dialog]')
+  await click('[data-floor-home=empty]')
+  await click('[data-new-floor-create]')
   await until(page, () => document.querySelector('[data-pill-tab][aria-selected=true]')?.textContent === 'Floor 2', { label: 'second floor' })
   const [down, up] = await floors()
   const twice = await api('POST', `/api/floors/${up.id}/rooms`, { planId: built.id })
@@ -236,6 +242,30 @@ try {
   // 12. Deleting a design takes its floors with it.
   await api('DELETE', `/api/designs/${other.id}`)
   step("A deleted design's floors are gone", (await floors()).every((f) => f.designId === designId))
+
+  // 13. A new floor can start as a whole home: its rooms in one color style, placed side by side and shown at once.
+  const house = (await api('POST', '/api/designs', { name: 'Starter home' })).body
+
+  await page.goto(`${WEB}/build?kind=floor&design=${house.id}`, { waitUntil: 'networkidle0' })
+  await click('[data-new-floor]')
+  await page.waitForSelector('[data-new-floor-dialog]')
+  step('The new floor asks for a home, with a one-bedroom apartment first', await page.$eval('[data-floor-home=oneBed]', (e) => e.getAttribute('aria-checked') === 'true'))
+  await click('[data-floor-style=sage]')
+  await click('[data-new-floor-create]')
+  await page.waitForSelector('[data-floor-list-room]', { timeout: 90000 })
+
+  const starter = (await floors()).find((f) => f.designId === house.id)
+  const rooms = await Promise.all(starter.rooms.map(async (place) => (await api('GET', `/api/plans/${place.planId}`)).body))
+  const listed = await page.$$eval('[data-floor-list-room]', (els) => els.length)
+
+  step('A starter floor has the home\'s five rooms, listed and on the plan', starter.rooms.length === 5 && listed === 5 && !(await page.$('[data-floor-empty]')), `${starter.rooms.length} rooms, ${listed} listed`)
+  step('Its rooms share one wall color and are furnished, with tiles in the kitchen and bathroom',
+    new Set(rooms.map((r) => r.wallColor)).size === 1 && rooms.every((r) => r.items.length > 0) &&
+    rooms.filter((r) => r.floorType === 'Tiles').map((r) => r.roomType).sort().join() === 'Bathroom,Kitchen', rooms.map((r) => r.wallColor)[0])
+  const doorsOf = (room) => room.items.filter((i) => i.shape === 'Door').length
+  const [bedroom, bathroom] = [rooms.findIndex((r) => r.roomType === 'Bedroom'), rooms.findIndex((r) => r.roomType === 'Bathroom')]
+
+  step('Every room has a door, and the bathroom has two (hallway and bedroom)', rooms.every((r) => doorsOf(r) >= 1) && doorsOf(rooms[bathroom]) >= 2 && doorsOf(rooms[bedroom]) >= 2, rooms.map(doorsOf).join())
 } catch (error) {
   step('The pass ran to the end', false, error.message)
   await shot('floor-failed')

@@ -132,7 +132,7 @@ export const BUILDER = {
    * the angle it is first seen from (radians: up from straight down, and round from the front), how much room it is
    * given in the picture, and how near and far it can be zoomed (shares of the distance that fits it).
    */
-  orbit: { fov: 40, azimuth: 0.65, polar: 0.9, minPolar: 0.02, maxPolar: 1.48, margin: 1.12, minZoom: 0.7, maxZoom: 4.5, zoomStep: 1.2, turn: Math.PI / 12, maxPixelRatio: 1.5, panStep: 0.15, markMs: 2500, markPulses: 3 },
+  orbit: { fov: 40, azimuth: 0.65, polar: 0.9, minPolar: 0.02, maxPolar: 1.48, margin: 1.12, minZoom: 0.7, maxZoom: 4.5, zoomStep: 1.2, turn: Math.PI / 12, maxPixelRatio: 1.5, panStep: 0.15, eyeHeight: 1.6, stride: 0.4, lookDistance: 0.05, insideMinPolar: 0.5, insideMaxPolar: 2.6, cornerInset: 0.7, focusBlur: 4, focusDim: 0.75 },
   preview: { wallFurnitureGap: 12, wallSwing: 0.42, wallMinPolar: 1.25, wallPolar: 1.5, fov: 35, sky: 0.55, sun: 1.3, environment: 0.45, sunAt: [2, 4, 3] as [number, number, number], polar: 1.2, azimuth: 0.6, margin: 1.1, closest: 0.3, farthest: 3 },
   /** The catalog list's 3D pictures: their side in CSS px, and how long the renderer is kept after the last one, in ms. */
   thumbnail: { size: 64, releaseAfter: 2000 },
@@ -575,7 +575,88 @@ export const BUILDER = {
 } as const
 
 /** The floor plan of several rooms: distances in centimetres. */
+/** The homes a new floor can start with, and the rooms each one gets, in order (an empty floor gets none). */
+export const FLOOR_HOMES = {
+  empty: [],
+  studio: ["LivingRoom", "Bathroom"],
+  oneBed: ["LivingRoom", "Kitchen", "Bedroom", "Bathroom", "Hallway"],
+  twoBed: ["LivingRoom", "Kitchen", "DiningRoom", "Bedroom", "KidsRoom", "Bathroom", "Hallway"],
+  family: ["LivingRoom", "Kitchen", "DiningRoom", "Bedroom", "Bedroom", "KidsRoom", "HomeOffice", "Bathroom", "Hallway", "Laundry"],
+} as const satisfies Record<string, readonly RoomType[]>
+
+/** A home a new floor can start with. */
+export type FloorHome = keyof typeof FLOOR_HOMES
+
+/**
+ * The colors a new floor's rooms share: the walls, the floor of the dry rooms (parquet) and the tiles of the wet ones (kitchen,
+ * bathroom, laundry), so the rooms look like one home.
+ */
+export const FLOOR_STYLES = {
+  warm: { wall: "#E8E2D6", floor: "#C9A27E", tiles: "#D8D0C4" },
+  light: { wall: "#F4F1EA", floor: "#D8C3A5", tiles: "#E3E3E0" },
+  sage: { wall: "#A8B89A", floor: "#B89B7A", tiles: "#C5CDBA" },
+  dark: { wall: "#C8C8C8", floor: "#6B4A2E", tiles: "#5A5A5A" },
+} as const
+
+/** A color style of a new floor. */
+export type FloorStyle = keyof typeof FLOOR_STYLES
+
+/** What a new floor's rooms start with: doors, windows and furniture; only doors and windows; or nothing. */
+export const FLOOR_LAYOUTS = ["furnished", "shell", "empty"] as const
+
+/** A starting layout of a new floor's rooms. */
+export type FloorLayout = (typeof FLOOR_LAYOUTS)[number]
+
+/** The three colors a new floor's rooms share (a style's, or the user's own). */
+export type FloorColors = { wall: string; floor: string; tiles: string }
+
+/** How a home's rooms connect: the pairs with a door between them (by place in `FLOOR_HOMES`) and the room the front door is in. */
+export type FloorLink = { doors: readonly (readonly [number, number])[]; entry: number }
+
+/** How a home's rooms connect. */
+export const FLOOR_LINKS: Record<FloorHome, FloorLink> = {
+  empty: { doors: [], entry: 0 },
+  studio: { doors: [[0, 1]], entry: 0 },
+  oneBed: { doors: [[0, 1], [0, 4], [2, 4], [3, 4], [2, 3]], entry: 4 },
+  twoBed: { doors: [[0, 6], [0, 1], [0, 2], [3, 6], [4, 6], [5, 6], [4, 5]], entry: 6 },
+  family: { doors: [[0, 8], [0, 2], [0, 1], [2, 6], [1, 9], [3, 8], [3, 7], [7, 8], [4, 8], [5, 8]], entry: 8 },
+}
+
+/**
+ * Where each room of a home goes on the floor, in centimetres from its top left corner, with its turn (a room's back wall,
+ * with its windows, faces up, right, down or left for 0, 90, 180 or 270), and the sizes some rooms take in the home, in
+ * metres, instead of their usual (width, length). The rooms touch where they share a door, the hallway stands in the middle
+ * of the floor with its far end at the bottom (the front door), and every room that needs a window has an outer wall for it.
+ */
+export const FLOOR_PLANS: Record<FloorHome, { places: readonly { x: number; y: number; turn: number }[]; sizes?: Record<number, readonly [number, number]> }> = {
+  empty: { places: [] },
+  studio: { places: [{ x: 0, y: 0, turn: 0 }, { x: 440, y: 0, turn: 0 }] },
+  oneBed: {
+    sizes: { 2: [5.4, 4.2], 4: [1.6, 5.4] },
+    places: [{ x: 580, y: 540, turn: 90 }, { x: 580, y: 110, turn: 0 }, { x: 0, y: 540, turn: 270 }, { x: 240, y: 260, turn: 0 }, { x: 420, y: 540, turn: 0 }],
+  },
+  twoBed: {
+    sizes: { 3: [5.4, 4.2], 5: [3.4, 2.4], 6: [1.6, 5.4] },
+    places: [{ x: 280, y: 0, turn: 0 }, { x: 720, y: 110, turn: 0 }, { x: -80, y: 0, turn: 0 }, { x: 0, y: 540, turn: 270 }, { x: 580, y: 780, turn: 180 }, { x: 580, y: 540, turn: 0 }, { x: 420, y: 540, turn: 0 }],
+  },
+  family: {
+    sizes: { 3: [5.4, 4.2], 4: [5.4, 4.2], 5: [3, 3], 7: [3.4, 2.4], 8: [1.6, 8.4] },
+    places: [
+      { x: 280, y: 0, turn: 0 }, { x: 720, y: 110, turn: 0 }, { x: -80, y: 0, turn: 0 }, { x: 0, y: 540, turn: 270 }, { x: 580, y: 540, turn: 90 },
+      { x: 580, y: 1080, turn: 90 }, { x: -380, y: 250, turn: 0 }, { x: 80, y: 1080, turn: 0 }, { x: 420, y: 540, turn: 0 }, { x: 1200, y: 320, turn: 0 },
+    ],
+  },
+}
+
+/** The rooms of a new floor whose floor is tiled (kitchen, bathroom, laundry); the others have parquet. */
+export const FLOOR_WET_ROOMS: readonly RoomType[] = ["Kitchen", "Bathroom", "Laundry"]
+
+/** Layout numbers for a new floor, in centimetres: the shortest wall two rooms must share, the door-position step, the door's clearance. */
+export const FLOOR_FIT = { minShared: 110, step: 10, doorEdge: 10, swing: 90 } as const
+
 export const FLOOR_PLAN = {
+  /** How much the plan blurs the rooms that are not selected (the filter's standard deviation, in centimetres). */
+  blur: 28,
   /** How thick the slab between two stacked floors is, in metres (the 3D view of all floors). */
   slab: 0.25,
   /** The height a floor without rooms takes in the stack, in metres. */

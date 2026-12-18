@@ -1,11 +1,15 @@
+import { useState } from "react"
 import { LayoutGridIcon, PlusIcon } from "lucide-react"
 
 import { EmptyState } from "@/components/empty-state"
 import { Button } from "@/components/ui/button"
-import { useCreateFloor } from "./api"
+import { useCreateStarterFloor } from "./api"
 import { FloorBar } from "./floor-bar"
 import { FloorEditor } from "./floor-editor"
+import { floorRooms } from "./floor-starter"
+import { NewFloorDialog } from "./new-floor-dialog"
 import type { Floor } from "./types"
+import { FLOOR_LINKS } from "@/lib/constants"
 import { t } from "@/lib/i18n"
 
 /**
@@ -29,30 +33,45 @@ export function FloorSection({
   onShow: (id: string | undefined) => void
   onOpen?: (planId: string) => void
 }) {
-  const create = useCreateFloor()
+  const create = useCreateStarterFloor()
+  const [asking, setAsking] = useState(false)
   const floors = all.filter((f) => f.designId === designId)
   const floor = floors.find((f) => f.id === floorId) ?? floors[0]
-
-  /** Creates the design's next floor and shows it. */
-  const add = () => {
-    const name = floors.length === 0 ? t("photos.groundFloor") : t("photos.floorN", { n: floors.length + 1 })
-
-    create.mutate({ designId, name }, { onSuccess: (made) => onShow(made.id) })
-  }
+  const defaultName = floors.length === 0 ? t("photos.groundFloor") : t("photos.floorN", { n: floors.length + 1 })
+  const add = () => setAsking(true)
+  const dialog = (
+    <NewFloorDialog
+      open={asking}
+      onOpenChange={setAsking}
+      defaultName={defaultName}
+      busy={create.isPending}
+      onCreate={({ name, home, colors, layout }) => {
+        create.mutate({ designId, name, rooms: floorRooms(home, colors, layout !== "empty", designId), home, links: FLOOR_LINKS[home], bare: layout === "shell" }, {
+          onSuccess: (made) => {
+            setAsking(false)
+            onShow(made.id)
+          },
+        })
+      }}
+    />
+  )
 
   if (!floor) {
     return (
+      <>
       <EmptyState
         icon={LayoutGridIcon}
         title={t("photos.noFloorYet")}
         text={t("photos.aFloorPutsYour")}
         action={
-          <Button size="lg" once disabled={create.isPending} onClick={add} data-new-floor>
+          <Button size="lg" disabled={create.isPending} onClick={add} data-new-floor>
             <PlusIcon data-icon="inline-start" />
             {t("photos.createAFloor")}
           </Button>
         }
       />
+      {dialog}
+      </>
     )
   }
 
@@ -61,6 +80,7 @@ export function FloorSection({
       {/* Outside the floor's own part, which starts over for each floor, so the tabs' highlight can slide. */}
       <FloorBar key={designId} floor={floor} floors={floors} onShow={onShow} onNew={add} creating={create.isPending} />
       <FloorEditor key={floor.id} floor={floor} floors={all} onOpen={onOpen} />
+      {dialog}
     </div>
   )
 }

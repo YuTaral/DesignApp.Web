@@ -152,6 +152,8 @@ export class PlanScene {
       this.renderer.setSize(width, height, false)
     }
 
+    roofsOver(scene.children, view)
+
     for (const [wall, group] of cutaway) {
       // A wall seen from outside is the one between the viewer and the room.
       const inside = (view.position.x - wall.start.x / 100) * wall.nx + (view.position.z - wall.start.y / 100) * wall.ny
@@ -196,6 +198,7 @@ export class PlanScene {
     for (const { group, walls: cutaway } of built.parts) {
       // The camera in the room's own metres, where its walls are.
       group.worldToLocal(local.copy(view.position))
+      roofsOver(group.children, view)
 
       for (const [wall, part] of cutaway) {
         const visible = (local.x - wall.start.x / 100) * wall.nx + (local.z - wall.start.y / 100) * wall.ny >= 0
@@ -394,6 +397,19 @@ export function placedBounds(rooms: PlacedRoom[]) {
  */
 function floorScene(rooms: PlacedRoom[], anisotropy: number, environment: THREE.Texture): FloorScene {
   const scene = new THREE.Scene()
+/**
+ * Closes the roof of a room (its ceiling, with its moulding) while the view walks inside, and opens it again for the orbit.
+ * @param children - The room's parts.
+ * @param view - The orbit camera, which says whether it stands inside (`userData.inside`).
+ */
+function roofsOver(children: THREE.Object3D[], view: THREE.Camera) {
+  for (const child of children) {
+    if (child.userData.roof) {
+      child.visible = view.userData.inside === true
+    }
+  }
+}
+
   const box = placedBounds(rooms)
   const middle = box.getCenter(new THREE.Vector3())
   const parts = rooms.map(({ plan, x, z, turn, base = 0, holes = [] }, index) => {
@@ -531,7 +547,13 @@ export function buildScene(plan: Plan, anisotropy: number, allWalls = false, env
   scene.add(floor)
 
   if (cutaway) {
-    dispose(ceiling)
+    // The roof stays open for the orbit; walking inside the room closes it (see `roofsOver`).
+    const roof = new THREE.Group()
+
+    roof.add(ceiling, ceilingDetails(plan))
+    roof.visible = false
+    roof.userData.roof = true
+    scene.add(roof)
     scene.background = null
   } else {
     scene.add(ceiling, ceilingDetails(plan))
