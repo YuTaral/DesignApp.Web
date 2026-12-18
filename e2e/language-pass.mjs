@@ -24,6 +24,7 @@ try {
   await page.goto(WEB, { waitUntil: 'networkidle0' })
   step('English by default for an English browser', (await page.evaluate(() => document.documentElement.lang)) === 'en')
 
+  await page.click('[data-account-menu]')
   await page.click('[data-language-switcher]')
   await page.click('[data-language="bg"]')
   await until(page, () => document.documentElement.lang === 'bg', { label: 'html lang bg' })
@@ -68,6 +69,7 @@ try {
   step('A wrong sign-in is answered in Bulgarian', true)
 
   // Back to English.
+  await page.click('[data-account-menu]')
   await page.click('[data-language-switcher]')
   await page.click('[data-language="en"]')
   await until(page, () => document.documentElement.lang === 'en', { label: 'html lang en' })

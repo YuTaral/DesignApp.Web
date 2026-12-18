@@ -1,13 +1,13 @@
 import { HeadContent, Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router"
-import { CircleUserRoundIcon, LayoutGridIcon, LogOutIcon, MenuIcon, RulerIcon, ImagesIcon, NewspaperIcon, WandSparklesIcon } from "lucide-react"
+import { CircleUserRoundIcon, LayoutGridIcon, LogInIcon, LogOutIcon, MenuIcon, RulerIcon, ImagesIcon, NewspaperIcon, WandSparklesIcon } from "lucide-react"
 import { toast } from "sonner"
 
 import { Avatar } from "@/components/avatar"
 import { BusyOverlay } from "@/components/busy-overlay"
 import { Logo } from "@/components/logo"
 import { ScrollTopButton } from "@/components/scroll-top-button"
-import { LanguageSwitcher } from "@/components/language-switcher"
-import { ThemeToggle } from "@/components/theme-toggle"
+import { LanguageMenu } from "@/components/language-switcher"
+import { ThemeMenu } from "@/components/theme-toggle"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -74,8 +74,6 @@ export function AppShell() {
           </nav>
           <div className="ml-auto flex items-center gap-1">
             <AccountMenu />
-            <LanguageSwitcher />
-            <ThemeToggle />
             <PhoneMenu />
           </div>
         </div>
@@ -184,8 +182,8 @@ function Footer() {
 }
 
 /**
- * "Sign in" for guests; for an account, a menu with its email, its designs, and sign out.
- * Signing in from here comes back to the page the user was on.
+ * The user icon's menu. A guest sees "Sign in" (coming back to the page they were on); an account sees its email and
+ * "My designs" and, last, "Sign out". Both get the language and the theme.
  */
 function AccountMenu() {
   const account = useAccount().data
@@ -197,60 +195,70 @@ function AccountMenu() {
     return <div className="size-8" aria-hidden />
   }
 
-  if (!account.signedIn) {
-    const onAuthPage = here.startsWith("/sign-in") || here.startsWith("/sign-up")
-
-    return (
-      // On a phone only its icon, so the header stays short.
-      <Button variant="outline" size="sm" className="rounded-full" asChild>
-        <Link to={ROUTES.signIn} search={onAuthPage ? {} : { redirect: here }} aria-label={t("account.signIn")}>
-          <CircleUserRoundIcon data-icon="inline-start" />
-          <span className="hidden sm:inline">{t("account.signIn")}</span>
-        </Link>
-      </Button>
-    )
-  }
+  const onAuthPage = here.startsWith("/sign-in") || here.startsWith("/sign-up")
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" className="rounded-full hover:bg-transparent" aria-label={t("account.account")}>
-          <Avatar name={account.email ?? ""} className="transition-transform group-hover/button:scale-105" />
+        <Button variant="ghost" size="icon" className="rounded-full hover:bg-transparent" aria-label={t("account.account")} data-account-menu>
+          {account.signedIn ? (
+            <Avatar name={account.email ?? ""} className="transition-transform group-hover/button:scale-105" />
+          ) : (
+            <CircleUserRoundIcon className="size-5" />
+          )}
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-52">
-        <DropdownMenuLabel className="font-normal">
-          <span className="flex items-center gap-2.5">
-            <Avatar name={account.email ?? ""} className="size-9" />
-            <span className="min-w-0">
-              <span className="block text-xs text-muted-foreground">{t("account.signedInAs")}</span>
-              <span className="block truncate font-medium">{account.email}</span>
-            </span>
-          </span>
-        </DropdownMenuLabel>
+      <DropdownMenuContent align="end" className="min-w-56">
+        {account.signedIn ? (
+          <>
+            <DropdownMenuLabel className="font-normal">
+              <span className="flex items-center gap-2.5">
+                <Avatar name={account.email ?? ""} className="size-9" />
+                <span className="min-w-0">
+                  <span className="block text-xs text-muted-foreground">{t("account.signedInAs")}</span>
+                  <span className="block truncate font-medium">{account.email}</span>
+                </span>
+              </span>
+            </DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem asChild>
+              <Link to={ROUTES.designs}>
+                <LayoutGridIcon />
+                {t("nav.designs")}
+              </Link>
+            </DropdownMenuItem>
+          </>
+        ) : (
+          <DropdownMenuItem asChild>
+            <Link to={ROUTES.signIn} search={onAuthPage ? {} : { redirect: here }} data-menu-sign-in>
+              <LogInIcon />
+              {t("account.signIn")}
+            </Link>
+          </DropdownMenuItem>
+        )}
         <DropdownMenuSeparator />
-        <DropdownMenuItem asChild>
-          <Link to={ROUTES.designs}>
-            <LayoutGridIcon />
-            {t("nav.designs")}
-          </Link>
-        </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem
-          disabled={signOut.isPending}
-          onSelect={() => {
-            signOut.mutate(undefined, {
-              onSuccess: () => {
-                toast.success(MESSAGES.signedOut)
-                void navigate({ to: ROUTES.home })
-              },
-              onError: (error) => toast.error(errorMessage(error)),
-            })
-          }}
-        >
-          <LogOutIcon />
-          {t("account.signOut")}
-        </DropdownMenuItem>
+        <LanguageMenu />
+        <ThemeMenu />
+        {account.signedIn && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              disabled={signOut.isPending}
+              onSelect={() => {
+                signOut.mutate(undefined, {
+                  onSuccess: () => {
+                    toast.success(MESSAGES.signedOut)
+                    void navigate({ to: ROUTES.home })
+                  },
+                  onError: (error) => toast.error(errorMessage(error)),
+                })
+              }}
+            >
+              <LogOutIcon />
+              {t("account.signOut")}
+            </DropdownMenuItem>
+          </>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   )

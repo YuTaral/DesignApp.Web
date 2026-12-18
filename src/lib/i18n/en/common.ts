@@ -7,6 +7,8 @@ export const common = {
   "nav.main": "Main",
   "nav.footer": "Footer",
   "nav.legal": "Legal",
+  "menu.language": "Language",
+  "menu.theme": "Theme",
   "footer.explore": "Explore",
   "footer.about": "DesignApp",
   "footer.legal": "Legal",

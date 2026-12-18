@@ -10,6 +10,8 @@ export const commonBg: Record<keyof typeof common, Message> = {
   "nav.main": "Основна",
   "nav.footer": "Долна част",
   "nav.legal": "Правна информация",
+  "menu.language": "Език",
+  "menu.theme": "Тема",
   "footer.explore": "Разгледайте",
   "footer.about": "DesignApp",
   "footer.legal": "Правна информация",
