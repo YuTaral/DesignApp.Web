@@ -119,7 +119,7 @@ function AuthForm({ mode, redirect, onSubmitted }: { mode: "sign-in" | "sign-up"
   }
 
   return (
-    <AuthCard title={t(text.title)} text={t(text.text)}>
+    <AuthCard title={t(text.title)} text={t(text.text)} enter={mode === "sign-up" ? "forward" : "back"}>
       <form className="mt-6 space-y-4" onSubmit={onSubmit} noValidate>
         <EmailField value={email} onChange={setEmail} invalid={error !== null} />
         <PasswordField label={t("auth.password")} value={password} onChange={setPassword} isNew={mode === "sign-up"} invalid={error !== null} />

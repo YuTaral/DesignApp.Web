@@ -237,6 +237,33 @@ html[data-build-motion="enter"]::view-transition-group(room-outline) {
 @keyframes build-dive-out { to { opacity: 0; transform: scale(1.06); filter: blur(6px); } }
 @keyframes build-dive-in { from { opacity: 0; transform: scale(0.97) translateY(12px); } }
 
+/*
+ * Switching between sign in and sign up: the new card turns in like a page of a book, from the side it comes from
+ * (sign up from the right, sign in from the left), while its heading and fields rise one after another.
+ */
+@keyframes auth-flip-in {
+  from { opacity: 0; transform: perspective(1100px) translateX(var(--auth-shift)) rotateY(var(--auth-turn)) scale(0.96); filter: blur(5px); }
+}
+@keyframes auth-rise { from { opacity: 0; transform: translateY(14px); } }
+.auth-enter {
+  animation: 620ms cubic-bezier(0.22, 1, 0.36, 1) both auth-flip-in;
+  transform-origin: var(--auth-origin, center);
+}
+.auth-enter[data-enter="forward"] { --auth-shift: 64px; --auth-turn: -16deg; --auth-origin: left center; }
+.auth-enter[data-enter="back"] { --auth-shift: -64px; --auth-turn: 16deg; --auth-origin: right center; }
+.auth-enter > *, .auth-enter form > * { animation: 480ms cubic-bezier(0.22, 1, 0.36, 1) both auth-rise; }
+.auth-enter > :nth-child(1) { animation-delay: 120ms; }
+.auth-enter > :nth-child(2) { animation-delay: 170ms; }
+.auth-enter form > :nth-child(1) { animation-delay: 220ms; }
+.auth-enter form > :nth-child(2) { animation-delay: 270ms; }
+.auth-enter form > :nth-child(3) { animation-delay: 320ms; }
+.auth-enter form > :nth-child(4) { animation-delay: 370ms; }
+.auth-enter form > :nth-child(5) { animation-delay: 420ms; }
+.auth-enter > :nth-child(n+3) { animation-delay: 300ms; }
+@media (prefers-reduced-motion: reduce) {
+  .auth-enter, .auth-enter > *, .auth-enter form > * { animation: none; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) {
     animation: none !important;
