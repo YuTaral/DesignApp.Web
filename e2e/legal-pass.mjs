@@ -27,7 +27,7 @@ try {
   step('The footer opens How it works, with no "updated" date', (await page.$eval('h1', (h) => h.textContent)) === 'How it works' && !(await page.$eval('[data-legal=faq]', (e) => e.textContent)).includes('Updated'))
   const players = await page.$$eval('[data-howto]', (els) => els.map((el) => el.dataset.howto).join())
 
-  step('How it works has the four animated walkthroughs', players === 'build-room,add-furniture,make-photo,redesign', players)
+  step('How it works has the six animated walkthroughs', players === 'build-room,style-room,add-furniture,new-floor,make-photo,redesign', players)
   await page.$eval('[data-howto=build-room]', (el) => el.scrollIntoView({ block: 'center' }))
   await sleep(500)
 

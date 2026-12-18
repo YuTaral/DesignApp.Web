@@ -26,6 +26,18 @@ async function frame(story, index, { wait, target, act, settle = 700 }, lang, th
 
   await sleep(settle)
 
+  if (target) {
+    // A control further down its panel is scrolled into view first, so the cursor has somewhere to go.
+    await page.evaluate((selector) => {
+      const rect = document.querySelector(selector)?.getBoundingClientRect()
+
+      if (rect && (rect.top < 90 || rect.bottom > innerHeight - 10)) {
+        document.querySelector(selector).scrollIntoView({ block: 'center' })
+      }
+    }, target)
+    await sleep(300)
+  }
+
   const box = target ? await page.evaluate((selector) => {
     const element = document.querySelector(selector)
     const rect = element?.getBoundingClientRect()
@@ -60,7 +72,7 @@ const stories = {
       { wait: '[data-plan-canvas]' },
     ])
   },
-  // On that plan: pick an object, add it.
+  // On that plan: pick an object, choose its style and color, add it.
   async 'add-furniture'(run) {
     const id = await page.evaluate(async () => (await (await fetch('/api/plans', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'Living room', roomType: 'LivingRoom', width: 4.4, length: 5.4, height: 2.6, wallColor: '#E8E2D6', floorColor: '#B89B7A', furnish: false }) })).json()).id)
 
@@ -68,8 +80,51 @@ const stories = {
     await page.waitForSelector('[data-catalog]')
     await run([
       { wait: '[data-catalog]', target: '[data-catalog="coffee-table"], [data-catalog]' },
-      { wait: '[data-add-object-dialog]', target: '[data-add-object]', act: async () => { await page.$eval('[data-add-object]', (b) => b.click()) } },
+      { wait: '[data-add-object-dialog]', target: '[data-add-object-dialog] label:last-of-type select, [data-add-object-dialog] select', settle: 1200, act: async () => {
+        // The Style choice is the last of the three selects; its second option is the first style besides the catalog's own.
+        const style = await page.evaluate(() => {
+          const selects = [...document.querySelectorAll('[data-add-object-dialog] select')]
+          const last = selects[selects.length - 1]
+
+          last.dataset.howtoStyle = ''
+
+          return last.options[1]?.value ?? ''
+        })
+
+        await page.select('[data-howto-style]', style)
+        await sleep(1200)
+      } },
+      { target: '[data-add-object-dialog] [role=radiogroup] button[aria-label*="#"]:nth-child(5)', settle: 900 },
+      { target: '[data-add-object]', act: async () => { await page.$eval('[data-add-object]', (b) => b.click()) } },
       { wait: '[data-plan-canvas]', settle: 1100 },
+    ])
+  },
+  // Dress the room: the floor's type and color, then the walls' color.
+  async 'style-room'(run) {
+    const id = await page.evaluate(async () => (await (await fetch('/api/plans', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'Living room', roomType: 'LivingRoom', width: 4.4, length: 5.4, height: 2.6, wallColor: '#E8E2D6', floorColor: '#B89B7A', furnish: true }) })).json()).id)
+
+    await page.goto(`${WEB}/build/${id}`, { waitUntil: 'networkidle0' })
+    await page.waitForSelector('[data-floor-type]')
+    await run([
+      { wait: '[data-floor-type]', target: '[data-inspector-room] [data-floor-type]:nth-child(3)' },
+      { target: '[data-inspector-room] [role=radiogroup] button[aria-label*="#"]:nth-child(12)', settle: 1000 },
+      { target: '[data-view-tab="wall"]', settle: 1000 },
+      { target: '[data-inspector-room] [role=radiogroup] button[aria-label*="#"]:nth-child(5)', settle: 1500 },
+      { settle: 1500 },
+    ])
+  },
+  // A floor with all its rooms from a starter home, in one color style.
+  async 'new-floor'(run) {
+    const design = await page.evaluate(async () => (await (await fetch('/api/designs', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'My apartment' }) })).json()).id)
+
+    await page.goto(`${WEB}/build?kind=floor&design=${design}`, { waitUntil: 'networkidle0' })
+    await run([
+      { wait: '[data-new-floor]', target: '[data-new-floor]' },
+      { wait: '[data-new-floor-dialog]', target: '[data-floor-home]:nth-of-type(3)', settle: 900 },
+      { target: '[data-floor-colors-toggle]', settle: 900 },
+      { target: '[data-new-floor-create]', settle: 1000, act: async () => { await page.click('[data-new-floor-create]') } },
+      { wait: '[data-floor-list-room]', target: '[data-floor-view=orbit]', settle: 4000 },
+      { wait: '[data-orbit-canvas]', settle: 4000 },
     ])
   },
   // Signed in, a furnished room: Generate photo, confirm, look at the photos.
@@ -110,7 +165,7 @@ try {
           continue
         }
 
-        if (!account && ['make-photo', 'redesign'].includes(name)) {
+        if (!account && ['make-photo', 'redesign', 'new-floor'].includes(name)) {
           await page.goto(WEB, { waitUntil: 'networkidle0' })
 
           if (await page.evaluate(async () => (await (await fetch('/api/account')).json()).signedIn)) {
@@ -118,7 +173,7 @@ try {
           }
         }
 
-        if (!account && ['make-photo', 'redesign'].includes(name)) {
+        if (!account && ['make-photo', 'redesign', 'new-floor'].includes(name)) {
           await signUp(page, `howto-${lang}${theme}-${Date.now()}@example.com`, 'Howto-pass-1!')
           account = true
         }
