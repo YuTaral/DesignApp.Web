@@ -35,9 +35,10 @@ export function blockingItem(plan: Plan): PlanItem | null {
  * made the image model draw a chair half hidden behind a table, or a rail seen side-on, at the wrong size: it fills the
  * box with the whole object, so a box of its visible part shrank it and the next view, seeing all of it, drew it bigger.
  * @param plan - The room.
+ * @param useVisibleBounds - Select objects whose rendered silhouette is the alignment target.
  * @throws Error when the browser has no WebGL.
  */
-export function objectBoxes(plan: Plan): ItemBox[] {
+export function objectBoxes(plan: Plan, useVisibleBounds?: (item: PlanItem) => boolean): ItemBox[] {
   const { width, height } = BUILDER.guide
   const { ids, camera: view } = renderMasks(plan, width, height)
   const whole = outlines(plan, view)
@@ -69,7 +70,7 @@ export function objectBoxes(plan: Plan): ItemBox[] {
       const all = whole.get(item)
 
       // The whole outline, taking in the part that shows (it always should); the part that shows when it can't be had.
-      if (!all) {
+      if (!all || useVisibleBounds?.(plan.items[item])) {
         return { item, ...seen }
       }
 

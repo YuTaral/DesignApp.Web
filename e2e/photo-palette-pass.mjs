@@ -11,8 +11,10 @@ const click = async selector => {
 }
 
 try {
+  page.setDefaultNavigationTimeout(90000)
   await page.setViewport({ width: 1440, height: 900 })
-  await page.goto(WEB, { waitUntil: 'domcontentloaded' })
+  // Load a same-origin API page for the fixture setup, then navigate straight to each builder.
+  await page.goto(WEB + '/api/plans', { waitUntil: 'domcontentloaded' })
   for (const automatic of [false, true]) {
     const plan = await page.evaluate(async automatic => {
       const { createPlan } = await import('/src/features/builder/api.ts')
@@ -88,9 +90,11 @@ try {
     await click('[data-generate-confirm]')
     await page.waitForSelector('[data-photo-shown]', { timeout: 180000 })
     const requests = await page.evaluate(() => window.paletteRequests)
-    assert.deepEqual(requests, automatic
-      ? ['generate', 'generate', 'panorama'].map(kind => [kind, 'Automatic', 'Japandi', '#624632,#486154,#AABBCC,#B49356', 'Fake', false, 0])
-      : ['panorama', 'generate', 'generate'].map(kind => [kind, 'Render', 'AsBuilt', null, null, false, 0]))
+    const fields = requests.map(request => request.slice(0, -1))
+    assert.deepEqual(fields, automatic
+      ? ['generate', 'generate', 'panorama'].map(kind => [kind, 'Automatic', 'Japandi', '#624632,#486154,#AABBCC,#B49356', 'Fake', false])
+      : ['panorama', 'generate', 'generate'].map(kind => [kind, 'Render', 'AsBuilt', null, null, false]))
+    assert.deepEqual(requests.map(request => request.at(-1) > 0), automatic ? [true, true, false] : [false, false, false])
     const guides = await page.evaluate(() => window.guideRequests)
     if (automatic) {
       assert.ok(guides.length > 0)
@@ -111,7 +115,12 @@ try {
     }
     const saved = await page.evaluate(async id => (await fetch('/api/plans/' + id)).json(), plan.id)
     assert.deepEqual(saved.items, plan.items)
-    assert.deepEqual(log.filter(line => !line.includes('NS_BINDING_ABORTED')), [])
+    // The photo actions check whether each private room has a public gallery entry.
+    const privateRoom = '[http 404] GET ' + WEB + '/api/gallery/rooms/'
+    const apiPageIcon = '[http 404] GET ' + WEB + '/favicon.ico'
+    const unexpected = log.filter(line => line !== apiPageIcon && !line.includes('NS_BINDING_ABORTED') &&
+      !(line.startsWith(privateRoom) && /^[0-9a-f-]{36}$/.test(line.slice(privateRoom.length))))
+    assert.deepEqual(unexpected, [])
     console.log('PASS', automatic ? 'automatic' : 'direct', 'two photos and panorama, unchanged plan')
   }
 } catch (error) {

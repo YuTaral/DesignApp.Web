@@ -1,4 +1,4 @@
-import { type AiMode, PHOTO_LOOK, PHOTO_STYLE, type PhotoLook, type PhotoStyle } from "@/lib/constants"
+import { BUILDER, type AiMode, PHOTO_LOOK, PHOTO_STYLE, type PhotoLook, type PhotoStyle } from "@/lib/constants"
 import { paletteGuide, type PhotoColors } from "../photo/photo-palettes"
 import { automaticGuide, generatePanorama, generateRoom } from "../api"
 import type { Plan, PlanShot, RunPhoto } from "../types"
@@ -78,15 +78,15 @@ export function usePhotoMaker(plan: Plan, flush: () => Promise<void>, ai?: AiMod
 
     await flush()
     const seen = { ...await photoScene(plan, photos.look, palette), ...shot }
-    const guide = await renderGuide(seen, realistic || automatic, direct)
+    const guide = await renderGuide(seen, realistic, direct, direct || automatic)
 
     if (direct) {
       return generateRoom(plan.id, guide, PHOTO_STYLE.AsBuilt, "", undefined, undefined, shot, run)
     }
 
-    // The automatic layout exists only in the guide. It has no matching item IDs in the saved plan.
+    // These indexes address the temporary guide, which the API rebuilds from the same plan and palette.
     if (automatic) {
-      return generateRoom(plan.id, guide, style, instructions, photos.seed, undefined, shot, run)
+      return generateRoom(plan.id, guide, style, instructions, photos.seed, objectBoxes(seen, item => BUILDER.islandWord.test(item.label)), shot, run)
     }
 
     const masks = await renderMaskPng(seen)

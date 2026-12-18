@@ -146,6 +146,8 @@ export const BUILDER = {
   metalFrameWords: /\b(metal|steel|iron)\b/i,
   /** What names an upholstered seat on wooden legs: legs in the wood's color rather than dark. */
   woodLegWords: /\b(oak|walnut|wooden|wood) legs\b/i,
+  /** The catalog label for a kitchen island. */
+  islandWord: /\bisland\b/i,
   /** What names a kitchen island on legs (furniture style): square posts at its corners. */
   islandLegWords: /\b(with legs|on legs|furniture-style)\b/i,
   /** What names an island with open shelves at one end. */

@@ -14,11 +14,12 @@ import { PlanScene } from "./scene-3d"
  * @param plan - The room.
  * @param sketch - Whether to draw it as a flat layout sketch (see `flatten`), for a Realistic photo.
  * @param direct - Whether to capture at export resolution with the interactive view’s lighting.
+ * @param detailed - Use presentation lighting at guide resolution for an Automatic photo.
  * @returns The PNG.
  * @throws Error when WebGL is missing or the picture can't be made.
  */
-export async function renderGuide(plan: Plan, sketch = false, direct = false): Promise<Blob> {
-  if (direct) {
+export async function renderGuide(plan: Plan, sketch = false, direct = false, detailed = direct): Promise<Blob> {
+  if (detailed) {
     await prepareProductTextures(plan.items)
   }
 
@@ -27,7 +28,7 @@ export async function renderGuide(plan: Plan, sketch = false, direct = false): P
   const view = new PlanScene(canvas)
 
   try {
-    view.render(plan, width, height, 1, 0, WHOLE_PICTURE, sketch, direct)
+    view.render(plan, width, height, 1, 0, WHOLE_PICTURE, sketch, detailed)
 
     return await new Promise<Blob>((resolve, reject) => canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("No picture"))), "image/png"))
   } finally {
