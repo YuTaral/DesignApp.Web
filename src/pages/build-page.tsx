@@ -177,7 +177,7 @@ export function BuildPage() {
   }
 
   if (kind === BUILD_KIND.Floor) {
-    return <FloorView designId={search.design} floorId={search.floor} />
+    return <FloorView designId={search.design} floorId={search.floor} home={search.home} />
   }
 
   if (step === "start") {

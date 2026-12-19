@@ -13,7 +13,7 @@ import { DesignPicker } from "@/features/builder/photo/design-picker"
 import { useCreateDesign, useDesigns } from "@/features/designs/api"
 import { NewDesignDialog } from "@/features/designs/new-design-dialog"
 import { errorMessage } from "@/lib/api"
-import { BUILD_KIND, MESSAGES, PATHS, ROUTES } from "@/lib/constants"
+import { BUILD_KIND, MESSAGES, PATHS, ROUTES, type FloorHome } from "@/lib/constants"
 import { useFloors } from "./api"
 import { FloorSection } from "./floor-section"
 import { t } from "@/lib/i18n"
@@ -23,8 +23,9 @@ import { t } from "@/lib/i18n"
  * it. Floors need an account, as designs do.
  * @param props.designId - The design to show; else the floor's, else the last one worked on.
  * @param props.floorId - The floor to show; the design's first one when missing or gone.
+ * @param props.home - The starter home to offer first when the design has no floor yet.
  */
-export function FloorView({ designId, floorId }: { designId?: string; floorId?: string }) {
+export function FloorView({ designId, floorId, home }: { designId?: string; floorId?: string; home?: FloorHome }) {
   const account = useAccount()
   const signedIn = account.data?.signedIn === true
   const designs = useDesigns(signedIn)
@@ -43,7 +44,7 @@ export function FloorView({ designId, floorId }: { designId?: string; floorId?: 
 
   /** Shows a floor of a design, or the design's first. */
   const show = (design: string | undefined, id?: string) =>
-    void navigate({ to: ROUTES.build, search: { kind: BUILD_KIND.Floor, design, floor: id }, replace: true })
+    void navigate({ to: ROUTES.build, search: { kind: BUILD_KIND.Floor, design, floor: id, home }, replace: true })
 
   const newDesign = (
     <NewDesignDialog
@@ -81,7 +82,7 @@ export function FloorView({ designId, floorId }: { designId?: string; floorId?: 
           text={t("photos.floorsBelongToYour")}
           action={
             <Button size="lg" asChild>
-              <Link to={ROUTES.signIn} search={{ redirect: PATHS.floors }} data-floor-sign-in>
+              <Link to={ROUTES.signIn} search={{ redirect: home ? `${PATHS.floors}&home=${home}` : PATHS.floors }} data-floor-sign-in>
                 {t("photos.signIn")}
               </Link>
             </Button>
@@ -121,7 +122,7 @@ export function FloorView({ designId, floorId }: { designId?: string; floorId?: 
       ) : (
         <div className="space-y-4">
           <DesignPicker designs={list} designId={design.id} allowFull onPick={(id) => show(id)} onNew={() => setNaming(true)} />
-          <FloorSection designId={design.id} floorId={floorId} all={all} onShow={(id) => show(design.id, id)} />
+          <FloorSection designId={design.id} floorId={floorId} all={all} home={home} onShow={(id) => show(design.id, id)} />
         </div>
       )}
       {newDesign}

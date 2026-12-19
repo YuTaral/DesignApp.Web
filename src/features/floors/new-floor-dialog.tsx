@@ -39,6 +39,7 @@ const STYLES = [
  * @param props.open - Whether it is shown.
  * @param props.onOpenChange - Shows or hides it.
  * @param props.defaultName - The name to start from.
+ * @param props.home - The home chosen first; a one-bedroom apartment when missing.
  * @param props.busy - Whether the floor is being made.
  * @param props.onCreate - Takes the choices.
  */
@@ -46,28 +47,30 @@ export function NewFloorDialog({
   open,
   onOpenChange,
   defaultName,
+  home,
   busy,
   onCreate,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   defaultName: string
+  home?: FloorHome
   busy: boolean
   onCreate: (choices: { name: string; home: FloorHome; colors: FloorColors; layout: FloorLayout }) => void
 }) {
   return (
     <Dialog open={open} onOpenChange={(next) => !busy && onOpenChange(next)}>
       <DialogContent className="max-h-[90dvh] overflow-y-auto scroll-pb-20 sm:max-w-2xl" data-new-floor-dialog>
-        {open && <NewFloorForm defaultName={defaultName} busy={busy} onCreate={onCreate} onCancel={() => onOpenChange(false)} />}
+        {open && <NewFloorForm defaultName={defaultName} startHome={home} busy={busy} onCreate={onCreate} onCancel={() => onOpenChange(false)} />}
       </DialogContent>
     </Dialog>
   )
 }
 
 /** The fields and buttons of {@link NewFloorDialog}. */
-function NewFloorForm({ defaultName, busy, onCreate, onCancel }: { defaultName: string; busy: boolean; onCreate: (choices: { name: string; home: FloorHome; colors: FloorColors; layout: FloorLayout }) => void; onCancel: () => void }) {
+function NewFloorForm({ defaultName, startHome, busy, onCreate, onCancel }: { defaultName: string; startHome?: FloorHome; busy: boolean; onCreate: (choices: { name: string; home: FloorHome; colors: FloorColors; layout: FloorLayout }) => void; onCancel: () => void }) {
   const [name, setName] = useState(defaultName)
-  const [home, setHome] = useState<FloorHome>("oneBed")
+  const [home, setHome] = useState<FloorHome>(startHome ?? "oneBed")
   const [colors, setColors] = useState<FloorColors>(FLOOR_STYLES.warm)
   // The style whose colors are the ones set, if any: changing a color by hand leaves none chosen.
   const style = STYLES.find(({ style: option }) => (Object.keys(colors) as (keyof FloorColors)[]).every((key) => colors[key] === FLOOR_STYLES[option][key]))?.style

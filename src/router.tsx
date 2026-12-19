@@ -10,7 +10,7 @@ import { ABOUT } from "@/features/info/about"
 import { FAQ } from "@/features/info/faq"
 import { PRIVACY } from "@/features/legal/privacy"
 import { TERMS } from "@/features/legal/terms"
-import { BUILD_KIND, BUILD_STEP, GALLERY, GALLERY_KIND, GALLERY_SORT, LAYOUT, isEnumValue, MESSAGES, PHOTO_STYLE, ROOM_TYPE, ROUTES } from "@/lib/constants"
+import { BUILD_KIND, BUILD_STEP, FLOOR_HOMES, type FloorHome, GALLERY, GALLERY_KIND, GALLERY_SORT, LAYOUT, isEnumValue, MESSAGES, PHOTO_STYLE, ROOM_TYPE, ROUTES } from "@/lib/constants"
 import type { GalleryFilters } from "@/features/gallery/api"
 import type { RedesignPrefill } from "@/features/redesign/choices"
 import { articleJsonLd, BLOG_SEO, postImageUrl } from "@/features/blog/seo"
@@ -228,12 +228,14 @@ const routeTree = rootRoute.addChildren([
   createRoute({
     getParentRoute: () => rootRoute,
     path: ROUTES.build,
-    // ?kind= is a room or a floor (none: choose one), ?floor= the floor shown, or the one a new room goes on.
+    // ?kind= is a room or a floor (none: choose one), ?floor= the floor shown, or the one a new room goes on, ?home= the
+    // starter home a new floor is offered first (from the home page).
     // ?step= is the step after the start (design, walls or floor), so Back goes back a step; ?design= the design the room
     // is added to, or ?newDesign= (and ?newDescription=) the new design it goes into, made with its first photo.
     validateSearch: (search: Record<string, unknown>) => ({
       kind: isEnumValue(BUILD_KIND, search.kind) ? search.kind : undefined,
       floor: optionalText(search.floor),
+      home: typeof search.home === "string" && search.home in FLOOR_HOMES ? (search.home as FloorHome) : undefined,
       roomType: isEnumValue(ROOM_TYPE, search.roomType) ? search.roomType : undefined,
       layout: isEnumValue(LAYOUT, search.layout) ? search.layout : undefined,
       step: isEnumValue(BUILD_STEP, search.step) ? search.step : undefined,

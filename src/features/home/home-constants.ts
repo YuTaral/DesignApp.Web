@@ -10,6 +10,10 @@ export const HOME = {
   diagonal: { keyframes: [0, 0, 2, 2, 4, 4] as number[], times: [0, 0.16, 0.46, 0.7, 0.96, 1] as number[], seconds: 9, still: 1, edge: 2.5, zoom: 0.025 },
   /** How many tiles the gallery mosaic shows: one big and four around it. */
   galleryTiles: 5,
+  /** The floor showcase: the starter homes it shows, how many turning pictures each has (30 degrees apart), how long one stays, and how many px of a drag turn one. */
+  floor: { homes: ["studio", "oneBed", "twoBed", "family"] as const, frames: 12, frameMs: 900, dragPx: 36 },
+  /** The plan-to-photo row's rooms (those with a showcase picture). */
+  rooms: ["LivingRoom", "Kitchen", "Bedroom", "Bathroom"] as const,
   /** How many of the newest posts the blog section shows. */
   blogPosts: 3,
 } as const

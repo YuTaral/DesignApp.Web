@@ -194,6 +194,14 @@ Orbit also walks forward and back (Move forward / Move back buttons, the Up and 
 floor's edge), and choosing a room in the list marks its footprint on the floor for 2.5 s (a pulsing outline and fill on
 an overlay canvas); choosing another room restarts it.
 
+## 5c2. The home page's showcases
+
+After the hero: a **floor showcase** (a starter home seen from above, turning through 12 pictures; drag to turn; home chips and
+Build this home, which opens `/build?kind=floor&home=<home>` so the New floor dialog starts on that home), a **plan to photo**
+row (the hero's chosen room as plan, 3D and AI photo) and a **color and floor picker** (the real 3D engine, lazy and mounted
+only near the screen by `OnScreen`, drawing `features/home/sample-room.json` in the chosen style). The pictures are made from
+the real app by `e2e/home-capture.mjs` (light theme, into `public/home`), so they sit on a fixed light card in both themes.
+
 ## 5d. The gallery (`/library`)
 
 Open to guests. A toolbar (search field, All / Designs / Rooms tabs, room type and order selects), then a grid of cards

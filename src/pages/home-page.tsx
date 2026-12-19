@@ -5,6 +5,9 @@ import { motion } from "motion/react"
 
 import { Reveal } from "@/components/reveal"
 import { Button } from "@/components/ui/button"
+import { FloorShowcase } from "@/features/home/floor-showcase"
+import { OnScreen } from "@/features/home/on-screen"
+import { PlanToPhoto } from "@/features/home/plan-to-photo"
 import { GallerySection } from "@/features/home/gallery-section"
 import { RoomShowcase } from "@/features/home/room-showcase"
 import { Marquee } from "@/features/home/marquee"
@@ -14,6 +17,9 @@ import { t } from "@/lib/i18n"
 
 /** The blog section, loaded after the page: the posts' text is not needed for the first view. */
 const BlogSection = lazy(() => import("@/features/home/blog-section"))
+
+/** The color and floor picker, loaded after the page: it brings the 3D engine. */
+const StylePicker = lazy(() => import("@/features/home/style-picker"))
 
 /** The room builder's steps, under the hero. */
 const steps = [
@@ -76,6 +82,22 @@ export function HomePage() {
       </motion.section>
 
       <Marquee />
+
+      <Reveal>
+        <FloorShowcase />
+      </Reveal>
+
+      <Reveal>
+        <PlanToPhoto room={room} />
+      </Reveal>
+
+      <OnScreen minHeight="28rem">
+        <Suspense fallback={null}>
+          <Reveal>
+            <StylePicker />
+          </Reveal>
+        </Suspense>
+      </OnScreen>
 
       <Reveal>
         <RedesignSection />
