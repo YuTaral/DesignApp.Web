@@ -50,6 +50,7 @@ export const photosBg: Record<keyof typeof photos, Message> = {
   "photos.noDesignYet": "Още няма дизайн",
   "photos.aDesignHoldsYour": "Един дизайн съдържа етажите ви и техните стаи.",
   "photos.newDesign": "Нов дизайн",
+  "photos.rotatePanorama": "Завъртете панорамната снимка",
   "photos.dragOrUseThe": "Плъзнете или използвайте стрелките, за да се огледате, и превъртете за увеличение. Всеки изглед показва точно една и съща стая.",
   "photos.faceTheRoom": "Към стаята",
   "photos.saveThisView": "Запази този изглед",

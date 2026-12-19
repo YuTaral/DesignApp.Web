@@ -46,10 +46,11 @@ export async function renderGuide(plan: Plan, sketch = false, direct = false, de
  * @param spot - Where the camera stands, in cm on the plan.
  * @param sketch - Whether to draw it as a flat layout sketch (see `flatten`), for a Realistic photo.
  * @param includeLayout - Whether to make masks and object boxes for the AI photo path.
+ * @param detailed - Whether to apply the shared presentation lighting once for all cube faces.
  * @returns The image and, when requested, its masks and layout.
  * @throws Error when WebGL is missing or the picture can't be made.
  */
-export async function renderPanorama(plan: Plan, spot: OutlinePoint, sketch = false, includeLayout = true): Promise<PanoramaCapture> {
+export async function renderPanorama(plan: Plan, spot: OutlinePoint, sketch = false, includeLayout = true, detailed = false): Promise<PanoramaCapture> {
   if (!includeLayout) {
     await prepareProductTextures(plan.items)
   }
@@ -63,7 +64,7 @@ export async function renderPanorama(plan: Plan, spot: OutlinePoint, sketch = fa
   let colors: Uint8ClampedArray[]
 
   try {
-    colors = await view.renderFaces(plan, at, faceSize, sketch)
+    colors = await view.renderFaces(plan, at, faceSize, sketch, undefined, detailed)
   } finally {
     view.dispose(true)
   }

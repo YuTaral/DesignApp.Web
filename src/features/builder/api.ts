@@ -89,11 +89,18 @@ export function generatePanorama(
   instructions: string,
   run: { look: PhotoLook; roomId?: string; referenceBoxes?: ItemBox[]; ai?: AiMode; palette?: readonly string[] },
   masks?: Blob,
-  faces?: Blob[]
+  faces?: Blob[],
+  scene?: Blob,
+  reverse?: Blob
 ): Promise<Room> {
   const form = new FormData()
 
   form.append("guide", guide, "panorama.png")
+  if (scene) {
+    form.append("scene", scene, "room.glb.gz")
+    if (reverse) form.append("reverseMask", reverse, "reverse.png")
+  }
+
   faces?.forEach((face, i) => form.append("faces", face, `face-${i}.png`))
   form.append("boxes", JSON.stringify(boxes))
   form.append("spotX", String(Math.round(spot.x)))

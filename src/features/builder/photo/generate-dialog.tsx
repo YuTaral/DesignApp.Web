@@ -15,6 +15,7 @@ import { useBusyWhile } from "@/stores/busy-store"
 import { AI_MODE, API, BUILDER, PHOTO_LOOK, PHOTO_STYLE, PHOTO_STYLE_NAMES, ROOM_TYPE_NAMES, type AiMode, type PhotoLook, type PhotoStyle } from "@/lib/constants"
 import type { Plan, PlanShot, RunPhoto } from "../types"
 import { keyOf, viewName, type Made, type Picture } from "../scene/generate-views"
+import { usesStyledKitchenPanorama } from "./kitchen-panorama"
 import { PhotoPaletteChoice } from "./photo-palette-choice"
 import { PHOTO_PALETTES, type PhotoColors } from "./photo-palettes"
 import { PhotoResults, type PhotoResult } from "./photo-results"
@@ -88,7 +89,8 @@ export function GenerateDialog({
   const count = chosen.size + (panorama ? 1 : 0)
   const total = (made?.length ?? 0) + (panoramaState ? 1 : 0)
   const readyCount = (made?.filter((m) => m.state === "done").length ?? 0) + (panoramaState === "done" ? 1 : 0)
-  const cents = chosen.size + (panorama ? BUILDER.panoramaCents : 0)
+  const styledPanorama = usesStyledKitchenPanorama(plan, look)
+  const cents = chosen.size + (panorama && !styledPanorama ? BUILDER.panoramaCents : 0)
   const render = look === PHOTO_LOOK.Render
 
   const results: PhotoResult[] = (made ?? []).map((m) => ({
@@ -176,7 +178,7 @@ export function GenerateDialog({
         const room = await makePanorama(runStyle, runInstructions, runLook, into, runColors)
 
         roomId ??= room.id
-        setPanoramaUrl(room.panorama ? apiUrl(room.panorama.url) : undefined)
+        setPanoramaUrl(room.panorama ? apiUrl(room.photoUrl) : undefined)
         setPanoramaState("done")
       } catch (error) {
         failures.push(errorMessage(error))
@@ -366,7 +368,7 @@ export function GenerateDialog({
                 <span className="space-y-0.5">
                   <span className="block text-sm font-medium">{t("builder.addA360View")}</span>
                   <span className="block text-xs text-muted-foreground">
-                    {t("builder.onePhotoOfThe")}
+                    {t(automatic && real ? "builder.hostedPanoramaView" : styledPanorama ? "builder.styledKitchenPanorama" : automatic ? "builder.automaticPanoramaGeometry" : "builder.onePhotoOfThe")}
                   </span>
                 </span>
               </button>
@@ -392,7 +394,11 @@ export function GenerateDialog({
             {/* Pinned to the dialog's bottom, so Generate stays in reach however long the choices above it are. */}
             <DialogFooter pinned className="items-center sm:justify-between">
               <p className="text-xs text-muted-foreground" data-photo-cost>
-                {render
+                {panorama && automatic && real
+                  ? t("builder.hostedPanoramaCost")
+                  : panorama && styledPanorama && chosen.size === 0
+                  ? t("builder.styledPanoramaFree")
+                  : render
                   ? t("builder.genFree")
                   : real
                     ? t("builder.genCost", { count: cents })

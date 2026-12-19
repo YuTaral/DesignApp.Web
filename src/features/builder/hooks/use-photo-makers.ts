@@ -1,4 +1,5 @@
-import { BUILDER, type AiMode, PHOTO_LOOK, PHOTO_STYLE, type PhotoLook, type PhotoStyle } from "@/lib/constants"
+import { AI_MODE, BUILDER, type AiMode, PHOTO_LOOK, PHOTO_STYLE, type PhotoLook, type PhotoStyle } from "@/lib/constants"
+import { styledKitchenPanorama, usesStyledKitchenPanorama } from "../photo/kitchen-panorama"
 import { paletteGuide, type PhotoColors } from "../photo/photo-palettes"
 import { automaticGuide, generatePanorama, generateRoom } from "../api"
 import type { Plan, PlanShot, RunPhoto } from "../types"
@@ -16,10 +17,9 @@ async function photoScene(plan: Plan, look: PhotoLook, palette?: PhotoColors) {
 }
 
 /**
- * Makes the 360° view for Generate photo: saves the plan, draws the room's 360° 3D view from its clearest spot, and has
- * the AI make one photo of it, as a new room, or into a run's room (a Realistic run's, made after its views), copying
- * every object from the view of its first photo. A Realistic one is drawn as a flat layout sketch; either way the
- * photo's colors are brought back to the room as planned by the masks, so every view of a run shows the same colors.
+ * Capture the room after saving its current dimensions. Real Automatic sends the whole sphere, object bounds
+ * and mask for one FLUX edit. When a still was generated first, its room ID supplies the appearance reference.
+ * Direct renders and the free kitchen preview use the browser capture.
  * @param plan - The room.
  * @param flush - Saves the plan now.
  * @param ai - The AI to make it with; missing for the room's own.
@@ -40,12 +40,18 @@ export function usePanoramaMaker(plan: Plan, flush: () => Promise<void>, ai?: Ai
 
     await flush()
     // Pick a clear camera position after placement, so a temporary island or bed cannot surround the lens.
-    const scene = await photoScene(plan, look, palette)
+    const measured = await photoScene(plan, look, palette)
+    const styled = usesStyledKitchenPanorama(plan, look)
+    const scene = styled && palette ? styledKitchenPanorama(measured, style, palette) : measured
     const spot = panoramaSpot(scene)
     const startYaw = panoramaStartYaw(scene, spot)
-    const { guide, masks, boxes } = await renderPanorama(scene, spot, realistic || automatic, !direct && !automatic)
-    // An Automatic one is made as four ordinary photos, joined by the API.
-    const faces = automatic ? await renderPanoramaFaces(scene, spot) : undefined
+    const flux = automatic && (ai ?? plan.aiMode) === AI_MODE.Real
+    // Suggested accessories are not selections. Keep the saved plan and all fitted features intact.
+    const capture = flux && !plan.items.length
+      ? { ...scene, items: scene.items.map(item => ({ ...item, decorations: [] })) }
+      : scene
+    const { guide, masks, boxes } = await renderPanorama(capture, spot, realistic, flux || (!direct && !automatic), styled && !flux)
+    const faces = automatic && !flux && !styled ? await renderPanoramaFaces(scene, spot) : undefined
 
     return generatePanorama(plan.id, guide, boxes, spot, startYaw, direct ? PHOTO_STYLE.AsBuilt : style, direct ? "" : instructions, run, masks, faces)
   }

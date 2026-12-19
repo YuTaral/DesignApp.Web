@@ -47,6 +47,7 @@ export const photos = {
   "photos.noDesignYet": "No design yet",
   "photos.aDesignHoldsYour": "A design holds your floors and their rooms.",
   "photos.newDesign": "New design",
+  "photos.rotatePanorama": "Rotate the 360° photo",
   "photos.dragOrUseThe": "Drag or use the arrow keys to look around, scroll to zoom. Every view shows exactly the same room.",
   "photos.faceTheRoom": "Face the room",
   "photos.saveThisView": "Save this view",

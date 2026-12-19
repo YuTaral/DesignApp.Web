@@ -8,7 +8,7 @@ import { useSavePanoramaView } from "@/features/rooms/api"
 import type { RoomPanorama } from "@/features/rooms/types"
 import { apiUrl, errorMessage } from "@/lib/api"
 import { MESSAGES, PANORAMA } from "@/lib/constants"
-import { maxTilt, yawLimit } from "./panorama-limits"
+import { maxTilt, wrapYaw } from "./panorama-limits"
 import { SwatchFan } from "@/components/swatch-fan"
 import { t } from "@/lib/i18n"
 
@@ -16,9 +16,8 @@ import { t } from "@/lib/i18n"
 type Look = { yaw: number; pitch: number; fov: number }
 
 /**
- * A room's 360° photo to look around: drag, the arrow keys or the wheel. Its middle faces the room; turning stops before
- * the view's edge (at its tilt) reaches the seam behind, where the photo's ends meet, and tilting stops before straight
- * up or down, where the whole seam meets; a bar below shows where the view faces within the turn allowed. Save this
+ * A room's 360° photo to look around: drag, the arrow keys or the wheel. Its middle faces the room; it turns continuously through
+ * the rear seam. The slider picks a heading, and tilting stays clear of the poles. Save this
  * view adds what is in view to the room's photos, cut from the same picture, so every view shows exactly the same room.
  * The viewer is 4:3, the shape of a saved view, so what is saved is what is seen. It starts where the photo's start
  * faces (towards most of the room), tilted a little down.
@@ -33,7 +32,6 @@ export function PanoramaViewer({ roomId, panorama }: { roomId: string; panorama:
   const dragRef = useRef<{ x: number; y: number; from: Look } | null>(null)
   const save = useSavePanoramaView(roomId)
   const [look, setLook] = useState<Look>(start)
-  const [limit, setLimit] = useState(180)
   const [state, setState] = useState<"loading" | "ready" | "failed">("loading")
 
   // The renderer and the inside-out sphere carrying the photo, for as long as the viewer is shown.
@@ -66,6 +64,7 @@ export function PanoramaViewer({ roomId, panorama }: { roomId: string; panorama:
     }
     const observer = new ResizeObserver(resize)
     let texture: THREE.Texture | null = null
+    let active = true
 
     geometry.scale(-1, 1, 1)
     scene.add(new THREE.Mesh(geometry, material))
@@ -73,6 +72,13 @@ export function PanoramaViewer({ roomId, panorama }: { roomId: string; panorama:
     new THREE.TextureLoader().load(
       apiUrl(panorama.url),
       (loaded) => {
+        if (!active) {
+          loaded.dispose()
+
+          return
+        }
+
+        loaded.wrapS = THREE.RepeatWrapping
         loaded.colorSpace = THREE.SRGBColorSpace
         loaded.anisotropy = renderer.capabilities.getMaxAnisotropy()
         texture = loaded
@@ -82,11 +88,12 @@ export function PanoramaViewer({ roomId, panorama }: { roomId: string; panorama:
         show(lookRef.current)
       },
       undefined,
-      () => setState("failed")
+      () => { if (active) { setState("failed") } }
     )
     observer.observe(canvas)
 
     return () => {
+      active = false
       observer.disconnect()
       texture?.dispose()
       geometry.dispose()
@@ -111,9 +118,9 @@ export function PanoramaViewer({ roomId, panorama }: { roomId: string; panorama:
 
     const fov = Math.min(PANORAMA.maxFov, Math.max(PANORAMA.minFov, next.fov))
     const tilt = Math.min(maxTilt(fov), Math.max(-maxTilt(fov), next.pitch))
-    // The turn allowed depends on the tilt: tilting at the far left or right turns the view back a little.
-    const most = yawLimit(fov, tilt)
-    const kept = { fov, yaw: Math.min(most, Math.max(-most, next.yaw)), pitch: tilt }
+    // Wrap repeated turns to the heading accepted by the saved-view API.
+    const yawDegrees = wrapYaw(next.yaw)
+    const kept = { fov, yaw: yawDegrees, pitch: tilt }
     const [yaw, pitch] = [THREE.MathUtils.degToRad(kept.yaw), THREE.MathUtils.degToRad(kept.pitch)]
 
     view.camera.fov = fov
@@ -124,7 +131,7 @@ export function PanoramaViewer({ roomId, panorama }: { roomId: string; panorama:
     view.renderer.render(view.scene, view.camera)
     lookRef.current = kept
     setLook(kept)
-    setLimit(most)
+
   }
 
   const onPointerDown = (event: PointerEvent<HTMLCanvasElement>) => {
@@ -204,7 +211,7 @@ export function PanoramaViewer({ roomId, panorama }: { roomId: string; panorama:
         </Button>
       </figcaption>
       {/* Framed like the photos, as wide as the card allows and no taller than 60% of the screen, but always 4:3. */}
-      <div className="relative overflow-hidden rounded-2xl border bg-muted">
+      <div className="relative mx-auto w-full max-w-[80dvh] overflow-hidden rounded-2xl border bg-muted">
         <canvas
           ref={canvasRef}
           tabIndex={0}
@@ -225,19 +232,18 @@ export function PanoramaViewer({ roomId, panorama }: { roomId: string; panorama:
           </p>
         )}
       </div>
-      {/* Where the view faces, within the turn allowed before the seam behind. */}
-      <div className="mx-auto w-full max-w-md space-y-1 font-mono text-[11px] text-muted-foreground tabular-nums" aria-hidden>
-        <div className="relative h-2 rounded-full bg-border">
-          <div className="absolute inset-y-0 rounded-full bg-primary/30" style={{ left: `${((180 - limit) / 360) * 100}%`, right: `${((180 - limit) / 360) * 100}%` }} />
-          <div className="absolute -top-0.5 h-3 w-1 -translate-x-1/2 rounded-full bg-foreground" style={{ left: `${((look.yaw + 180) / 360) * 100}%` }} />
-        </div>
+      {/* Set the heading without dragging across the image. */}
+      <div className="mx-auto w-full max-w-md space-y-1 font-mono text-[11px] text-muted-foreground tabular-nums">
+        <input type="range" min={-180} max={180} step={1} value={Math.round(look.yaw)} disabled={state !== "ready"}
+          aria-label={t("photos.rotatePanorama")} aria-valuetext={Math.round(look.yaw) + "°"} className="block h-8 w-full cursor-pointer accent-primary"
+          onChange={(event) => show({ ...lookRef.current, yaw: Number(event.target.value) })} />
         <div className="flex justify-between" data-panorama-angle={Math.round(look.yaw)}>
-          <span>−{Math.round(limit)}°</span>
+          <span>−180°</span>
           <span>
             {look.yaw >= 0 ? "+" : "−"}
-            {Math.abs(Math.round(look.yaw))}° · {Math.round(look.fov)}° lens
+            {Math.abs(Math.round(look.yaw))}° · {Math.round(look.fov)}°
           </span>
-          <span>+{Math.round(limit)}°</span>
+          <span>+180°</span>
         </div>
       </div>
     </figure>

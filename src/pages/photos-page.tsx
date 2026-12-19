@@ -49,7 +49,9 @@ export function PhotosPage() {
   const design = useDesign(signedIn ? (plan.data?.designId ?? undefined) : undefined)
   const [shownId, setShownId] = useState<string | null>(null)
   // The photos, or the room's 360° photo to look around and save views of.
-  const [view, setView] = useState<RoomView>("photos")
+  const [picked, setPicked] = useState<{ roomId: string; view: RoomView } | null>(null)
+  const view = picked && picked.roomId === roomId ? picked.view : room.data?.panorama ? "360" : "photos"
+  const setView = (value: RoomView) => setPicked({ roomId, view: value })
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   const deleteTake = useDeleteTake(roomId)
   const setPublic = useSetRoomPublic()
@@ -102,7 +104,7 @@ export function PhotosPage() {
 
   return (
     <div className="mx-auto grid w-full max-w-7xl flex-1 gap-4 px-4 py-4 sm:px-6 lg:grid-cols-[1fr_20rem]" data-photos-page>
-      <section className="flex min-w-0 flex-col gap-3" aria-label={t("photos.photos")}>
+      <section className={view === "360" ? "flex min-w-0 flex-col gap-3 lg:col-span-2" : "flex min-w-0 flex-col gap-3"} aria-label={t("photos.photos")}>
         <div className="flex flex-wrap items-center gap-2">
           <Breadcrumbs trailing>
             {signedIn && inDesign && design.data ? <Link to={ROUTES.designs}>{t("photos.myDesigns")}</Link> : <Link to={ROUTES.build}>{t("photos.builder")}</Link>}
@@ -155,7 +157,7 @@ export function PhotosPage() {
 
         {room.data.panorama && <RoomViewSwitch value={view} options={["photos", "360"]} onPick={setView} />}
         {room.data.panorama && view === "360" ? (
-          <PanoramaViewer roomId={room.data.id} panorama={room.data.panorama} />
+          <PanoramaViewer key={roomId} roomId={room.data.id} panorama={room.data.panorama} />
         ) : (
           <PhotoViewer
             takes={list}
@@ -181,12 +183,12 @@ export function PhotosPage() {
         )}
       </section>
 
-      <aside className="flex flex-col gap-3" aria-label={t("photos.whatToDoWith")}>
+      {view !== "360" && <aside className="flex flex-col gap-3" aria-label={t("photos.whatToDoWith")}>
         <ChangeOption room={room.data} take={shown} onChanged={(made) => setShownId(made.id)} />
         <ChooseOption room={room.data} take={shown} busy={choosing} onChoose={() => void choose()} />
         <DescribeOption room={room.data} take={shown} />
         <DeleteOption only={list.length < 2} busy={deleteTake.isPending} onDelete={() => setConfirmingDelete(true)} />
-      </aside>
+      </aside>}
 
       <ConfirmDialog
         open={confirmingDelete}

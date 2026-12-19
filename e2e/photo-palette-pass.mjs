@@ -113,6 +113,19 @@ try {
     } else {
       assert.ok(cameras.every(camera => camera[2] === null && camera[3] === null))
     }
+    if (automatic) {
+      await click('[data-room-view="360"]')
+      await page.waitForSelector('[data-panorama-save]:enabled', { timeout: 60000 })
+      const before = await page.$eval('[data-panorama-angle]', el => Number(el.dataset.panoramaAngle))
+      await page.focus('[data-panorama-canvas]')
+      await page.keyboard.press('ArrowRight')
+      const after = await page.$eval('[data-panorama-angle]', el => Number(el.dataset.panoramaAngle))
+      assert.ok(after > before)
+      await shot('automatic-panorama-desktop')
+      await page.setViewport({ width: 390, height: 844 })
+      await page.waitForFunction(() => document.querySelector('[data-panorama-canvas]').getBoundingClientRect().width <= 390)
+      await shot('automatic-panorama-phone')
+    }
     const saved = await page.evaluate(async id => (await fetch('/api/plans/' + id)).json(), plan.id)
     assert.deepEqual(saved.items, plan.items)
     // The photo actions check whether each private room has a public gallery entry.

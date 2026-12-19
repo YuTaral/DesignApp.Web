@@ -235,6 +235,7 @@ export class PlanScene {
    * @param sketch - Whether to draw it as a flat layout sketch (see `flatten`), for a Realistic photo's guide.
    * @param lens - Other views than the cube's: how many of its faces (the first, level ones), their height in pixels
    *   (`size` is then their width) and their lens across it in degrees.
+   * @param detailed - Whether to apply presentation lighting from one fixed direction.
    * @returns Each face's pixels (RGBA, row by row from the top), in `CUBE_FACES` order; the page gets a frame between
    *   faces, so it keeps responding.
    */
@@ -243,7 +244,8 @@ export class PlanScene {
     at: THREE.Vector3,
     size: number,
     sketch = false,
-    lens?: { faces: number; height: number; fov: number }
+    lens?: { faces: number; height: number; fov: number },
+    detailed = false
   ): Promise<Uint8ClampedArray[]> {
     const height = lens?.height ?? size
     const copy = document.createElement("canvas")
@@ -257,6 +259,10 @@ export class PlanScene {
 
     if (sketch) {
       flatten(scene, plan.floorColor)
+    }
+
+    if (detailed && !sketch) {
+      aimRoomDetail(roomDetailLight(scene, plan), cubeCamera(at, [0, 0, -1], [0, 1, 0]))
     }
 
     this.renderer.setPixelRatio(1)
@@ -389,15 +395,6 @@ export function placedBounds(rooms: PlacedRoom[]) {
 }
 
 /**
- * A floor's rooms as one cutaway scene. Each room is drawn as in Orbit and set in its place; they share the first
- * room's daylight, its sun's shadow spread over them all, and each keeps its own lamps.
- * @param rooms - The rooms where they stand, at least one.
- * @param anisotropy - The sharpest texture filtering the GPU offers.
- * @param environment - The soft studio light around the rooms.
- */
-function floorScene(rooms: PlacedRoom[], anisotropy: number, environment: THREE.Texture): FloorScene {
-  const scene = new THREE.Scene()
-/**
  * Closes the roof of a room (its ceiling, with its moulding) while the view walks inside, and opens it again for the orbit.
  * @param children - The room's parts.
  * @param view - The orbit camera, which says whether it stands inside (`userData.inside`).
@@ -410,6 +407,15 @@ function roofsOver(children: THREE.Object3D[], view: THREE.Camera) {
   }
 }
 
+/**
+ * A floor's rooms as one cutaway scene. Each room is drawn as in Orbit and set in its place; they share the first
+ * room's daylight, its sun's shadow spread over them all, and each keeps its own lamps.
+ * @param rooms - The rooms where they stand, at least one.
+ * @param anisotropy - The sharpest texture filtering the GPU offers.
+ * @param environment - The soft studio light around the rooms.
+ */
+function floorScene(rooms: PlacedRoom[], anisotropy: number, environment: THREE.Texture): FloorScene {
+  const scene = new THREE.Scene()
   const box = placedBounds(rooms)
   const middle = box.getCenter(new THREE.Vector3())
   const parts = rooms.map(({ plan, x, z, turn, base = 0, holes = [] }, index) => {
